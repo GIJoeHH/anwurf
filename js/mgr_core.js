@@ -321,16 +321,16 @@
   }
   MX.active = function (st) { return st.mx && st.mx.dlg; };
   MX.def = function (st) { var d = st.mx && st.mx.dlg; return d ? MX.D[d.id](st, d.ctx) : null; };
-  function optsOf(st, def, d) { if (!def || !def.nodes) return []; var n = def.nodes[d.node]; if (!n) return []; return (typeof n.opts === 'function' ? n.opts(st, d.ctx) : n.opts || []).map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return !x.o.req || x.o.req(st, d.ctx); }); }
+  function optsOf(st, def, d) { var n = def.nodes[d.node]; if (!n) return []; return (typeof n.opts === 'function' ? n.opts(st, d.ctx) : n.opts || []).map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return !x.o.req || x.o.req(st, d.ctx); }); }
   MX.view = function (st) {
-    var d = MX.active(st); if (!d) return null; var def = MX.D[d.id](st, d.ctx); if (!def || !def.nodes) { if (!d.done) { d.done = true; d.sum = d.sum || (d.log.length ? d.log[d.log.length - 1].r : 'Das Gespräch ist beendet.'); } def = { title: 'Gespräch', who: { n: '', role: '' }, nodes: {} }; } var n = def.nodes[d.node] || {};
+    var d = MX.active(st); if (!d) return null; var def = MX.D[d.id](st, d.ctx), n = def.nodes[d.node] || {};
     var say = typeof n.say === 'function' ? n.say(st, d.ctx) : n.say;
     var who = typeof def.who === 'function' ? def.who(st, d.ctx) : def.who, ws = n.who ? (typeof n.who === 'function' ? n.who(st, d.ctx) : n.who) : null;
     return { id: d.id, title: def.title, who: ws || who || { n: '', role: '' }, cat: def.cat, imp: d.imp, step: d.step, max: Math.max(def.max || 3, d.step), say: say, img: MX.img(def.img, d.img || n.img || 'a'), react: d.react, done: d.done, sum: d.sum, log: d.log,
       opts: d.done ? [] : optsOf(st, def, d).map(function (x) { return { i: x.i, l: typeof x.o.l === 'function' ? x.o.l(st, d.ctx) : x.o.l, hint: x.o.hint ? (typeof x.o.hint === 'function' ? x.o.hint(st, d.ctx) : x.o.hint) : '' }; }) };
   };
   MX.pick = function (st, i) {
-    var d = MX.active(st); if (!d || d.done) return null; var def = MX.D[d.id](st, d.ctx); if (!def || !def.nodes) { d.done = true; return d; } var x = optsOf(st, def, d).filter(function (y) { return y.i === i; })[0]; if (!x) return null;
+    var d = MX.active(st); if (!d || d.done) return null; var def = MX.D[d.id](st, d.ctx), x = optsOf(st, def, d).filter(function (y) { return y.i === i; })[0]; if (!x) return null;
     var res = (x.o.go ? x.o.go(st, d.ctx) : {}) || {};
     var lbl = typeof x.o.l === 'function' ? x.o.l(st, d.ctx) : x.o.l;
     d.react = { txt: res.r || '', eff: res.e || [] };
@@ -413,15 +413,9 @@
   MX.LSTAGE = ['Kennenlernen', 'Dating', 'Feste Beziehung', 'Zusammengezogen', 'Verlobt', 'Verheiratet'];
   var PINTR = ['Kochen', 'Wandern', 'Musik', 'Kunst', 'Reisen', 'Lesen', 'Tanzen', 'Yoga', 'Filme', 'Laufen'];
   MX.CSRC = { insta: '📸 Instagram', app: '💘 Dating-App', out: '🍸 Beim Ausgehen', away: '🧳 Auswärtsfahrt', zufall: '🍀 Zufall', gala: '🥂 Gala', cafe: '☕ Café', freunde: '🍝 Freunde', charity: '🏃 Charity' };
-  // Bekanntschaften (Dating): überwiegend Frauen – der Manager ist ein Mann (wie im Spielermodus, ca. 90 %)
-  var CFEM = ['Sabine', 'Claudia', 'Petra', 'Anja', 'Katrin', 'Julia', 'Nicole', 'Sandra', 'Miriam', 'Lena', 'Aylin', 'Ines', 'Carla', 'Vera', 'Sophie', 'Hannah', 'Clara', 'Nora', 'Paula', 'Emma', 'Marie', 'Lara', 'Elif', 'Selin', 'Jana', 'Laura', 'Svenja', 'Melanie', 'Franziska', 'Kim'];
-  MX.CFEM = CFEM;
-  var CMAL = ['Jan', 'Tobias', 'Nils', 'Jonas', 'Luca', 'Henrik'];
-  MX.candName = function (st, s) { var fem = hr(s, 7) < 0.9, n, g = 0, used = (st.mx && st.mx.usedNames) || {};
-    do { n = pk(fem ? CFEM : CMAL, s + 'cf' + g) + ' ' + pk(LAST, s + 'cl' + g); g++; } while (used[n] && g < 40); if (st.mx) { st.mx.usedNames = used; used[n] = 1; } return n; };
   MX.newCand = function (st, where) {
     var s = 'cand' + tick(st) + where + (st.seed || 0) + (st.mx && st.mx.life ? st.mx.life.uid || 0 : 0), i1 = hash(s + 'i') % PINTR.length, i2 = (i1 + 1 + hash(s + 'k') % (PINTR.length - 1)) % PINTR.length;
-    return { id: 'mc' + tick(st) + '_' + (hash(s) % 100000), name: MX.candName(st, s), job: pk(PJOBS, s + 'j'), where: where, met: tick(st), v: 45 + Math.round(hr(s, 1) * 20), humor: Math.round(hr(s, 2) * 10), football: Math.round(hr(s, 3) * 10), intr: [PINTR[i1], PINTR[i2]], stage: 0, dates: 0 };
+    return { id: 'mc' + tick(st) + '_' + (hash(s) % 100000), name: MX.newName(st, s), job: pk(PJOBS, s + 'j'), where: where, met: tick(st), v: 45 + Math.round(hr(s, 1) * 20), humor: Math.round(hr(s, 2) * 10), football: Math.round(hr(s, 3) * 10), intr: [PINTR[i1], PINTR[i2]], stage: 0, dates: 0 };
   };
   // Kontaktliste wie im Spielermodus: bis zu vier Bekanntschaften; zuerst fallen lose Kontakte, nie heimliche Beziehungen
   MX.addCand = function (st, c) {
@@ -432,14 +426,8 @@
   };
   MX.cand = function (st, id) { var lf = st.mx.life; return (lf.cands || []).filter(function (y) { return y.id === id; })[0] || null; };
   MX.affs = function (st) { return (st.mx.life.cands || []).filter(function (y) { return y.aff; }); };
-  // was die Partnerin nicht wissen darf: heimliche Beziehungen und (ohne offene Beziehung) lockere Affären
-  MX.secrets = function (st) { var lf = st.mx.life; return (lf.cands || []).filter(function (y) { return y.aff || (y.casual && lf.partner && !lf.open && (y.night || 0) > 0); }); };
   MX.makePartner = function (st, c) {
     var lf = st.mx.life;
-    if (lf.partner && lf.partner !== c && lf.open && !c.aff) { // offene Beziehung: kein Versteckspiel
-      if (!c.open) { c.open = true; c.stage = Math.max(c.stage || 0, 1); c.since = tick(st); c.lastD = tick(st); c.v = Math.max(c.v, 58); if (!MX.cand(st, c.id)) MX.addCand(st, c); MX.chron(st, '🔓', 'Offene Beziehung', 'Du datest auch ' + c.name + ' – mit dem Wissen von ' + lf.partner.name + '.', 1); }
-      return c;
-    }
     if (lf.partner && lf.partner !== c) { // schon vergeben → heimliche Beziehung
       if (!c.aff) { c.aff = true; c.stage = Math.max(c.stage || 0, 1); c.since = tick(st); c.lastD = tick(st); c.v = Math.max(c.v, 60); if (!MX.cand(st, c.id)) MX.addCand(st, c); MX.chron(st, '🤫', 'Heimliche Beziehung', 'Du triffst dich heimlich mit ' + c.name + ' – obwohl du mit ' + lf.partner.name + ' zusammen bist.', 1); lf.stress = clamp(lf.stress + 3, 0, 100); }
       return c;
@@ -451,8 +439,8 @@
   // Heimliche Beziehung offiziell machen: die bisherige Partnerschaft endet
   MX.affOfficial = function (st, id) { var lf = st.mx.life, c = MX.cand(st, id); if (!c) return null; if (lf.partner) MX.breakup(st, 'Du hast dich für ' + c.name + ' entschieden.'); c.aff = false; MX.makePartner(st, c); return c; };
   MX.candEnd = function (st, id, why) { var lf = st.mx.life, c = MX.cand(st, id); if (!c) return; lf.cands = lf.cands.filter(function (y) { return y.id !== id; }); if (c.aff) { MX.chron(st, '🚪', 'Heimliche Beziehung beendet', why || 'Du hast die Sache mit ' + c.name + ' beendet.', 1); lf.stress = clamp(lf.stress + 2, 0, 100); } };
-  MX.affRisk = function (st) { var lf = st.mx.life, n = MX.secrets(st).length; if (!n || !lf.partner) return 0; return (lf.open ? 0.4 : 1) * clamp(0.035 * n + (n >= 2 ? 0.03 : 0) + ((st.manager.reputation || 40) / 2500) + (lf.partner.stage >= 3 ? 0.02 : 0) + (lf.suspect > tick(st) ? 0.05 : 0), 0, 0.4); };
-  MX.breakup = function (st, why) { var lf = st.mx.life; if (!lf.partner) return; lf.open = null; (lf.cands || []).forEach(function (y) { y.open = false; }); lf.exes.push({ name: lf.partner.name, s: st.season, why: why }); MX.chron(st, '💔', 'Trennung', lf.partner.name + ': ' + why, 2); lf.partner = null; lf.status = 'single'; lf.stress = clamp(lf.stress + 10, 0, 100); (lf.cands || []).forEach(function (y) { if (y.aff) { y.aff = false; y.stage = Math.max(1, y.stage || 0); } }); };
+  MX.affRisk = function (st) { var lf = st.mx.life, n = MX.affs(st).length; if (!n || !lf.partner) return 0; return clamp(0.035 * n + (n >= 2 ? 0.03 : 0) + ((st.manager.reputation || 40) / 2500) + (lf.partner.stage >= 3 ? 0.02 : 0) + (lf.suspect > tick(st) ? 0.05 : 0), 0, 0.4); };
+  MX.breakup = function (st, why) { var lf = st.mx.life; if (!lf.partner) return; lf.exes.push({ name: lf.partner.name, s: st.season, why: why }); MX.chron(st, '💔', 'Trennung', lf.partner.name + ': ' + why, 2); lf.partner = null; lf.status = 'single'; lf.stress = clamp(lf.stress + 10, 0, 100); (lf.cands || []).forEach(function (y) { if (y.aff) { y.aff = false; y.stage = Math.max(1, y.stage || 0); } }); };
   MX.lifeWeek = function (st) {
     var lf = st.mx.life, pt = lf.partner, crisis = st.mx.arcs.some(function (a) { return a.k === 'crisis' && a.ph >= 2; });
     lf.stress = clamp(lf.stress + (crisis ? 1.2 : -0.6) + (st.mx.dlg ? 0.2 : 0), 5, 100);
@@ -464,7 +452,7 @@
       else { y.v = clamp(y.v - ((y.stage || 0) ? 0.4 : 1), 0, 100); if (y.v < 30 || (!(y.stage || 0) && t - (y.met || t) > 14)) lf.cands.splice(lf.cands.indexOf(y), 1); }
     });
     // Entdeckungsrisiko heimlicher Beziehungen
-    if (pt && MX.secrets(st).length && !st.mx.dlg && hr('aff' + t + (st.seed || 0), 7) < MX.affRisk(st)) { var ax = MX.secrets(st)[0], press = hr('affp' + t, 3) < 0.35 + (st.manager.reputation || 40) / 250; MX.start(st, 'life_aff_caught', { cid: ax.id, press: press ? 1 : 0 }, { prio: 7 }); }
+    if (pt && MX.affs(st).length && !st.mx.dlg && hr('aff' + t + (st.seed || 0), 7) < MX.affRisk(st)) { var ax = MX.affs(st)[0], press = hr('affp' + t, 3) < 0.35 + (st.manager.reputation || 40) / 250; MX.start(st, 'life_aff_caught', { cid: ax.id, press: press ? 1 : 0 }, { prio: 7 }); }
     // Geheimes Dating-Profil: Partnerin/Partner kann es finden
     if (pt && lf.partner && MX.appRisk && !st.mx.dlg && hr('appf' + t + (st.seed || 0), 8) < MX.appRisk(st)) { var rp = (st.manager.reputation || 40), hw = hr('appfh' + t, 9), how = hw < Math.min(0.25, rp / 300) ? 'press' : hw < 0.45 ? 'fan' : hw < 0.7 ? 'phone' : hw < 0.88 ? 'friend' : 'notif'; MX.start(st, 'life_app_found', { how: how }, { prio: 7 }); }
     // Stress wirkt: ein angespannter Manager strahlt weniger Ruhe aus (kleiner Einfluss auf die Kabine)

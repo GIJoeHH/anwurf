@@ -16,31 +16,106 @@
       '.pt-acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.pt-acts button{text-align:left;display:flex;flex-direction:column;gap:2px}.pt-acts button span{font-size:11px;opacity:.75}',
       '.pt-feed{list-style:none;padding:0;margin:0}.pt-feed li{padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.pt-feed li:last-child{border-bottom:0}.pt-feed .w{color:var(--muted);font-size:11px;margin-right:6px}',
       '.pt-know{display:flex;flex-wrap:wrap;gap:4px}.pt-know span{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}',
-      '.pt-mode{display:flex;gap:4px;align-items:center;font-size:12px}'
+      '.pt-mode{display:flex;gap:4px;align-items:center;font-size:12px}',
+      '.pt-ph{position:relative;display:block;overflow:hidden;border-radius:50%}.pt-ph svg,.pt-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
+      '.lf-img{position:relative}.pt-inset{position:absolute!important;left:12px;bottom:40px;top:auto!important;width:62px!important;height:62px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);overflow:hidden;background:#cbd5e1;line-height:0;z-index:3}.pt-inset .pt-ph,.pt-inset svg,.pt-inset img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}'
     ].join('');
     document.head.appendChild(css);
   }
 
-  // ---------- Porträt: immer dieselbe Person (Hautton, Haarfarbe, Frisur, Brille, Augen aus „look“) ----------
-  U.ptPortrait = function (look, size) {
-    var l = look || { s: '#e8b996', h: '#5a3a22', st: 1, g: false, e: 0 }, z = size || 56, hair = l.h, skin = l.s;
-    var back = ['<path d="M14 34 Q12 12 32 10 Q52 12 50 34 L52 58 L12 58 Z" fill="' + hair + '"/>', '', '<circle cx="32" cy="9" r="7" fill="' + hair + '"/>',
-      '<g fill="' + hair + '"><circle cx="17" cy="24" r="7"/><circle cx="47" cy="24" r="7"/><circle cx="15" cy="34" r="6"/><circle cx="49" cy="34" r="6"/></g>', '<path d="M14 30 Q14 12 32 11 Q50 12 50 30 L50 42 L14 42 Z" fill="' + hair + '"/>'][l.st % 5];
-    var top = ['<path d="M17 26 Q20 13 32 13 Q44 13 47 26 Q40 19 32 20 Q24 19 17 26 Z" fill="' + hair + '"/>', '<path d="M17 25 Q18 12 32 12 Q46 12 47 25 Q42 18 32 18 Q22 18 17 25 Z" fill="' + hair + '"/>',
-      '<path d="M17 26 Q19 13 32 13 Q45 13 47 26 Q41 17 32 17 Q23 17 17 26 Z" fill="' + hair + '"/>', '<g fill="' + hair + '"><circle cx="22" cy="17" r="6"/><circle cx="32" cy="14" r="7"/><circle cx="42" cy="17" r="6"/></g>',
-      '<path d="M16 27 Q18 12 32 12 Q46 12 48 27 L44 22 Q32 16 20 22 Z" fill="' + hair + '"/>'][l.st % 5];
-    var eyes = ['<circle cx="26" cy="31" r="1.8"/><circle cx="38" cy="31" r="1.8"/>', '<path d="M24 31 q2 -2 4 0 M36 31 q2 -2 4 0" stroke="#2b1d14" stroke-width="1.6" fill="none"/>', '<ellipse cx="26" cy="31" rx="1.6" ry="2.2"/><ellipse cx="38" cy="31" rx="1.6" ry="2.2"/>'][(l.e || 0) % 3];
-    var gl = l.g ? '<g fill="none" stroke="#1f2937" stroke-width="1.4"><circle cx="26" cy="31" r="4.6"/><circle cx="38" cy="31" r="4.6"/><path d="M30.6 31 h2.8"/></g>' : '';
-    return '<svg viewBox="0 0 64 64" width="' + z + '" height="' + z + '" aria-hidden="true"><rect width="64" height="64" fill="#cbd5e1" opacity=".35"/>' + back +
-      '<path d="M14 64 Q16 48 32 48 Q48 48 50 64 Z" fill="#475569"/><rect x="28" y="40" width="8" height="9" fill="' + skin + '"/>' +
-      '<ellipse cx="32" cy="31" rx="14" ry="16" fill="' + skin + '"/>' + top + '<g fill="#2b1d14">' + eyes + '</g>' + gl +
-      '<path d="M27 38 Q32 42 37 38" stroke="#7c2d12" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="23" cy="36" r="2.2" fill="#f87171" opacity=".25"/><circle cx="41" cy="36" r="2.2" fill="#f87171" opacity=".25"/></svg>';
+  // ---------- Porträt: immer dieselbe Person ----------
+  // Jeder Vorname hat ein festes Gesicht (KI-Foto in img/partner/pt_<key>.jpg, sonst gezeichnetes Porträt mit passendem Aussehen).
+  // 18 Frauengesichter = 18 Frauennamen der Spielerkarriere (keine Doppelung), 8 Männergesichter; fremde Namen werden fest verteilt.
+  // look: s Haut, h Haar, st Frisur (0 lang, 1 kurz, 2 Dutt/Zopf, 3 Locken, 4 Bob/schulterlang), g Brille, e Augen, c Kleidung, f Sommersprossen, m männlich
+  var FACES = {
+    f01: { n: 'Lena', s: '#f1c7a5', h: '#d9b46a', st: 2, c: '#e8dcc6', f: 1 }, f02: { n: 'Mia', s: '#e8b996', h: '#3a2416', st: 0, c: '#1f1f22' },
+    f03: { n: 'Sophie', s: '#e9b892', h: '#8a6440', st: 0, c: '#151515' }, f04: { n: 'Clara', s: '#efc5a2', h: '#2e1f16', st: 2, g: 1, c: '#4a5a44' },
+    f05: { n: 'Elif', s: '#d6a27a', h: '#1e1410', st: 0, c: '#f2f2f2' }, f06: { n: 'Hannah', s: '#efc19d', h: '#d8bf86', st: 0, c: '#1f1f22' },
+    f07: { n: 'Lea', s: '#efc3a0', h: '#141010', st: 0, c: '#151515', bang: 1 }, f08: { n: 'Nora', s: '#f6d4bc', h: '#b4471f', st: 3, c: '#4c6b3c', f: 1 },
+    f09: { n: 'Paula', s: '#ebbd98', h: '#7b3fa8', st: 1, c: '#1f1f22' }, f10: { n: 'Ida', s: '#f3cdb0', h: '#e3cf9c', st: 4, c: '#cdb89a' },
+    f11: { n: 'Emma', s: '#e9b892', h: '#c9a768', st: 3, c: '#1f1f22', f: 1 }, f12: { n: 'Jana', s: '#e3ad86', h: '#2a1c14', st: 2, c: '#2a2a2e' },
+    f13: { n: 'Selin', s: '#dcae88', h: '#24170f', st: 2, c: '#151515' }, f14: { n: 'Marie', s: '#eec3a0', h: '#5a3a22', st: 2, c: '#1f1f22' },
+    f15: { n: 'Lara', s: '#a8724c', h: '#2a1a10', st: 0, c: '#c9c9c9' }, f16: { n: 'Zoe', s: '#e6bf98', h: '#121010', st: 0, c: '#efe8dc' },
+    f17: { n: 'Amira', s: '#b07a52', h: '#1c130d', st: 3, c: '#efe8dc' }, f18: { n: 'Frieda', s: '#f3cdb0', h: '#d8bf86', st: 2, c: '#8a3b3b', f: 1 },
+    m01: { s: '#efc3a0', h: '#6b4a2e', st: 1, m: 1, c: '#3b4a5e' }, m02: { s: '#d4a07a', h: '#1e1612', st: 1, m: 1, c: '#7d8b6a', beard: 1 },
+    m03: { s: '#f2cbb0', h: '#c9a46a', st: 1, m: 1, c: '#2f3d55' }, m04: { s: '#8a5636', h: '#15100c', st: 1, m: 1, c: '#d8d2c4' },
+    m05: { s: '#ebbd98', h: '#3a2618', st: 1, m: 1, c: '#8c3b3b', g: 1 }, m06: { s: '#f0c6a6', h: '#9a4b25', st: 1, m: 1, c: '#4b6b5e', beard: 1 },
+    m07: { s: '#c49270', h: '#2a1c14', st: 1, m: 1, c: '#5a5f73' }, m08: { s: '#e9bf9c', h: '#7c7468', st: 1, m: 1, c: '#2b2b30', beard: 1 }
+  };
+  U.PT_FACES = FACES;
+  var BYNAME = {}, MALE = { Jonas: 1, Felix: 1, Noah: 1, Lukas: 1, Emil: 1, Ben: 1, Paul: 1, Mats: 1, Leon: 1, Can: 1, Tim: 1, Moritz: 1, Jannik: 1, David: 1, Niklas: 1, Theo: 1, Malik: 1, Ole: 1, Jan: 1, Tobias: 1, Nils: 1, Luca: 1, Henrik: 1 };
+  Object.keys(FACES).forEach(function (k) { if (FACES[k].n) BYNAME[FACES[k].n] = k; });
+  function hsh(x) { var h = 0; x = String(x); for (var i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) >>> 0; return h; }
+  U.ptFace = function (name) { if (!name) return null; var f = String(name).split(' ')[0]; if (BYNAME[f]) return BYNAME[f]; var n = hsh(f);
+    return MALE[f] ? 'm0' + (1 + n % 8) : 'f' + ('0' + (1 + n % 18)).slice(-2); };
+  // Fotos werden nur genutzt, wenn sie wirklich da sind (einmalige Prüfung beim Laden)
+  var PHOTO = U.PT_PHOTO = { faces: false, scenes: false, pairs: false };
+  if (typeof Image !== 'undefined') {
+    var probe = function (src, k) { var im = new Image(); im.onload = function () { PHOTO[k] = true; try { if (U.st && U.render) U.render(); } catch (e) {} }; im.src = src; };
+    probe('img/partner/pt_f01.jpg', 'faces'); probe('img/partner/pair_f01_1.jpg', 'pairs'); probe('img/partner/act_dinner.jpg', 'scenes');
+  }
+  function svgPortrait(l, z) {
+    var id = 'pp' + hsh(JSON.stringify(l)) % 1e6, hair = l.h, skin = l.s, cl = l.c || '#475569', st = l.st % 5;
+    var defs = '<defs><radialGradient id="' + id + 'f" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient>' +
+      '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>';
+    var back = l.m ? '' : ['<path d="M15 30 Q13 10 32 9 Q51 10 49 30 L51 56 Q44 60 40 52 L24 52 Q20 60 13 56 Z" fill="' + hair + '"/>', '',
+      '<circle cx="32" cy="8.5" r="6.5" fill="' + hair + '"/>',
+      '<g fill="' + hair + '"><circle cx="16" cy="24" r="7.5"/><circle cx="48" cy="24" r="7.5"/><circle cx="14" cy="35" r="7"/><circle cx="50" cy="35" r="7"/><circle cx="17" cy="45" r="6"/><circle cx="47" cy="45" r="6"/></g>',
+      '<path d="M14.5 30 Q14 11 32 10 Q50 11 49.5 30 L50 44 Q46 47 42 44 L22 44 Q18 47 14 44 Z" fill="' + hair + '"/>'][st];
+    var top = l.m ? '<path d="M18 24 Q19 11 32 11 Q45 11 46 24 Q44 18 38 17 Q32 19 26 17 Q20 18 18 24 Z" fill="' + hair + '"/>' :
+      [l.bang ? '<path d="M18 26 Q18 12 32 12 Q46 12 46 26 L44 24 Q38 20 32 22 Q26 20 20 24 Z" fill="' + hair + '"/>' : '<path d="M17 27 Q19 12 32 12 Q45 12 47 27 Q42 18 34 18 Q24 18 17 27 Z" fill="' + hair + '"/>',
+        '<path d="M17 25 Q17 11 32 11 Q47 11 47 25 Q45 19 40 18 Q33 21 26 18 Q20 19 17 25 Z" fill="' + hair + '"/>',
+        '<path d="M17.5 26 Q19 12.5 32 12.5 Q45 12.5 46.5 26 Q41 17.5 32 17.5 Q23 17.5 17.5 26 Z" fill="' + hair + '"/>',
+        '<g fill="' + hair + '"><circle cx="21" cy="17" r="6.5"/><circle cx="32" cy="13.5" r="7.5"/><circle cx="43" cy="17" r="6.5"/><circle cx="26" cy="15" r="5"/><circle cx="38" cy="15" r="5"/></g>',
+        l.bang ? '<path d="M17 27 Q17 11.5 32 11.5 Q47 11.5 47 27 L46 25 Q32 20 18 25 Z" fill="' + hair + '"/>' : '<path d="M16.5 27 Q18 12 32 12 Q46 12 47.5 27 L44 22 Q36 17 30 19 Q22 19 19 23 Z" fill="' + hair + '"/>'][st];
+    var e = (l.e || 0) % 3, eyes = '<g><ellipse cx="26" cy="31" rx="2.6" ry="' + (e === 1 ? 1.4 : 1.9) + '" fill="#fff"/><ellipse cx="38" cy="31" rx="2.6" ry="' + (e === 1 ? 1.4 : 1.9) + '" fill="#fff"/><circle cx="26.3" cy="31.1" r="1.45" fill="#3b2a1e"/><circle cx="38.3" cy="31.1" r="1.45" fill="#3b2a1e"/><circle cx="26.8" cy="30.6" r=".45" fill="#fff"/><circle cx="38.8" cy="30.6" r=".45" fill="#fff"/></g>';
+    var brows = '<path d="M22.5 27.2 Q26 25.4 29.3 26.8 M34.7 26.8 Q38 25.4 41.5 27.2" stroke="' + hair + '" stroke-width="' + (l.m ? 1.5 : 1.1) + '" fill="none" stroke-linecap="round" opacity=".9"/>';
+    var lash = l.m ? '' : '<path d="M23.4 29.6 Q26 28.3 28.7 29.6 M35.3 29.6 Q38 28.3 40.6 29.6" stroke="#2b1d14" stroke-width=".9" fill="none"/>';
+    var nose = '<path d="M32 32 Q30.6 36.2 31.2 36.8 Q32 37.3 33 36.8" stroke="#000" stroke-opacity=".22" stroke-width="1" fill="none" stroke-linecap="round"/>';
+    var lips = l.m ? '<path d="M28.2 40.2 Q32 42 35.8 40.2" stroke="#8a4b3a" stroke-width="1.4" fill="none" stroke-linecap="round"/>' : '<path d="M28 40 Q30 38.9 32 39.6 Q34 38.9 36 40 Q34 42.6 32 42.6 Q30 42.6 28 40 Z" fill="#c2566b" opacity=".85"/>';
+    var gl = l.g ? '<g fill="none" stroke="#1f2937" stroke-width="1.2"><rect x="21.4" y="27.8" width="9.2" height="6.6" rx="2.4"/><rect x="33.4" y="27.8" width="9.2" height="6.6" rx="2.4"/><path d="M30.6 30.6 h2.8"/></g>' : '';
+    var fr = l.f ? '<g fill="#a0522d" opacity=".35"><circle cx="24" cy="35" r=".5"/><circle cx="26" cy="36" r=".5"/><circle cx="22.5" cy="36.4" r=".45"/><circle cx="40" cy="35" r=".5"/><circle cx="38" cy="36" r=".5"/><circle cx="41.5" cy="36.4" r=".45"/><circle cx="31" cy="34.8" r=".4"/><circle cx="33" cy="34.8" r=".4"/></g>' : '';
+    var beard = l.beard ? '<path d="M19.5 34 Q20 46 32 48 Q44 46 44.5 34 Q42 43 32 44 Q22 43 19.5 34 Z" fill="' + hair + '" opacity=".55"/>' : '';
+    var ear = l.m ? '' : '<circle cx="18.4" cy="36" r="1" fill="#e5c07b"/><circle cx="45.6" cy="36" r="1" fill="#e5c07b"/>';
+    return '<svg viewBox="0 0 64 64" width="' + z + '" height="' + z + '" aria-hidden="true">' + defs + '<rect width="64" height="64" fill="url(#' + id + 'b)"/>' + back +
+      '<path d="M10 64 Q12 50 24 48 L40 48 Q52 50 54 64 Z" fill="' + cl + '"/><path d="M26 48 Q32 53 38 48 L37 46 L27 46 Z" fill="' + skin + '"/><rect x="27.5" y="40" width="9" height="8" rx="3" fill="' + skin + '"/><rect x="27.5" y="40" width="9" height="8" rx="3" fill="#000" opacity=".12"/>' +
+      '<ellipse cx="18.5" cy="32" rx="2.2" ry="3.4" fill="' + skin + '"/><ellipse cx="45.5" cy="32" rx="2.2" ry="3.4" fill="' + skin + '"/>' +
+      '<path d="M18 30 Q18 15 32 15 Q46 15 46 30 Q46 42 38 46 Q32 48.5 26 46 Q18 42 18 30 Z" fill="' + skin + '"/><path d="M18 30 Q18 15 32 15 Q46 15 46 30 Q46 42 38 46 Q32 48.5 26 46 Q18 42 18 30 Z" fill="url(#' + id + 'f)"/>' +
+      beard + top + '<path d="M17 27 Q19 12 32 12 Q45 12 47 27" fill="url(#' + id + 'h)" opacity=".6"/>' + brows + eyes + lash + nose + lips + fr + gl + ear +
+      '<ellipse cx="23" cy="37" rx="2.6" ry="1.6" fill="#f87171" opacity=".18"/><ellipse cx="41" cy="37" rx="2.6" ry="1.6" fill="#f87171" opacity=".18"/></svg>';
+  }
+  U.ptPortrait = function (look, size, name) {
+    var key = U.ptFace(name), z = size || 56, l = key ? FACES[key] : (look || { s: '#e8b996', h: '#5a3a22', st: 1, g: false, e: 0 });
+    var svg = svgPortrait(l, z);
+    if (!key || !PHOTO.faces) return svg;
+    return '<span class="pt-ph" style="width:' + z + 'px;height:' + z + 'px">' + svg + '<img src="img/partner/pt_' + key + '.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>';
   };
 
   // ---------- Stimmungsbilder für Partnergespräche ----------
   var MOOD = { pt_greet: ['#0f766e', '#5eead4', '👋'], pt_relaxed: ['#1e3a8a', '#60a5fa', '☕'], pt_romantic: ['#881337', '#fb7185', '🌹'], pt_thought: ['#334155', '#94a3b8', '💭'],
     pt_conflict: ['#7f1d1d', '#f97316', '⚡'], pt_reconcile: ['#14532d', '#86efac', '🤝'], pt_success: ['#78350f', '#facc15', '🥂'], pt_farewell: ['#312e81', '#a5b4fc', '🚉'] };
   U.PT_MOOD = MOOD;
+  // Aktivitäten mit der Partnerperson: eigenes Szenenbild (Foto ohne erkennbare Gesichter) + eingeblendetes Porträt
+  var HBX = !!(R.cx && R.cx.HB);
+  var PA = { dinner: ['#7c2d12', '#f59e0b', '🍽️'], cinema: ['#1e1b4b', '#6366f1', '🎬'], walk: ['#14532d', '#4ade80', '🌳'], concert: ['#4c1d95', '#e879f9', '🎵'], sport: ['#0c4a6e', '#38bdf8', '🚴'],
+    trip: ['#134e4a', '#2dd4bf', '🧳'], vacation: ['#0369a1', '#fde68a', '🏝️'], friends: ['#7c2d12', '#fb923c', '🫂'], family: ['#78350f', '#fcd34d', '🎂'], match: ['#14532d', '#a3e635', HBX ? '🤾' : '🏟️'],
+    dayoff: ['#1e3a8a', '#93c5fd', '☀️'], home: ['#3f3f46', '#a1a1aa', '🛋️'] };
+  Object.keys(PA).forEach(function (k) { MOOD['pa_' + k] = PA[k]; L.SCENES['pa_' + k] = { all: [], svg: 'pa_' + k, ptPhoto: 'act_' + k }; });
+  (P.IMGS || []).forEach(function (k) { var sc = L.SCENES['pt_' + k]; if (sc) sc.ptPhoto = 'scene_' + k; });
+  var baseScene = L.sceneImg;
+  L.sceneImg = function (scene, state) { var r = baseScene(scene, state), sc = L.SCENES[scene];
+    if (sc && sc.ptPhoto) {
+      // Paarfoto mit genau dieser Partnerin (zwei Varianten je Person), bei schönen Momenten und Unternehmungen
+      var st = U.st, lf = st && L.life(st), p = lf && lf.partner, key = p && U.ptFace(p.name);
+      if (PHOTO.pairs && key && key[0] === 'f' && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'] };
+      r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: PHOTO.scenes ? 'img/partner/' + sc.ptPhoto : r.src, fmt: PHOTO.scenes ? ['jpg'] : r.fmt, id: r.id };
+    }
+    return r; };
+  var baseImg = U.lifeImg;
+  U.lifeImg = function (img, cls, cap) { var h = baseImg(img, cls, cap); if (img && img.pair) return h.replace('<img ', '<img style="object-position:50% 30%" '); if (!img || !img.pt) return h;
+    var st = U.st, lf = st && L.life(st), p = lf && lf.partner; if (!p) return h;
+    return h.replace(/<\/div>$/, '<div class="pt-inset">' + U.ptPortrait(p.look, 58, p.name) + '</div></div>'); };
   var baseSvg = U.lifeSvg;
   U.lifeSvg = function (name) {
     var m = MOOD[name]; if (!m) return baseSvg(name);
@@ -66,7 +141,7 @@
     coachp: 'Gespräch mit dem Trainer angekündigt', agentp: 'Gespräch mit dem Berater angekündigt', settle: 'Ankommen in der neuen Stadt', newjob: 'Jobsuche in der neuen Stadt', ldlife: 'Fernbeziehung', inj: 'Deine Verletzung', sacrifice: 'Abgelehntes Jobangebot' };
   U.ptCard = function (st, pt) {
     P.ensure(st, pt); var lf = L.life(st), ph = P.phase(st, pt), h = '<div class="lf-card">';
-    h += '<div class="pt-head"><div class="pt-por">' + U.ptPortrait(pt.look, 56) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (L.life(st).open ? ' · <b>🔓 Offene Beziehung</b>' : '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
+    h += '<div class="pt-head"><div class="pt-por">' + U.ptPortrait(pt.look, 56, pt.name) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
     h += '<div class="pt-sec">' + know(st, pt) + '</div>';
     h += '<table class="t small" style="margin-top:8px"><tr><td>Beziehung</td><td style="width:50%">' + U.bar(pt.v, 100, pt.v < 30 ? 'var(--red)' : pt.v > 70 ? 'var(--green)' : '') + '</td><td class="num">' + Math.round(pt.v) + '</td></tr></table>';
     if (pt.neg >= 6) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + ' ' + esc(fn(pt)) + ' wünscht sich mehr gemeinsame Zeit.</p>';
@@ -99,7 +174,7 @@
       h += '<div class="pt-sec"><h4>Weitere Kontakte</h4>';
       if (sc) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + (sc.press ? ' Skandal in der Presse – das belastet dich noch einige Wochen (Stress, Moral, Form, Trainer).' : ' Der Krach wirkt nach – Stress und Moral leiden noch.') + '</p>';
       h += aff.concat(oth).map(function (x) {
-        return '<div class="cx-row" style="margin-bottom:6px;align-items:center"><div class="pt-por">' + U.ptPortrait(x.look, 34) + '</div><div style="flex:1"><b>' + esc(x.name) + '</b> <span class="muted small">' + (x.aff ? '🤫 heimliche Beziehung' : x.open ? '🔓 offene Beziehung' : x.casual ? '🤝 lockere Affäre (abgesprochen)' : esc(L.STAGES[x.stage] || 'Bekanntschaft')) + ' · ' + esc(x.job) + (L.srcTag ? L.srcTag(x) : '') + '</span>' + U.bar(x.v, 100) + '</div>' +
+        return '<div class="cx-row" style="margin-bottom:6px;align-items:center"><div class="pt-por">' + U.ptPortrait(x.look, 34, x.name) + '</div><div style="flex:1"><b>' + esc(x.name) + '</b> <span class="muted small">' + (x.aff ? '🤫 heimliche Beziehung' : esc(L.STAGES[x.stage] || 'Bekanntschaft')) + ' · ' + esc(x.job) + (L.srcTag ? L.srcTag(x) : '') + '</span>' + U.bar(x.v, 100) + '</div>' +
           (x.stage >= 1 ? '<button class="sm" data-act="dlgStart" data-dlg="date" data-cid="' + esc(x.id) + '" data-ap="1">Date (1 Termin)</button><button class="sm" data-act="dlgStart" data-dlg="cand_chat" data-cid="' + esc(x.id) + '">Schreiben</button>' : '<button class="sm" data-act="dlgStart" data-dlg="meet" data-cid="' + esc(x.id) + '">Ansprechen</button>') +
           (x.aff ? '<button class="sm" data-act="ptAffOff" data-id="' + esc(x.id) + '" title="Die Partnerschaft mit ' + esc(fn(pt)) + ' endet">Offiziell machen</button>' : '') +
           '<button class="sm ghost" data-act="ptAffEnd" data-id="' + esc(x.id) + '">Beenden</button></div>';
@@ -125,7 +200,7 @@
   U.acts.ptAct = function (d) {
     var st = U.st, r = P.doAct(st, d.k);
     if (!r.ok) { pop(st, r.why || 'Gerade nicht möglich.', 'Gerade nicht möglich'); return; }
-    after(st); if (r.txt) pop(st, r.txt, 'Gemeinsame Zeit', 'date');
+    after(st); if (r.txt) pop(st, r.txt, 'Gemeinsame Zeit', 'pa_' + d.k);
   };
   U.acts.lfGoOut = function () {
     var st = U.st, r = P.AFF ? P.AFF.goOut(st) : { ok: false }; if (!r.ok) { pop(U.st, r.why || 'Gerade nicht möglich.'); return; }

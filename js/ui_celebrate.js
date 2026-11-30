@@ -4,12 +4,12 @@
 (function (R) {
   'use strict';
   var U = R.ui, D = R.data, esc = R.esc;
-  // Bilder in img/cel – bisher ein Handball-Motiv; weitere Dateien einfach in die Listen aufnehmen
+  // Bilder in img/cel – weitere Dateien einfach in die Listen aufnehmen
   var IMG = {
-    league1: ['meister1'],
-    league: ['meister1'],
-    win: ['meister1'],
-    lose: ['meister1']
+    league1: ['meister1', 'hb_meister2'],
+    league: ['meister1', 'hb_meister2'],
+    win: ['hb_pokal1', 'hb_euro1', 'meister1'],
+    lose: ['hb_finale1', 'hb_finale2']
   };
   function pick(list, o) { var n = (o.season || 0) * 7 + (o.level || 0) + (o.kind || '').length; return 'img/cel/' + list[n % list.length] + '.jpg'; }
   function euroName(k) { return (R.euro && R.euro.NAMES && R.euro.NAMES[k]) || 'Europapokal'; }

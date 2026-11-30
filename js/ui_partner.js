@@ -48,7 +48,7 @@
   Object.keys(FACES).forEach(function (k) { if (FACES[k].n) BYNAME[FACES[k].n] = k; });
   function hsh(x) { var h = 0; x = String(x); for (var i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) >>> 0; return h; }
   U.ptFace = function (name) { if (!name) return null; var f = String(name).split(' ')[0]; if (BYNAME[f]) return BYNAME[f]; var n = hsh(f);
-    return MALE[f] ? 'm0' + (1 + n % 8) : 'f' + ('0' + (1 + n % 18)).slice(-2); };
+    if (MALE[f] || !isFem(name)) return 'm0' + (1 + n % 8); var k = n % 36; return (k < 18 ? 'f' : 'g') + ('0' + (1 + k % 18)).slice(-2); }; // zwei Frauen-Sätze (f, g) – weniger Doppelungen
   // Fotos werden nur genutzt, wenn sie wirklich da sind (einmalige Prüfung beim Laden)
   var PHOTO = U.PT_PHOTO = { faces: false, scenes: false, pairs: false, rep: false };
   if (typeof Image !== 'undefined') {
@@ -88,13 +88,13 @@
   }
   // Journalistinnen und Journalisten (Spieler- und Managermodus) haben eigene Reporterfotos – auch wenn aus ihnen eine Bekanntschaft wird
   function jrnList(st) { var a = []; try { if (st.mx && st.mx.people && st.mx.people.jrn) a = a.concat(st.mx.people.jrn); } catch (e) {} try { var lf = st.pc && L.life(st); if (lf && lf.jrn) a = a.concat(lf.jrn); } catch (e) {} return a; }
-  function isFem(n) { try { if (L.fem && L.fem(n)) return true; } catch (e) {} try { if (R.mx && R.mx.fem && R.mx.fem(n)) return true; } catch (e) {} return typeof MX !== 'undefined' && MX.fem ? !!MX.fem(n) : false; }
+  function isFem(n) { n = String(n || '').replace(/^(Prof\.\s*)?(Dr\.\s*)?/, ''); try { if (L.fem && L.fem(n)) return true; } catch (e) {} try { if (R.mx && R.mx.fem && R.mx.fem(n)) return true; } catch (e) {} return typeof MX !== 'undefined' && MX.fem ? !!MX.fem(n) : false; }
   U.repKey = function (name) { var st = U.st; if (!name || !st) return null; var js = jrnList(st), seen = {}, list = [];
     js.forEach(function (j) { if (j && j.name && !seen[j.name]) { seen[j.name] = 1; list.push(j.name); } });
     if (!seen[name]) return null; var f = isFem(name), same = list.filter(function (n) { return isFem(n) === f; }), i = same.indexOf(name);
     return (f ? 'f' : 'm') + '0' + (1 + (i >= 0 ? i : hsh(name)) % 4); };
   U.ptPortrait = function (look, size, name) {
-    var rk = PHOTO.rep && U.repKey(name), key = U.ptFace(name), z = size || 56, l = key ? FACES[key] : (look || { s: '#e8b996', h: '#5a3a22', st: 1, g: false, e: 0 });
+    var rk = PHOTO.rep && U.repKey(name), key = U.ptFace(name), z = size || 56, l = (key && FACES[key]) || look || { s: '#e8b996', h: '#5a3a22', st: 1, g: false, e: 0 };
     var svg = svgPortrait(l, z);
     if (rk) return '<span class="pt-ph" style="width:' + z + 'px;height:' + z + 'px">' + svg + '<img src="img/partner/rep_' + rk + '.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>';
     if (!key || !PHOTO.faces) return svg;
@@ -112,25 +112,36 @@
     dayoff: ['#1e3a8a', '#93c5fd', '☀️'], home: ['#3f3f46', '#a1a1aa', '🛋️'] };
   Object.keys(PA).forEach(function (k) { MOOD['pa_' + k] = PA[k]; L.SCENES['pa_' + k] = { all: [], svg: 'pa_' + k, ptPhoto: 'act_' + k }; });
   (P.IMGS || []).forEach(function (k) { var sc = L.SCENES['pt_' + k]; if (sc) sc.ptPhoto = 'scene_' + k; });
+  // Szenenfotos, die tatsächlich vorliegen (weitere Dateien hier eintragen)
+  var SCN_OK = { act_dinner: 1, act_cinema: 1, act_walk: 1, act_concert: 1, act_sport: 1, act_vacation: 1, act_home: 1, act_trip: 1, act_friends: 1, act_family: 1, act_dayoff: 1, act_match: !HBX,
+    scene_greet: 1, scene_relaxed: 1, scene_romantic: 1, scene_thought: 1, scene_conflict: 1, scene_reconcile: 1, scene_success: 1, scene_farewell: 1 }; // nur Motive ohne erkennbare Gesichter (Stadionbild zeigt Fußball → nicht in ANWURF)
+  function scOk(sc) { return !!(PHOTO.scenes && sc && SCN_OK[sc.ptPhoto]); }
   var baseScene = L.sceneImg;
   L.sceneImg = function (scene, state) { var r = baseScene(scene, state), sc = L.SCENES[scene];
     if (sc && sc.ptPhoto) {
       // Paarfoto mit genau dieser Partnerin (zwei Varianten je Person), bei schönen Momenten und Unternehmungen
-      var st = U.st, lf = st && L.life(st), p = lf && lf.partner, key = p && U.ptFace(p.name);
-      if (PHOTO.pairs && key && key[0] === 'f' && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, pname: p.name, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'], base: { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: PHOTO.scenes ? 'img/partner/' + sc.ptPhoto : r.src, fmt: PHOTO.scenes ? ['jpg'] : r.fmt, id: r.id } };
-      r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: PHOTO.scenes ? 'img/partner/' + sc.ptPhoto : r.src, fmt: PHOTO.scenes ? ['jpg'] : r.fmt, id: r.id };
+      var st = U.st, lf = st && L.life(st), p = lf && lf.partner, key = p && U.ptFace(p.name), rkP = p && U.repKey(p.name), noPh = !p || rkP || (key && key[0] === 'm'); // Reporterin/Mann: kein Foto mit fremder Frau
+      if (PHOTO.pairs && key && !noPh && (!scOk(sc) || /^pt_(romantic|relaxed|success)$/.test(scene)) && /^[fg]/.test(key) && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, pname: p.name, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'], base: { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) ? ['jpg'] : r.fmt, id: r.id } };
+      r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) && !noPh ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) && !noPh ? ['jpg'] : r.fmt, id: r.id };
     }
     return r; };
   var baseImg = U.lifeImg;
   // Wer gerade im Gespräch ist (Bekanntschaft, Affäre, Reporterin …): deren Porträt wird ins Szenenbild eingeblendet
+  // Vereinsfiguren (Arzt, Trainer, Präsident …): Foto nach Rolle – nur wenn das Geschlecht zum Namen passt
+  var ROLEIMG = [[/Jugendtrainer|Nachwuchs/, 'jugendtrainer_01', 'm'], [/Co-?Trainer|Torwarttrainer/i, 'co_trainer_01', 'm'], [/Athletik|Fitness|Physio/, 'athletiktrainer_01', 'm'], [/scout/i, 'scout_01', 'm'],
+    [/arzt|Ärztin|Mannschaftsmedizin/i, 'arzt', 'x'], [/Präsident/, 'praesident_01', 'm'], [/Aufsichtsrat|Sportvorstand/, 'praesident_02', 'm'], [/Finanzberat/, 'finanzberaterin_01', 'f'], [/^Cheftrainer/, 'trainer_01', 'm']];
+  U.roleImg = function (w) { if (!w || !w.role || !w.n || w.pt || w.look) return null; var r = String(w.role), f = isFem(w.n);
+    for (var i = 0; i < ROLEIMG.length; i++) { var x = ROLEIMG[i]; if (!x[0].test(r)) continue; if (x[1] === 'arzt') return f ? 'aerztin_01' : 'vereinsarzt_01'; if ((x[2] === 'm' && f) || (x[2] === 'f' && !f)) return null; return x[1]; }
+    return null; };
+  function roleHtml(w, z) { var k = U.roleImg(w); return k ? '<span class="pt-ph" style="width:' + z + 'px;height:' + z + 'px;background:#cbd5e1"><img src="img/people/' + k + '.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>' : null; }
   U.whoName = function (w) { return w && w.n && (w.look || w.pt || U.repKey(w.n)) ? w.n : null; };
-  U.whoAv = function (w, size) { var n = U.whoName(w); return n ? '<div class="av pt">' + U.ptPortrait(w.look, size || 44, n) + '</div>' : null; };
+  U.whoAv = function (w, size) { var n = U.whoName(w), z = size || 44, rh; if (n) return '<div class="av pt">' + U.ptPortrait(w.look, z, n) + '</div>'; rh = roleHtml(w, z); return rh ? '<div class="av pt">' + rh + '</div>' : null; };
   // Dates: Paarfoto mit genau dieser Person (nur Frauengesichter mit Paarbildern, keine Reporterinnen)
-  U.whoPair = function (w, cap, salt) { var n = U.whoName(w), key = n && U.ptFace(n); if (!w || !w.date || !PHOTO.pairs || !key || key[0] !== 'f' || U.repKey(n)) return null;
+  U.whoPair = function (w, cap, salt) { var n = U.whoName(w), key = n && U.ptFace(n); if (!w || !w.date || !PHOTO.pairs || !key || !/^[fg]/.test(key) || U.repKey(n)) return null;
     return '<div class="lf-pair"><img src="img/partner/pair_' + key + '_' + (1 + hsh(n + (salt || '')) % 2) + '.jpg" alt="' + esc('Date mit ' + n) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };
-  U.whoInset = function (h, w) { var n = U.whoName(w); if (!n || /class="pt-inset"/.test(h)) return h; return h.replace(/<\/div>$/, '<div class="pt-inset">' + U.ptPortrait(w.look, 58, n) + '</div></div>'); };
+  U.whoInset = function (h, w) { var n = U.whoName(w), rh = n ? U.ptPortrait(w.look, 58, n) : roleHtml(w, 58); if (!rh || /class="pt-inset"/.test(h)) return h; return h.replace(/<\/div>$/, '<div class="pt-inset">' + rh + '</div></div>'); };
   U.lifeImg = function (img, cls, cap) { var wn = U.whoName(U._dlgWho); if (img && img.pair && wn && wn !== img.pname && img.base) img = img.base;
-    var h = baseImg(img, cls, cap); if (img && img.pair) return '<div class="lf-pair"><img src="' + esc(img.src + '.jpg') + '" alt="' + esc(img.alt || '') + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); if (!img || !img.pt) return wn ? U.whoInset(h, U._dlgWho) : h;
+    var h = baseImg(img, cls, cap); if (img && img.pair) return '<div class="lf-pair"><img src="' + esc(img.src + '.jpg') + '" alt="' + esc(img.alt || '') + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); if (!img || !img.pt) return U._dlgWho ? U.whoInset(h, U._dlgWho) : h;
     if (wn) return U.whoInset(h, U._dlgWho);
     var st = U.st, lf = st && L.life(st), p = lf && lf.partner; if (!p) return h;
     return h.replace(/<\/div>$/, '<div class="pt-inset">' + U.ptPortrait(p.look, 58, p.name) + '</div></div>'); };

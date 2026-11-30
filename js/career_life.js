@@ -111,21 +111,27 @@
     { imageId: 'ev_first_date', imageCategory: 'privat', imagePath: 'img/events/ev_first_date_01', fmt: ['avif', 'jpg'], imageAlt: 'Zwei Menschen beim gemeinsamen Abendessen bei Kerzenlicht', imageVariant: 1, imageFallback: 'svg:date', sport: 'beide', imagePrompt: 'Fotorealistisch: gemütliches Abendessen zu zweit, Lichterkette, Kerzen, warme Farben' },
     { imageId: 'ev_academy_training', imageCategory: 'verein', imagePath: 'img/events/ev_academy_training_01', fmt: ['avif', 'jpg'], imageAlt: 'Nachwuchsspieler beim Training im Leistungszentrum', imageVariant: 1, imageFallback: 'svg:training', sport: 'fb', imagePrompt: 'Fotorealistisch: Nachwuchsspieler mit Ball auf dem Trainingsplatz eines Leistungszentrums, Trainer im Hintergrund, keine Logos' },
     { imageId: 'ev_fanclub_meeting', imageCategory: 'oeffentlichkeit', imagePath: 'img/events/ev_fanclub_meeting_01', fmt: ['webp', 'jpg'], imageAlt: 'Direktes Gespräch mit Fanclub und aktiver Fanszene', imageVariant: 1, imageFallback: 'svg:fans', sport: 'beide', imagePrompt: 'Fotorealistisch: Spieler im Gespräch mit Fans in einer Fankneipe, Schals, Fahnen' },
-    { imageId: 'ev_press_conference', imageCategory: 'oeffentlichkeit', imagePath: 'img/events/ev_press_conference_01', fmt: ['webp', 'jpg'], imageAlt: 'Kritisches Presseinterview nach dem Spiel', imageVariant: 1, imageFallback: 'svg:presse', sport: 'beide', imagePrompt: 'Fotorealistisch: Spieler auf dem Podium, Journalisten stellen kritische Fragen, Mikrofone' }
+    { imageId: 'ev_press_conference', imageCategory: 'oeffentlichkeit', imagePath: 'img/events/ev_press_conference_01', fmt: ['webp', 'jpg'], imageAlt: 'Kritisches Presseinterview nach dem Spiel', imageVariant: 1, imageFallback: 'svg:presse', sport: 'beide', imagePrompt: 'Fotorealistisch: Spieler auf dem Podium, Journalisten stellen kritische Fragen, Mikrofone' },
+    // Handball-Motive (nur ANWURF)
+    { imageId: 'ev_hb_injury', imageCategory: 'sport', imagePath: 'img/events/ev_hb_injury_01', fmt: ['webp', 'jpg'], imageAlt: 'Verletzter Handballer wird von Arzt und Physiotherapeutin behandelt', imageVariant: 1, imageFallback: 'svg:medizin', sport: 'hb', imagePrompt: 'Fotorealistisch: verletzter Handballer auf dem Hallenboden, Arzt und Physiotherapeutin behandeln ihn, keine Logos' },
+    { imageId: 'ev_hb_bench', imageCategory: 'sport', imagePath: 'img/events/ev_hb_bench_01', fmt: ['webp', 'jpg'], imageAlt: 'Enttäuschte Handballer auf der Bank', imageVariant: 1, imageFallback: 'svg:kabine', sport: 'hb', imagePrompt: 'Fotorealistisch: enttäuschte Handballer auf der Bank, Handtuch, leere Halle, keine Logos' },
+    { imageId: 'ev_hb_7m', imageCategory: 'sport', imagePath: 'img/events/ev_hb_7m_01', fmt: ['webp', 'jpg'], imageAlt: 'Verworfener Siebenmeter – der Torwart jubelt', imageVariant: 1, imageFallback: 'svg:kabine', sport: 'hb', imagePrompt: 'Fotorealistisch: Handballer schlägt die Hände vors Gesicht, im Hintergrund jubelt der Torwart nach gehaltenem Siebenmeter, keine Logos' },
+    { imageId: 'ev_hb_winner', imageCategory: 'sport', imagePath: 'img/events/ev_hb_winner_01', fmt: ['webp', 'jpg'], imageAlt: 'Wurf zum Siegtreffer in voller Halle', imageVariant: 1, imageFallback: 'svg:stadion', sport: 'hb', imagePrompt: 'Fotorealistisch: Handballer springt zum entscheidenden Wurf, Torwart streckt sich, volle Halle, keine Logos' },
+    { imageId: 'ev_hb_title', imageCategory: 'sport', imagePath: 'img/events/ev_hb_title_01', fmt: ['webp', 'jpg'], imageAlt: 'Handballmannschaft feiert mit dem Pokal', imageVariant: 1, imageFallback: 'svg:feier', sport: 'hb', imagePrompt: 'Fotorealistisch: Handballmannschaft stemmt den Pokal im Konfettiregen, keine Logos' },
   ];
   // Szenen → Bild-IDs (mehrere Varianten möglich; Zustand opening/response/closing wählt bei Bedarf ein anderes Motiv)
   L.SCENES = {
     trainer: { fb: ['ev_academy_training'], hb: [], svg: 'trainer' }, berater: { all: ['ev_contract_signing'], svg: 'vertrag' }, vertrag: { all: ['ev_contract_signing'], svg: 'vertrag' },
     presse: { all: ['ev_press_conference'], svg: 'presse' }, fans: { all: ['ev_fanclub_meeting'], svg: 'fans' }, ultras: { all: ['ev_fanclub_meeting'], svg: 'fans' },
     date: { all: ['ev_first_date'], svg: 'date' }, partner: { all: ['ev_first_date'], svg: 'date' }, familie: { all: [], svg: 'familie' }, freunde: { all: [], svg: 'freunde' },
-    kabine: { all: ['ev_locker_down'], svg: 'kabine' }, niederlage: { all: ['ev_locker_down'], svg: 'kabine' }, stadion: { fb: ['ev_stadium_night'], hb: [], svg: 'stadion' },
-    jugend: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, training: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, medizin: { all: [], svg: 'medizin' },
-    vorstand: { all: ['ev_contract_signing'], svg: 'buero' }, finanzen: { all: [], svg: 'finanzen' }, feier: { all: [], svg: 'feier' }, verletzung: { all: ['ev_locker_down'], svg: 'medizin' }
+    kabine: { all: ['ev_locker_down'], hb: ['ev_hb_bench'], svg: 'kabine' }, niederlage: { all: ['ev_locker_down'], hb: ['ev_hb_7m'], svg: 'kabine' }, stadion: { fb: ['ev_stadium_night'], hb: ['ev_hb_winner'], svg: 'stadion' },
+    jugend: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, training: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, medizin: { all: [], hb: ['ev_hb_injury'], svg: 'medizin' },
+    vorstand: { all: ['ev_contract_signing'], svg: 'buero' }, finanzen: { all: [], svg: 'finanzen' }, feier: { all: [], hb: ['ev_hb_title'], svg: 'feier' }, verletzung: { hb: ['ev_hb_injury'], all: ['ev_locker_down'], svg: 'medizin' }
   };
   L.imgById = function (id) { return L.IMG.filter(function (x) { return x.imageId === id; })[0] || null; };
   // Bild für eine Szene: echte Assets, sonst SVG-Szenenbild. state wählt (falls vorhanden) eine Variante.
   L.sceneImg = function (scene, state) {
-    var sc = L.SCENES[scene] || { all: [], svg: scene || 'buero' }, list = (sc.all || []).concat(sc[HB ? 'hb' : 'fb'] || []);
+    var sc = L.SCENES[scene] || { all: [], svg: scene || 'buero' }, list = (sc[HB ? 'hb' : 'fb'] || []).concat(sc.all || []); // sportartspezifisches Motiv zuerst
     var ids = list.filter(function (id) { var im = L.imgById(id); return im && (im.sport === 'beide' || im.sport === (HB ? 'hb' : 'fb')); });
     if (!ids.length) return { svg: sc.svg || 'buero', alt: scene };
     var i = state === 'closing' ? ids.length - 1 : state === 'response' ? Math.min(1, ids.length - 1) : 0, im = L.imgById(ids[i]);

@@ -41,6 +41,11 @@
   // eigene Ereignisfotos (ohne echte Wappen/Marken/Personen) – je Szene, Zustand als Einblendung
   var PHOTO = { presse: ['img/events/ev_press_conference_01', ['webp', 'jpg']], vertrag: ['img/events/ev_contract_signing_01', ['avif', 'jpg']], fans: ['img/events/ev_fanclub_meeting_01', ['webp', 'jpg']], date: ['img/events/ev_first_date_01', ['avif', 'jpg']],
     kabine: ['img/events/ev_locker_down_01', ['avif', 'jpg']], trainerkrise: ['img/events/ev_locker_down_01', ['avif', 'jpg']], talent: ['img/events/ev_academy_training_01', ['avif', 'jpg']], ntjubel: ['img/events/ev_stadium_night_01', ['avif', 'jpg']], meister: ['img/events/ev_stadium_night_01', ['avif', 'jpg']] };
+  if (HB) { // Handball-Motive statt Fußballbildern
+    var hbJ = function (n) { return ['img/events/' + n, ['jpg']]; };
+    PHOTO.meister = hbJ('ev_hb_title_01'); PHOTO.ntjubel = hbJ('ev_hb_winner_01'); PHOTO.abstieg = hbJ('ev_hb_bench_01'); PHOTO.trainerkrise = hbJ('ev_hb_bench_01');
+    PHOTO.medizin = hbJ('ev_hb_injury_01'); PHOTO.ntverletzt = hbJ('ev_hb_injury_01'); delete PHOTO.talent;
+  }
   MX.SCENES = SCN;
   U.mxSvg = function (scene, state) {
     var s = SCN[scene] || SCN.buero, id = 'mx' + Math.floor(Math.random() * 1e6), dark = state === 'd' || state === 'f', ok = state === 'e';

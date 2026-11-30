@@ -165,7 +165,8 @@
         id: 'pt_' + t.id, cat: 'familie', ic: t.ic || '💬', chron: t.len !== 'kurz', imp: IMP[t.len],
         title: function (c0) { var p = P.partner(c0.st); return (t.title ? P.fill(t.title, P.ctx(c0.st)) : P.CATN[t.cat]) + (p ? ' · ' + fn(p) : ''); },
         max: t.max || Math.min(LEN[t.len], Math.max(1, Object.keys(t.nodes).length + (t.len === 'kurz' ? 0 : 1))),
-        scene: function (c0, d) { return 'pt_' + (d.img || t.nodes.start.img || 'relaxed'); },
+        scene: function (c0, d, s) { if (d.act && L.SCENES['pa_' + d.act] && s && s.node === 'start' && !s.react && !s.done) return 'pa_' + d.act; // Gespräch nach einer Unternehmung: zuerst das Bild der Aktivität
+          return 'pt_' + (d.img || t.nodes.start.img || 'relaxed'); },
         who: function (c0) { var p = P.partner(c0.st); return { n: p ? p.name : '?', role: p ? (p.job + ' · ' + P.PHASES[P.phase(c0.st, p)]) : '', ic: '💞', kind: 'partner', look: p ? p.look : null }; },
         init: function (st, c0, d, s) {
           var p = P.partner(st); if (!p || (t.th && !(p.th && p.th[t.th]))) { s.done = true; return; } // ohne Partnerperson bzw. ohne zugehörige Geschichte nicht startbar

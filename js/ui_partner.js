@@ -18,6 +18,7 @@
       '.pt-know{display:flex;flex-wrap:wrap;gap:4px}.pt-know span{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}',
       '.pt-mode{display:flex;gap:4px;align-items:center;font-size:12px}',
       '.pt-ph{position:relative;display:block;overflow:hidden;border-radius:50%}.pt-ph svg,.pt-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
+      '.lf-pair{display:flex;justify-content:center}.lf-pair img{display:block;width:min(360px,42vh,100%);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:10px}.lf-pair-cap .cap{position:static!important;background:none!important;color:inherit!important;padding:8px 2px 0!important;display:flex;justify-content:space-between;gap:8px;font-weight:800}.lf-pair-cap .cap span{font-size:12px;font-weight:600;opacity:.7}',
       '.lf-img{position:relative}.pt-inset{position:absolute!important;left:12px;bottom:40px;top:auto!important;width:62px!important;height:62px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);overflow:hidden;background:#cbd5e1;line-height:0;z-index:3}.pt-inset .pt-ph,.pt-inset svg,.pt-inset img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}'
     ].join('');
     document.head.appendChild(css);
@@ -113,7 +114,7 @@
     }
     return r; };
   var baseImg = U.lifeImg;
-  U.lifeImg = function (img, cls, cap) { var h = baseImg(img, cls, cap); if (img && img.pair) return h.replace('<img ', '<img style="object-position:50% 30%" '); if (!img || !img.pt) return h;
+  U.lifeImg = function (img, cls, cap) { var h = baseImg(img, cls, cap); if (img && img.pair) return '<div class="lf-pair"><img src="' + esc(img.src + '.jpg') + '" alt="' + esc(img.alt || '') + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); if (!img || !img.pt) return h;
     var st = U.st, lf = st && L.life(st), p = lf && lf.partner; if (!p) return h;
     return h.replace(/<\/div>$/, '<div class="pt-inset">' + U.ptPortrait(p.look, 58, p.name) + '</div></div>'); };
   var baseSvg = U.lifeSvg;
@@ -141,7 +142,7 @@
     coachp: 'Gespräch mit dem Trainer angekündigt', agentp: 'Gespräch mit dem Berater angekündigt', settle: 'Ankommen in der neuen Stadt', newjob: 'Jobsuche in der neuen Stadt', ldlife: 'Fernbeziehung', inj: 'Deine Verletzung', sacrifice: 'Abgelehntes Jobangebot' };
   U.ptCard = function (st, pt) {
     P.ensure(st, pt); var lf = L.life(st), ph = P.phase(st, pt), h = '<div class="lf-card">';
-    h += '<div class="pt-head"><div class="pt-por">' + U.ptPortrait(pt.look, 56, pt.name) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
+    h += '<div class="pt-head"><div class="pt-por">' + U.ptPortrait(pt.look, 56, pt.name) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (L.life(st).open ? ' · <b>🔓 Offene Beziehung</b>' : '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
     h += '<div class="pt-sec">' + know(st, pt) + '</div>';
     h += '<table class="t small" style="margin-top:8px"><tr><td>Beziehung</td><td style="width:50%">' + U.bar(pt.v, 100, pt.v < 30 ? 'var(--red)' : pt.v > 70 ? 'var(--green)' : '') + '</td><td class="num">' + Math.round(pt.v) + '</td></tr></table>';
     if (pt.neg >= 6) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + ' ' + esc(fn(pt)) + ' wünscht sich mehr gemeinsame Zeit.</p>';
@@ -174,7 +175,7 @@
       h += '<div class="pt-sec"><h4>Weitere Kontakte</h4>';
       if (sc) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + (sc.press ? ' Skandal in der Presse – das belastet dich noch einige Wochen (Stress, Moral, Form, Trainer).' : ' Der Krach wirkt nach – Stress und Moral leiden noch.') + '</p>';
       h += aff.concat(oth).map(function (x) {
-        return '<div class="cx-row" style="margin-bottom:6px;align-items:center"><div class="pt-por">' + U.ptPortrait(x.look, 34, x.name) + '</div><div style="flex:1"><b>' + esc(x.name) + '</b> <span class="muted small">' + (x.aff ? '🤫 heimliche Beziehung' : esc(L.STAGES[x.stage] || 'Bekanntschaft')) + ' · ' + esc(x.job) + (L.srcTag ? L.srcTag(x) : '') + '</span>' + U.bar(x.v, 100) + '</div>' +
+        return '<div class="cx-row" style="margin-bottom:6px;align-items:center"><div class="pt-por">' + U.ptPortrait(x.look, 34, x.name) + '</div><div style="flex:1"><b>' + esc(x.name) + '</b> <span class="muted small">' + (x.aff ? '🤫 heimliche Beziehung' : x.open ? '🔓 offene Beziehung' : x.casual ? '🤝 lockere Affäre (abgesprochen)' : esc(L.STAGES[x.stage] || 'Bekanntschaft')) + ' · ' + esc(x.job) + (L.srcTag ? L.srcTag(x) : '') + '</span>' + U.bar(x.v, 100) + '</div>' +
           (x.stage >= 1 ? '<button class="sm" data-act="dlgStart" data-dlg="date" data-cid="' + esc(x.id) + '" data-ap="1">Date (1 Termin)</button><button class="sm" data-act="dlgStart" data-dlg="cand_chat" data-cid="' + esc(x.id) + '">Schreiben</button>' : '<button class="sm" data-act="dlgStart" data-dlg="meet" data-cid="' + esc(x.id) + '">Ansprechen</button>') +
           (x.aff ? '<button class="sm" data-act="ptAffOff" data-id="' + esc(x.id) + '" title="Die Partnerschaft mit ' + esc(fn(pt)) + ' endet">Offiziell machen</button>' : '') +
           '<button class="sm ghost" data-act="ptAffEnd" data-id="' + esc(x.id) + '">Beenden</button></div>';

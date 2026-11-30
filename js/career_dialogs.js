@@ -340,7 +340,7 @@
   function fn(x) { return x ? x.name.split(' ')[0] : ''; }
   L.addDlg([{
     id: 'meet', cat: 'familie', ic: '✨', scene: 'date', title: 'Eine neue Begegnung', max: 3, imp: 1,
-    who: function (c, d) { var x = cand(c.st, d); return { n: x ? x.name : '?', role: x ? x.job : '', ic: '✨', kind: 'partner' }; },
+    who: function (c, d) { var x = cand(c.st, d); return { n: x ? x.name : '?', role: x ? x.job : '', ic: '✨', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var x = cand(c.st, d); return x ? (d.where || 'Auf der Geburtstagsfeier eines Freundes') + ' kommst du mit ' + x.name + ' ins Gespräch. ' + x.job + ', interessiert sich für ' + x.intr.join(' und ') + '.' : ''; },
         opts: [{ l: 'Ehrliches Interesse zeigen und nachfragen', fx: function (st, c, d) { var x = cand(st, d); x.v += 6; return go('talk', fn(x) + ' erzählt begeistert – ihr lacht viel.'); } },
@@ -355,7 +355,7 @@
     }
   }, {
     id: 'date', cat: 'familie', ic: '🌹', scene: 'date', title: function (c, d) { var x = cand(c.st, d) || c.life.partner; return 'Date mit ' + fn(x); }, max: 3, imp: 1,
-    who: function (c, d) { var x = cand(c.st, d) || c.life.partner; return { n: x ? x.name : '?', role: x ? x.job : '', ic: '🌹', kind: 'partner' }; },
+    who: function (c, d) { var x = cand(c.st, d) || c.life.partner; return { n: x ? x.name : '?', role: x ? x.job : '', ic: '🌹', kind: 'partner', pt: 1, date: 1 }; },
     nodes: {
       start: { say: function (c, d) { var x = cand(c.st, d) || c.life.partner; return 'Was unternehmt ihr? ' + fn(x) + ' mag ' + x.intr.join(' und ') + '.'; },
         opts: [['Schick essen gehen', 160, 'Kochen'], ['Ausflug in die Natur', 20, 'Wandern'], ['Konzert besuchen', 140, 'Musik'], ['Zuhause kochen', 50, 'Kochen'], ['Ausstellung oder Kino', 60, 'Kunst']].map(function (a) {
@@ -373,7 +373,7 @@
     }
   }, {
     id: 'partner_talk', cat: 'familie', ic: '💬', scene: 'partner', title: function (c) { return 'Gespräch mit ' + fn(c.life.partner); }, max: 4,
-    who: function (c) { var p = c.life.partner; return { n: p ? p.name : '?', role: p ? 'Partnerperson · ' + L.STAGES[p.stage] : '', ic: '💞', kind: 'partner' }; },
+    who: function (c) { var p = c.life.partner; return { n: p ? p.name : '?', role: p ? 'Partnerperson · ' + L.STAGES[p.stage] : '', ic: '💞', kind: 'partner', pt: 1 }; },
     init: function (st, c, d, s) { if (!c.life.partner) s.done = true; },
     nodes: {
       start: { say: function (c, d) { var p = c.life.partner; if (!p) return ''; if (d.topic === 'abroad') return fn(p) + ': „Dein Berater spricht vom Ausland? Ich habe hier meinen Job, meine Leute. Was heißt das für uns?“'; if (d.topic === 'crisis') return fn(p) + ': „Wir müssen reden. Ich habe das Gefühl, du bist nie wirklich da.“'; return fn(p) + ': „Schön, dass wir mal Zeit haben. Worüber willst du reden?“'; },

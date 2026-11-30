@@ -66,8 +66,10 @@
     U._mxSeen = key(st);
     var steps = ''; for (var i = 1; i <= v.max; i++) steps += '<i class="' + (i <= v.step ? 'on' : '') + '"></i>';
     var h = U.mxImg(v.img, 'lf-img', '<div class="cap"><div>' + esc(v.title || 'Gespräch') + (IMPN[v.imp] ? '<span class="mx-badge ' + v.imp + '">' + IMPN[v.imp] + '</span>' : '') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>');
+    var hp = U.whoPair && U.whoPair(v.who, '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>', v.step);
+    if (hp) h = hp; else if (U.whoInset) h = U.whoInset(h, v.who);
     h += '<div class="lf-steps">' + steps + '</div>';
-    h += '<div class="lf-who"><div class="av">' + esc(v.who.ic || '👤') + '</div><div><b>' + esc(v.who.n || '') + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
+    h += '<div class="lf-who">' + ((U.whoAv && U.whoAv(v.who, 44)) || '<div class="av">' + esc(v.who.ic || '👤') + '</div>') + '<div><b>' + esc(v.who.n || '') + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
     if (v.react && (v.react.txt || v.react.eff.length)) h += '<div class="lf-react">' + (v.react.txt ? esc(v.react.txt) : '<span class="muted">Reaktion</span>') + chips(v.react.eff) + '</div>';
     if (!v.done) {
       h += '<div class="lf-say">' + esc(v.say || '') + '</div><div class="lf-opts">' + v.opts.map(function (o) { return '<button data-act="mxPick" data-i="' + o.i + '">' + esc(o.l) + (o.hint ? '<span class="hint">' + esc(o.hint) + '</span>' : '') + '</button>'; }).join('') + '</div>';

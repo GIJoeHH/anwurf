@@ -227,7 +227,7 @@
   C.on.weekly.push(A.flingWeekly);
   L.addDlg([{
     id: 'fling_night', cat: 'familie', ic: '🍸', scene: 'date', title: 'Spät in der Bar', max: 3, imp: 1,
-    who: function (c, d) { return { n: d.name, role: 'Bekanntschaft in der Bar', ic: '🍸', kind: 'partner' }; },
+    who: function (c, d) { return { n: d.name, role: 'Bekanntschaft in der Bar', ic: '🍸', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var p = L.life(c.st).partner, n = A.flingOpen(c.st).length; return 'Es ist spät. ' + fn(d) + ' flirtet schon den ganzen Abend mit dir, jetzt beugt sie sich zu dir: „Kommst du noch mit zu mir?“ ' + (p ? fn(p) + ' glaubt, du bist mit den Jungs unterwegs.' : n ? 'Es wäre nicht die einzige Frau, mit der du gerade etwas laufen hast.' : ''); },
         opts: [
@@ -241,7 +241,7 @@
   }, {
     id: 'fling_again', cat: 'familie', ic: '📱', scene: 'date', title: 'Nachricht am Abend', max: 4, imp: 1,
     init: function (st, c, d, s) { if (!A.flingOpen(st).some(function (f) { return f.name === d.name; })) s.done = true; },
-    who: function (c, d) { return { n: d.name, role: 'Affäre', ic: '📱', kind: 'partner' }; },
+    who: function (c, d) { return { n: d.name, role: 'Affäre', ic: '📱', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var n = A.flingOpen(c.st).length; return (d.own ? 'Du schreibst ' + fn(d) + ': „Lust auf heute Abend?“ Die Antwort kommt schnell: „Komm vorbei.“' : fn(d) + ' schreibt: „Lust, heute noch vorbeizukommen?“') + (n >= 2 ? ' Parallel laufen gerade ' + n + ' Geschichten – den Überblick zu behalten wird anstrengend.' : ''); },
         opts: [
@@ -256,7 +256,7 @@
     sum: function (st, c, d, s) { return s.log.length ? s.log[s.log.length - 1].r : ''; }
   }, {
     id: 'fling_clash', cat: 'familie', ic: '💥', chron: true, imp: 3, max: 3, title: 'Die Frauen wissen voneinander',
-    who: function (c, d) { return { n: d.name, role: 'Affäre', ic: '💥', kind: 'partner' }; },
+    who: function (c, d) { return { n: d.name, role: 'Affäre', ic: '💥', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { return fn(d) + ' steht vor deiner Tür, das Handy in der Hand: „Ich weiß von ' + d.other + '. Wie viele sind es noch?“' + (d.press ? ' Die Geschichte steht inzwischen auch in der Zeitung.' : ' Im Freundeskreis wird bereits geredet.'); },
         opts: [
@@ -379,7 +379,7 @@
   C.on.weekly.push(A.schoolWeekly);
   L.addDlg([{
     id: 'school_friend', cat: 'familie', ic: '🎒', scene: 'date', title: 'Eine alte Schulfreundin', max: 3, imp: 1,
-    who: function (c, d) { return { n: d.name, role: 'Schulfreundin aus ' + d.home, ic: '🎒', kind: 'partner' }; },
+    who: function (c, d) { return { n: d.name, role: 'Schulfreundin aus ' + d.home, ic: '🎒', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var p = L.life(c.st).partner, w = A.schoolWhere[d.where] || A.schoolWhere[0];
         return w + d.home + (d.where === 2 ? ': ' + d.name + '. „Ich sehe dich ständig im Fernsehen – erinnerst du dich noch an mich?“' : ' triffst du ' + d.name + ' wieder – ihr saßt früher nebeneinander.') + ' Ihr redet stundenlang über alte Zeiten, und es fühlt sich an, als wäre kaum Zeit vergangen.' + (p ? ' ' + fn(p) + ' kennt sie nicht.' : ''); },
@@ -452,7 +452,7 @@
   L.addDlg([{
     id: 'sp_dm', cat: 'familie', init: function (st, c, d, s) { if (!sCand(st, d)) s.done = true; }, ic: '📱', scene: 'date', max: 3, imp: 1,
     title: function (c, d) { return d.src === 'app' ? 'Neues Match in der Dating-App' : 'Nachricht auf Instagram'; },
-    who: function (c, d) { var x = sCand(c.st, d); return { n: x ? x.name : '?', role: (d.src === 'app' ? 'Match · ' : 'Instagram · ') + (x ? x.job : ''), ic: '📱', kind: 'partner' }; },
+    who: function (c, d) { var x = sCand(c.st, d); return { n: x ? x.name : '?', role: (d.src === 'app' ? 'Match · ' : 'Instagram · ') + (x ? x.job : ''), ic: '📱', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var x = sCand(c.st, d), pt = L.life(c.st).partner; if (!x) return 'Die Nachricht ist verschwunden.';
           return (d.src === 'app' ? 'Die Dating-App meldet ein Match: ' + x.name + ' (' + x.job + '), mag ' + x.intr.join(' und ') + '. Die erste Nachricht: „' + d.msg + '“'
@@ -476,7 +476,7 @@
   }, {
     id: 'sp_away', cat: 'familie', init: function (st, c, d, s) { if (!sCand(st, d)) s.done = true; }, ic: '🧳', scene: 'date', max: 3, imp: 1,
     title: function (c, d) { return 'Begegnung auf der Auswärtsfahrt'; },
-    who: function (c, d) { var x = sCand(c.st, d); return { n: x ? x.name : '?', role: x ? x.job : '', ic: '🧳', kind: 'partner' }; },
+    who: function (c, d) { var x = sCand(c.st, d); return { n: x ? x.name : '?', role: x ? x.job : '', ic: '🧳', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var x = sCand(c.st, d), pt = L.life(c.st).partner; if (!x) return '';
           return (AWAY[d.spot] || 'Auf der Auswärtsfahrt nach {city}').replace('{city}', d.city) + ' kommst du mit ' + x.name + ' (' + x.job + ') ins Gespräch. ' + (x.sport >= 55 ? fn(x) + ' erkennt dich sofort.' : fn(x) + ' hat keine Ahnung, wer du bist.') +

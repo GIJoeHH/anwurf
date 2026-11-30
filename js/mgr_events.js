@@ -748,7 +748,7 @@
   add('life_meet', function (st, c) {
     var cd = c.cand, lf = st.mx.life, pt = lf.partner; if (!cd) return null;
     var say = (MEET_TXT[cd.where] || 'Ihr kommt ins Gespräch.').replace('{n}', fnm(cd)) + ' ' + cd.name + ' arbeitet als ' + cd.job + ' und mag ' + (cd.intr || []).join(' und ') + '.' + (pt ? ' Zu Hause wartet ' + fnm(pt) + '.' : '');
-    return { title: 'Eine Begegnung', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '✨', who: { n: cd.name, role: cd.job + (MX.CSRC[cd.src || cd.where] ? ' · ' + MX.CSRC[cd.src || cd.where] : ''), ic: '🙂' },
+    return { title: 'Eine Begegnung', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '✨', who: { pt: 1, n: cd.name, role: cd.job + (MX.CSRC[cd.src || cd.where] ? ' · ' + MX.CSRC[cd.src || cd.where] : ''), ic: '🙂' },
       nodes: { start: { say: say, opts: [
         O('Nummern austauschen', function () { keepCand(st, cd, 1, 55); if (pt) { pt.v = clamp(pt.v - 1, 0, 100); } return end('Ein Lächeln. Mal sehen, was daraus wird.', fx(st, { stress: -3 })); }, { def: !pt }),
         O('Spontan auf einen Drink einladen', function () { if (hr('md' + cd.id, 4) < 0.35 + (cd.v - 50) / 60) { var k = keepCand(st, cd, 1, 62); k.dates = (k.dates || 0) + 1; if (pt) { MX.makePartner(st, k); return end('Aus einem Drink werden drei. Ihr verabredet euch wieder – heimlich.', [lifeGain(k, 4)].concat(fx(st, { stress: 3 }))); } return end(fnm(cd) + ' sagt ja. Ein Abend, der viel zu schnell vorbei ist.', [lifeGain(k, 6)].concat(fx(st, { stress: -4 }))); } return end(fnm(cd) + ' lacht: „Heute nicht – aber schreib mir.“', (keepCand(st, cd, 0), [])); }, { hint: pt ? 'Heimlich – Entdeckungsrisiko' : '' }),
@@ -758,7 +758,7 @@
   });
   add('life_dm', function (st, c) {
     var cd = c.cand, lf = st.mx.life, pt = lf.partner; if (!cd) return null; var app = c.src === 'app';
-    return { title: app ? 'Neues Match in der Dating-App' : 'Nachricht auf Instagram', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '📱', who: { n: cd.name, role: (app ? 'Match · ' : 'Instagram · ') + cd.job, ic: '📱' },
+    return { title: app ? 'Neues Match in der Dating-App' : 'Nachricht auf Instagram', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '📱', who: { pt: 1, n: cd.name, role: (app ? 'Match · ' : 'Instagram · ') + cd.job, ic: '📱' },
       nodes: { start: { say: (app ? 'Die Dating-App meldet ein Match: ' + cd.name + ' (' + cd.job + '), mag ' + cd.intr.join(' und ') + '. Erste Nachricht: „' + c.msg + '“' : 'Eine Direktnachricht von ' + cd.name + ' (' + cd.job + '): „' + c.msg + '“') + (pt ? ' ' + fnm(pt) + ' sitzt neben dir.' : ''), opts: [
         O('Zurückschreiben und ein Treffen vorschlagen', function () {
           if (c.fake === 'presse') { if (pt) lf.suspect = tick(st) + 6; return end('Am Treffpunkt sitzt ein Boulevardreporter – das Profil war ein Köder. „Trainer beim Blind Date“ steht am nächsten Tag online.', fx(st, { media: -5, stress: 4, partner: pt ? -4 : 0 })); }
@@ -780,7 +780,7 @@
         return end('Am Morgen ist ' + fnm(cd) + ' schon weg, nur ein Zettel liegt da. Bei der Mannschaftsbesprechung bist du nicht ganz bei der Sache.', fx(st, { stress: pt ? 4 : 1 })); }, { hint: pt ? 'Heimliche Beziehung – Entdeckungsrisiko' : 'Fotografen und Kabine sind nie weit' }));
     } else opts.push(O('Die ganze Fahrt über reden', function () { var k = keepCand(st, cd, 1, 58); lifeGain(k, 8); return end('Die Fahrt vergeht wie im Flug. Beim Aussteigen: „Sehen wir uns wieder?“', fx(st, { stress: -3 })); }));
     opts.push(O('Höflich bleiben – Fokus auf das Spiel', function () { return end('Du gehst früh auf dein Zimmer und schaust noch einmal die Gegneranalyse durch.', fx(st, { stress: 1, partner: pt ? 1 : 0 })); }, { def: !!pt }));
-    return { title: 'Begegnung auf der Auswärtsfahrt', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '🧳', who: { n: cd.name, role: cd.job + ' · ' + MX.CSRC.away, ic: '🧳' },
+    return { title: 'Begegnung auf der Auswärtsfahrt', cat: 'privat', imp: 'normal', img: 'date', max: 2, ic: '🧳', who: { pt: 1, n: cd.name, role: cd.job + ' · ' + MX.CSRC.away, ic: '🧳' },
       nodes: { start: { say: (AWAY_TXT[c.spot] || 'Auf der Fahrt nach {city} lernst du {n} kennen.').replace('{city}', c.city).replace('{n}', cd.name) + ' ' + fnm(cd) + ' ist ' + cd.job + (cd.football >= 6 ? ' und erkennt dich sofort.' : ' und hat keine Ahnung, wer du bist.') + (late ? ' Morgen ist Anpfiff.' : '') + (pt ? ' Zu Hause wartet ' + fnm(pt) + '.' : ''), opts: opts } } };
   });
   add('life_date', function (st, c) {
@@ -798,7 +798,7 @@
       if (x.aff) return end('Das nächste heimliche Treffen ist ausgemacht.', fx(st, { stress: 1 }));
       return end(x.v >= 55 ? fnm(x) + ' freut sich schon.' : 'Vielleicht beim nächsten Mal.', fx(st, { stress: -4 })); }, { def: !endOpts.length }));
     endOpts.push(O('Früh nach Hause – morgen ist Training', function () { lf.lastDate = tick(st); return end('Pflichtbewusst. Ein bisschen schade.', [gain(-2)]); }));
-    return { title: 'Date mit ' + fnm(x), cat: 'privat', imp: 'normal', img: 'date', max: 3, ic: x.aff ? '🤫' : '🍷', who: { n: x.name, role: role, ic: '🙂' },
+    return { title: 'Date mit ' + fnm(x), cat: 'privat', imp: 'normal', img: 'date', max: 3, ic: x.aff ? '🤫' : '🍷', who: { pt: 1, date: 1, n: x.name, role: role, ic: '🙂' },
       nodes: {
         start: { say: 'Wohin soll es gehen? ' + fnm(x) + ' mag ' + (x.intr || ['gutes Essen']).join(' und ') + '.' + (x.aff ? ' Hauptsache, niemand erkennt euch.' : ''), opts: [
           O('Kleines italienisches Restaurant', function () { return nx('Gemütlich, gutes Essen.', [gain(hit('Kochen') ? 6 : 3)], 'talk'); }, { def: true }),
@@ -819,7 +819,7 @@
     if (pt && x && !c.ps) { c.ps = { name: pt.name, stage: pt.stage || 1, v: pt.v }; c.xs = { id: x.id, name: x.name }; }
     if (c.ps && (!pt || !x || pt === x)) { pt = c.ps; x = x || c.xs; } // nach Trennung/Entscheidung bleibt die Antwort sichtbar
     if (!pt || !x) return null;
-    return { title: c.press ? 'Boulevard: Doppelleben?' : 'Aufgeflogen', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: c.press ? '📰' : '💔', who: { n: pt.name, role: MX.LSTAGE[pt.stage || 1], ic: '💔' },
+    return { title: c.press ? 'Boulevard: Doppelleben?' : 'Aufgeflogen', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: c.press ? '📰' : '💔', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage || 1], ic: '💔' },
       nodes: { start: { say: (c.press ? 'Die Klatschpresse zeigt Fotos von dir und ' + x.name + '. „Trainer mit Doppelleben?“ – ' : 'Eine Nachricht von ' + fnm(x) + ' leuchtet auf deinem Handy auf, ') + fnm(pt) + ' hat es gesehen: „Wer ist ' + fnm(x) + '? Und sag mir jetzt die Wahrheit.“', opts: [
         O('Alles gestehen und um Verzeihung bitten', function () { MX.candEnd(st, x.id, 'Du hast die Sache mit ' + x.name + ' beendet.'); MX.affs(st).forEach(function (y) { MX.candEnd(st, y.id); }); if (pt.v >= 55 || pt.stage >= 4) return end('Eine lange, schmerzhafte Nacht. ' + fnm(pt) + ' gibt euch noch eine Chance – unter Bedingungen.', fx(st, { partner: -25, stress: 10, media: c.press ? -8 : 0, mrep: c.press ? -2 : 0 })); MX.breakup(st, 'Die Affäre mit ' + x.name + ' ist aufgeflogen.'); return end(fnm(pt) + ' packt noch in der Nacht die Koffer.', fx(st, { stress: 8, media: c.press ? -8 : 0, mrep: c.press ? -2 : 0 })); }, { def: true }),
         O('Alles abstreiten', function () { if (!c.press && hr('deny' + tick(st), 2) < 0.45) { lf.suspect = tick(st) + 12; return end('„Nur eine Bekannte aus dem Fitnessstudio.“ ' + fnm(pt) + ' glaubt dir – vorerst.', fx(st, { partner: -8, stress: 6 })); } MX.breakup(st, 'Gelogen – und erwischt.'); return end('Die Lüge hält keine fünf Minuten. ' + fnm(pt) + ' geht.', fx(st, { stress: 12, media: c.press ? -10 : 0, mrep: c.press ? -3 : 0 })); }),
@@ -892,7 +892,7 @@
       friend: n + ' kommt nach Hause und knallt das Handy auf den Tisch: „Meine Freundin hat dich in der Dating-App gefunden. Unter falschem Namen. Erklär mir das.“',
       phone: n + ' sucht auf deinem Handy ein Foto vom Urlaub – und findet die Dating-App. Dein Profil, ' + (c.m ? c.m + (c.m === 1 ? ' Match' : ' Matches') : 'Likes') + ', offene Chats. „Ernsthaft?!“',
       press: 'Die Schlagzeile ist überall: „Vergeben – und trotzdem auf der Suche? Trainer mit geheimem Dating-Profil“. ' + n + ' hat es vor dir gelesen.' }[c.how] || (n + ' hat dein Dating-Profil gefunden.');
-    return { title: 'Das Dating-Profil', cat: 'privat', imp: 'wichtig', img: 'familie', max: 3, ic: c.how === 'press' ? '📰' : '💥', who: { n: pt.name, role: MX.LSTAGE[pt.stage || 1], ic: '💔' },
+    return { title: 'Das Dating-Profil', cat: 'privat', imp: 'wichtig', img: 'familie', max: 3, ic: c.how === 'press' ? '📰' : '💥', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage || 1], ic: '💔' },
       nodes: {
         start: { say: intro + (wed ? ' „Wir sind verheiratet!“' : '') + (c.k ? ' „Und das nicht zum ersten Mal. Du hattest es mir versprochen!“' : ''), opts: [
           O('Ehrlich zugeben und die App vor den Augen löschen', function () { del(); var stay = clamp((pt.v - 25) / 100 + (wed ? 0.08 : 0) - c.k * 0.25 - (c.how === 'press' ? 0.1 : 0) - MX.affs(st).length * 0.1 + (c.single ? 0.15 : 0), 0.03, 0.65);
@@ -962,7 +962,7 @@
       O('„Du könntest uns ein bisschen helfen …“', function () { pt.jrnDeal = 'hilfe'; if (hr('ptj' + t, 5) < 0.6) return end(n + ' wird kühl. „Ich bin doch nicht eure Pressestelle.“', fx(st, { partner: -7, jrn: [j.id, -3] })); return end(n + ' zögert, dann: „Ein wohlwollender Kommentar – einmal.“ Gut fühlt sich das für keinen von euch an.', fx(st, { partner: -2, media: 3, jrn: [j.id, 3] })); }, { hint: 'Heikel für die Beziehung' })] : [];
     var start = c.topic === 'crisis' ? { say: n + ': „Wir müssen reden. Du bist kaum noch da – und wenn, dann denkst du an den Verein. Ich fühle mich allein.“', opts: crisisOpts }
       : { say: n + ': „Schön, dass wir mal Zeit füreinander haben. Worüber willst du reden?“', opts: o };
-    return { title: (c.topic === 'crisis' ? 'Krisengespräch mit ' : 'Gespräch mit ') + n, cat: 'privat', imp: c.topic === 'crisis' ? 'wichtig' : 'normal', img: 'familie', max: 3, ic: c.topic === 'crisis' ? '⛈️' : '💬', who: { n: pt.name, role: MX.LSTAGE[pt.stage] + ' · ' + pt.job, ic: '❤️' },
+    return { title: (c.topic === 'crisis' ? 'Krisengespräch mit ' : 'Gespräch mit ') + n, cat: 'privat', imp: c.topic === 'crisis' ? 'wichtig' : 'normal', img: 'familie', max: 3, ic: c.topic === 'crisis' ? '⛈️' : '💬', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage] + ' · ' + pt.job, ic: '❤️' },
       nodes: { start: start, crisis: { say: n + ': „Ich fühle mich allein.“', opts: crisisOpts }, open: { say: '„Erklär mir, wie du dir das vorstellst.“', opts: MX.openAsk(st, pt) }, future: { say: '„Wo siehst du uns?“', opts: fut }, jrn: { say: '„Wie sollen wir das handhaben?“', opts: jo.length ? jo : [O('Weiter', function () { return end('', []); })] } } };
   });
   // ---------- Offene Beziehung ----------
@@ -982,7 +982,7 @@
     ]; };
   add('life_open_her', function (st, c) {
     var lf = st.mx.life, pt = lf.partner; if (!pt || lf.open) return null; var n = fnm(pt);
-    return { title: n + ' will reden', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '🔓', who: { n: pt.name, role: MX.LSTAGE[pt.stage] + ' · ' + pt.job, ic: '❤️' },
+    return { title: n + ' will reden', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '🔓', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage] + ' · ' + pt.job, ic: '❤️' },
       nodes: { start: { say: n + ' druckst herum. „Du bist ständig unterwegs, ich bin oft allein … Was hältst du von einer offenen Beziehung? Wir bleiben zusammen – aber jeder darf auch andere treffen.“', opts: [
         O('Einverstanden', function () { MX.openStart(st, 'her'); return end(n + ' lächelt erleichtert. „Keine Lügen. Das ist die einzige Regel.“', fx(st, { partner: 4, stress: -2 })); }),
         O('Ablehnen: „Ich will nur dich.“', function () { if (hr('openher' + tick(st), 13) < 0.25) { MX.breakup(st, n + ' wollte mehr Freiheit.'); return end(n + ' nickt traurig. „Dann passen wir wohl nicht mehr zusammen.“', fx(st, { stress: 8 })); } return end(n + ' nickt. „Okay. Dann versuchen wir es so – aber du musst mehr da sein.“', fx(st, { partner: 2 })); }, { def: true }),
@@ -991,7 +991,7 @@
   });
   add('life_open_jealous', function (st, c) {
     var lf = st.mx.life, pt = lf.partner, x = MX.cand(st, c.cid) || c.snap; if (!pt || !lf.open || !x) return null; if (!c.snap) c.snap = { id: x.id, name: x.name }; var n = fnm(pt);
-    return { title: 'Eifersucht', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '😣', who: { n: pt.name, role: 'Offene Beziehung', ic: '❤️' },
+    return { title: 'Eifersucht', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '😣', who: { pt: 1, n: pt.name, role: 'Offene Beziehung', ic: '❤️' },
       nodes: { start: { say: n + ' hat dich mit ' + fnm(x) + ' gesehen. „Ich dachte, ich komme damit klar. Aber dich so mit ihr zu sehen …“', opts: [
         O('Den Kontakt zu ' + fnm(x) + ' beenden', function () { MX.candEnd(st, x.id, 'Du hast den Kontakt zu ' + x.name + ' beendet – ' + n + ' zuliebe.'); return end(n + ' drückt deine Hand. „Danke.“', fx(st, { partner: 6 })); }, { def: true }),
         O('Zur Exklusivität zurückkehren', function () { (lf.cands || []).filter(function (y) { return y.open; }).forEach(function (y) { MX.candEnd(st, y.id); }); lf.open = null; MX.chron(st, '🔒', 'Wieder exklusiv', 'Die offene Beziehung mit ' + pt.name + ' ist vorbei.', 1); return end('Ihr beendet das Experiment. Es fühlt sich richtig an.', fx(st, { partner: 8, stress: -2 })); }),
@@ -1000,14 +1000,14 @@
   });
   add('life_stage', function (st, c) {
     var lf = st.mx.life, pt = lf.partner; if (!pt) return null; var next = pt.stage + 1, lbl = { 3: 'Zusammenziehen', 4: 'Heiratsantrag', 5: 'Hochzeit' }[next];
-    return { title: lbl + '?', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '💍', who: { n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
+    return { title: lbl + '?', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '💍', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
       nodes: { start: { say: next === 3 ? '„Wollen wir zusammenziehen?“' : next === 4 ? 'Du denkst über einen Heiratsantrag nach. Der Ring liegt schon in der Schublade.' : 'Die Hochzeit steht an – mitten in der Saison?', opts: [
         O('Ja!', function () { pt.stage = next; lf.status = next >= 5 ? 'verheiratet' : next === 4 ? 'verlobt' : 'partner'; MX.chron(st, next === 5 ? '💒' : next === 4 ? '💍' : '🏡', MX.LSTAGE[next], 'Mit ' + pt.name + '.', next >= 4 ? 3 : 2); return end('Ein großer Schritt.', fx(st, { partner: 10, stress: -5 })); }, { def: true }),
         O('Noch nicht', function () { return end('„Okay … dann eben später.“', fx(st, { partner: -6 })); })
       ] } } };
   });
   add('life_move', function (st, c) {
-    var lf = st.mx.life, pt = lf.partner; if (!pt) return null; return { title: 'Neuer Verein – neue Stadt?', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '📦', who: { n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
+    var lf = st.mx.life, pt = lf.partner; if (!pt) return null; return { title: 'Neuer Verein – neue Stadt?', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '📦', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
       nodes: { start: { say: '„Du hast in ' + c.city + ' unterschrieben. Und was wird aus uns? Ich habe hier meinen Job.“', opts: [
         O('Gemeinsam umziehen', function () { var ok = pt.v >= 55 || pt.stage >= 4; if (!ok) { MX.breakup(st, 'Umzug nach ' + c.city + ' – getrennte Wege.'); return end('Ihr geht getrennte Wege.', fx(st, { stress: 10 })); } return end('Ihr wagt den Neuanfang zusammen.', fx(st, { partner: 4 })); }, { def: true }),
         O('Fernbeziehung versuchen', function () { pt.ld = 1; return end('Viele Kilometer, viele Telefonate.', fx(st, { partner: -4, stress: 4 })); })
@@ -1341,7 +1341,7 @@
       if (r < pOk + 0.4) { MX.start(st, 'life_aff_caught', { cid: x.id, press: 0 }, { prio: 8 }); return end(fnm(x) + ' antwortet nicht. Zwei Stunden später klingelt dein Handy: ' + fnm(pt) + '. „Eine gewisse ' + fnm(x) + ' hat mir gerade geschrieben …“', fx(st, { stress: 8 })); }
       MX.chron(st, '📰', 'Affäre in der Zeitung', x.name + ' hat dem Boulevard von eurer Affäre erzählt.', 3); MX.start(st, 'life_aff_caught', { cid: x.id, press: 1 }, { prio: 8 }); return end('„Das wirst du bereuen.“ Am nächsten Morgen steht es in der Zeitung: „Die geheime Geliebte des Trainers packt aus“.', fx(st, { media: -8, board: -4, fans: -3, stress: 10 })); }, { hint: 'Sie kann zustimmen – oder Ärger machen' }));
     opts.push(O('Kontakt einschlafen lassen', function () { MX.candEnd(st, x.id, 'Der Kontakt zu ' + x.name + ' ist eingeschlafen.'); return end('Du antwortest nicht mehr. Irgendwann schreibt ' + fnm(x) + ' auch nicht mehr.', []); }));
-    return { title: 'Nachricht an ' + fnm(x), cat: 'privat', imp: 'normal', img: 'date', max: 1, ic: '💬', who: { n: x.name, role: (x.aff ? 'heimliche Beziehung' : x.open ? 'offene Beziehung' : x.casual ? 'lockere Bekanntschaft' : (x.stage || 0) >= 1 ? 'Dating' : 'Nummer getauscht') + ' · ' + x.job, ic: '💬' },
+    return { title: 'Nachricht an ' + fnm(x), cat: 'privat', imp: 'normal', img: 'date', max: 1, ic: '💬', who: { pt: 1, n: x.name, role: (x.aff ? 'heimliche Beziehung' : x.open ? 'offene Beziehung' : x.casual ? 'lockere Bekanntschaft' : (x.stage || 0) >= 1 ? 'Dating' : 'Nummer getauscht') + ' · ' + x.job, ic: '💬' },
       nodes: { start: { say: 'Du öffnest den Chat mit ' + fnm(x) + '. Interesse: ' + Math.round(x.v) + '/100. ' + (x.dates ? 'Ihr hattet schon ' + x.dates + ' Treffen.' : 'Ihr kennt euch erst kurz.'), opts: opts } } };
   });
   // Beziehung selbst beenden (Trennungsgespräch)
@@ -1349,7 +1349,7 @@
     var lf = st.mx.life, pt = lf.partner || c.snap; if (!pt) return null;
     if (!c.snap && lf.partner) c.snap = { id: pt.id, name: pt.name, job: pt.job, stage: pt.stage || 1 };
     var long = (pt.stage || 1) >= 3, nm = fnm(pt);
-    return { title: 'Trennung', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '💔', who: { n: pt.name, role: MX.LSTAGE[pt.stage || 1] || 'Beziehung', ic: '💔' },
+    return { title: 'Trennung', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '💔', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage || 1] || 'Beziehung', ic: '💔' },
       nodes: { start: { say: 'Du hast lange darüber nachgedacht. Heute willst du mit ' + nm + ' reden.' + (long ? ' Nach so langer Zeit wird das nicht leicht.' : ''), opts: [
         O('Ehrlich und respektvoll trennen', function () { MX.breakup(st, 'Du hast dich getrennt – im Guten.'); return end(nm + ' ist traurig, aber dankbar für deine Ehrlichkeit. „Pass auf dich auf.“', fx(st, { stress: long ? 4 : 1 })); }, { def: true }),
         O('Kurz und schmerzlos per Nachricht', function () { MX.breakup(st, 'Schluss per Nachricht.'); var leak = (st.manager.reputation || 40) >= 55 && hr('brk' + tick(st), 1) < 0.35; if (leak) MX.chron(st, '📰', 'Boulevard', 'Trainer macht per Nachricht Schluss – die Klatschpresse berichtet.', 2);

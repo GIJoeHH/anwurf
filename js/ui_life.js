@@ -61,9 +61,12 @@
     var st = U.st, v = L.view(st); if (!v) return;
     U._dlgSeen = dlgKey(st);
     var steps = ''; for (var i = 1; i <= v.max; i++) steps += '<i class="' + (i <= v.step ? 'on' : '') + '"></i>';
-    var h = U.lifeImg(v.img, 'lf-img', '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>');
+    U._dlgWho = v.who;
+    var cap0 = '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>';
+    var h = (U.whoPair && U.whoPair(v.who, cap0, v.step)) || U.lifeImg(v.img, 'lf-img', '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>');
     h += '<div class="lf-steps">' + steps + '</div>';
-    h += '<div class="lf-who">' + (v.who.look && U.ptPortrait ? '<div class="av pt">' + U.ptPortrait(v.who.look, 44, v.who.n) + '</div>' : '<div class="av">' + esc(v.who.ic || '👤') + '</div>') + '<div><b>' + esc(v.who.n) + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
+    U._dlgWho = null;
+    h += '<div class="lf-who">' + ((U.whoAv && U.whoAv(v.who, 44)) || '<div class="av">' + esc(v.who.ic || '👤') + '</div>') + '<div><b>' + esc(v.who.n) + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
     if (v.react && (v.react.txt || v.react.eff.length)) h += '<div class="lf-react">' + (v.react.txt ? esc(v.react.txt) : '<span class="muted">Reaktion</span>') + chips(v.react.eff) + '</div>';
     if (!v.done) {
       h += '<div class="lf-say">' + esc(v.say || '') + '</div><div class="lf-opts">' + v.opts.map(function (o) { return '<button data-act="dlgPick" data-i="' + o.i + '">' + esc(o.l) + (o.hint ? '<span class="hint">' + esc(o.hint) + '</span>' : '') + '</button>'; }).join('') + '</div>';

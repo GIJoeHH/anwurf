@@ -610,8 +610,11 @@
   };
   // Szenen der Bild-Engine (zustandsabhängige Motive; echte Fotos können über L.IMG ergänzt werden)
   if (L && L.SCENES) {
-    var PH = { nt_press: ['ev_press_conference'], nt_out: ['ev_locker_down'], nt_fans: ['ev_fanclub_meeting'] };
-    ['nt_call', 'nt_travel', 'nt_hotel', 'nt_train', 'nt_anthem', 'nt_goal', 'nt_pen', 'nt_cheer', 'nt_out', 'nt_press', 'nt_phone', 'nt_home', 'nt_title', 'nt_fans', 'nt_retire', 'nt_youth', 'nt_stadium'].forEach(function (k) { L.SCENES[k] = { all: PH[k] || [], fb: k === 'nt_stadium' ? ['ev_stadium_night'] : [], svg: k }; });
+    var PH = { nt_press: ['ev_press_conference'], nt_out: ['ev_locker_down'], nt_fans: ['ev_fanclub_meeting'], nt_travel: ['sc_plane'], nt_phone: ['sc_mail'], nt_retire: ['sc_alone'] };
+    var PF = { nt_call: ['sc_ntjersey', 'sc_phone'], nt_travel: ['sc_airport'], nt_hotel: ['sc_nt2'], nt_train: ['sc_train', 'sc_cones'], nt_anthem: ['sc_lineup', 'sc_flag', 'sc_jersey'], nt_goal: ['sc_nt1', 'sc_huddle'],
+      nt_pen: ['sc_jersey', 'sc_sad'], nt_cheer: ['sc_huddle', 'sc_team10', 'sc_teamjubel'], nt_out: ['sc_headhands', 'sc_bench'], nt_press: ['sc_ntpresse', 'sc_pk'], nt_phone: ['sc_ntphone'], nt_home: ['sc_media', 'sc_selfie', 'sc_airport'],
+      nt_title: ['sc_kiss', 'sc_medal', 'sc_ntcup'], nt_fans: ['sc_ultras2', 'sc_selfie'], nt_retire: ['sc_tunnel'], nt_youth: ['sc_cones'], nt_stadium: ['ev_stadium_night', 'sc_stadium'] };
+    ['nt_call', 'nt_travel', 'nt_hotel', 'nt_train', 'nt_anthem', 'nt_goal', 'nt_pen', 'nt_cheer', 'nt_out', 'nt_press', 'nt_phone', 'nt_home', 'nt_title', 'nt_fans', 'nt_retire', 'nt_youth', 'nt_stadium'].forEach(function (k) { L.SCENES[k] = { all: PH[k] || [], fb: PF[k] || [], svg: k }; });
     // Szenenbilder mit Zuständen: Eröffnung, Reaktion, Abschluss (bis echte Fotos vorliegen als SVG-Varianten)
     var baseImg = L.sceneImg;
     L.sceneImg = function (scene, state) { var r = baseImg(scene, state); if (r && r.svg && /^nt_/.test(r.svg)) r = { svg: r.svg + (state === 'closing' ? '_c' : state === 'response' ? '_r' : ''), alt: r.alt }; return r; };

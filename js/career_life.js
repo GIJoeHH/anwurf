@@ -119,14 +119,42 @@
     { imageId: 'ev_hb_winner', imageCategory: 'sport', imagePath: 'img/events/ev_hb_winner_01', fmt: ['webp', 'jpg'], imageAlt: 'Wurf zum Siegtreffer in voller Halle', imageVariant: 1, imageFallback: 'svg:stadion', sport: 'hb', imagePrompt: 'Fotorealistisch: Handballer springt zum entscheidenden Wurf, Torwart streckt sich, volle Halle, keine Logos' },
     { imageId: 'ev_hb_title', imageCategory: 'sport', imagePath: 'img/events/ev_hb_title_01', fmt: ['webp', 'jpg'], imageAlt: 'Handballmannschaft feiert mit dem Pokal', imageVariant: 1, imageFallback: 'svg:feier', sport: 'hb', imagePrompt: 'Fotorealistisch: Handballmannschaft stemmt den Pokal im Konfettiregen, keine Logos' },
   ];
-  // Szenen → Bild-IDs (mehrere Varianten möglich; Zustand opening/response/closing wählt bei Bedarf ein anderes Motiv)
+  // Karriereszenen aus den Szenenmosaiken (img/scenes; sport beide = auch ANWURF)
+  [['sc_board', 'verein', 'Vorstandssitzung im verglasten Konferenzraum', 'beide', 'buero'], ['sc_contract', 'karriere', 'Unterschrift unter den Vertrag', 'beide', 'vertrag'], ['sc_meeting', 'karriere', 'Verhandlungsrunde am Konferenztisch', 'beide', 'buero'],
+   ['sc_hand', 'karriere', 'Handschlag nach dem Gespräch', 'beide', 'vertrag'], ['sc_family', 'privat', 'Familienfest im Garten mit Torte', 'beide', 'familie'], ['sc_friends', 'privat', 'Freundesabend unter Lichterketten', 'beide', 'freunde'],
+   ['sc_presse', 'oeffentlichkeit', 'Spieler vor den Mikrofonen der Presse', 'beide', 'presse'], ['sc_pack', 'oeffentlichkeit', 'Umringt von Fotografen', 'beide', 'presse'], ['sc_mail', 'privat', 'Eine unangenehme Nachricht auf dem Laptop', 'beide', 'finanzen'],
+   ['sc_doc', 'medizin', 'Untersuchung beim Mannschaftsarzt', 'beide', 'medizin'], ['sc_mri', 'medizin', 'Im MRT', 'beide', 'medizin'], ['sc_physio', 'medizin', 'Behandlung auf der Physioliege', 'beide', 'medizin'],
+   ['sc_crutch', 'medizin', 'Auf Krücken in der Reha', 'beide', 'medizin'], ['sc_leg', 'medizin', 'Bandagiertes Bein', 'beide', 'medizin'], ['sc_band', 'medizin', 'Reha-Training mit dem Physiotherapeuten', 'beide', 'medizin'],
+   ['sc_gym', 'training', 'Krafttraining im Vereins-Kraftraum', 'beide', 'training'], ['sc_ice', 'training', 'Eisbad nach dem Training', 'beide', 'training'], ['sc_alone', 'sport', 'Allein und niedergeschlagen in der Kabine', 'beide', 'kabine'],
+   ['sc_plane', 'reise', 'Im Flugzeug mit Kopfhörern', 'beide', 'nt_travel'],
+   ['sc_tactic', 'training', 'Taktikbesprechung an der Tafel', 'fb', 'trainer'], ['sc_video', 'training', 'Videoanalyse mit dem Trainerteam', 'fb', 'trainer'], ['sc_kabine', 'sport', 'Ansprache in der Kabine', 'fb', 'trainer'],
+   ['sc_cones', 'training', 'Hütchentraining auf dem Platz', 'fb', 'training'], ['sc_train', 'training', 'Mannschaftstraining', 'fb', 'training'], ['sc_headhands', 'sport', 'Kopf in den Händen nach dem Abpfiff', 'fb', 'kabine'],
+   ['sc_sad', 'sport', 'Enttäuschung nach der Niederlage', 'fb', 'kabine'], ['sc_tunnel', 'sport', 'Allein im Spielertunnel', 'fb', 'kabine'], ['sc_bench', 'sport', 'Niedergeschlagen auf der Kabinenbank', 'fb', 'kabine'],
+   ['sc_bench2', 'sport', 'Stille Kabine nach dem Spiel', 'fb', 'kabine'], ['sc_stadium', 'sport', 'Stadion im Abendlicht', 'fb', 'stadion'], ['sc_teamjubel', 'sport', 'Mannschaftsjubel im Konfettiregen', 'fb', 'feier'],
+   ['sc_team10', 'sport', 'Jubeltraube auf dem Rasen', 'fb', 'feier'], ['sc_trophy', 'sport', 'Pokal in die Höhe gestemmt', 'fb', 'feier'], ['sc_fans', 'oeffentlichkeit', 'Jubelnde Fans auf der Tribüne', 'fb', 'fans'],
+   ['sc_selfie', 'oeffentlichkeit', 'Selfie mit einem Fan', 'fb', 'fans'], ['sc_ultras', 'oeffentlichkeit', 'Fankurve mit Bengalos', 'fb', 'fans'], ['sc_ultras2', 'oeffentlichkeit', 'Choreo und Pyro in der Kurve', 'fb', 'fans'],
+   ['sc_shirt', 'karriere', 'Vorstellung mit dem neuen Trikot', 'fb', 'vertrag'], ['sc_phone', 'oeffentlichkeit', 'Die Nachricht auf dem Smartphone', 'fb', 'nt_phone'], ['sc_ntjersey', 'nati', 'Das Trikot der Nationalmannschaft', 'fb', 'nt_call'],
+   ['sc_airport', 'nati', 'Die Mannschaft auf dem Weg zum Flughafen', 'fb', 'nt_travel'], ['sc_nt2', 'nati', 'Im Trainingsanzug der Nationalmannschaft', 'fb', 'nt_hotel'], ['sc_lineup', 'nati', 'Aufstellung zur Hymne', 'fb', 'nt_anthem'],
+   ['sc_flag', 'nati', 'Hymne vor der Fahne', 'fb', 'nt_anthem'], ['sc_jersey', 'nati', 'Hand aufs Herz', 'fb', 'nt_anthem'], ['sc_nt1', 'nati', 'Jubel im Nationaltrikot', 'fb', 'nt_goal'],
+   ['sc_huddle', 'nati', 'Mannschaftskreis', 'fb', 'nt_cheer'], ['sc_ntpresse', 'nati', 'Pressekonferenz der Nationalmannschaft', 'fb', 'nt_press'], ['sc_pk', 'nati', 'Vor den Mikrofonen', 'fb', 'nt_press'],
+   ['sc_ntphone', 'nati', 'Der Blick aufs Handy', 'fb', 'nt_phone'], ['sc_kiss', 'nati', 'Kuss für den Pokal', 'fb', 'nt_title'], ['sc_medal', 'nati', 'Mit der Medaille um den Hals', 'fb', 'nt_title'],
+   ['sc_ntcup', 'nati', 'Der Pokal im Goldregen', 'fb', 'nt_title'],
+   ['sc_gym2', 'training', 'Hanteltraining im sonnigen Kraftraum', 'beide', 'training'], ['sc_doc2', 'medizin', 'Knieuntersuchung in der Klinik', 'beide', 'medizin'], ['sc_mri2', 'medizin', 'MRT-Untersuchung', 'beide', 'medizin'],
+   ['sc_ice2', 'training', 'Eisbad am Spielfeldrand', 'fb', 'training'], ['sc_tactic2', 'training', 'Taktikbesprechung im Teamraum', 'fb', 'trainer'], ['sc_media', 'oeffentlichkeit', 'Medienrummel vor dem Stadion', 'fb', 'presse'],
+   ['sc_pack2', 'oeffentlichkeit', 'Presseandrang vor dem Stadion', 'fb', 'presse'], ['sc_pack3', 'oeffentlichkeit', 'Blitzlichtgewitter vor dem Stadion', 'fb', 'presse']
+  ].forEach(function (m) { L.IMG.push({ imageId: m[0], imageCategory: m[1], imagePath: 'img/scenes/' + m[0], fmt: ['avif', 'jpg'], imageAlt: m[2], imageVariant: 1, imageFallback: 'svg:' + m[4], sport: m[3], imagePrompt: 'Fotorealistisch (Ausschnitt aus dem Szenenmosaik): ' + m[2] }); });
+  // Szenen → Bild-IDs. Zustand opening/response/closing wählt erstes/zweites/letztes Motiv der Liste (sportartspezifische Liste zuerst, dann all)
   L.SCENES = {
-    trainer: { fb: ['ev_academy_training'], hb: [], svg: 'trainer' }, berater: { all: ['ev_contract_signing'], svg: 'vertrag' }, vertrag: { all: ['ev_contract_signing'], svg: 'vertrag' },
-    presse: { all: ['ev_press_conference'], svg: 'presse' }, fans: { all: ['ev_fanclub_meeting'], svg: 'fans' }, ultras: { all: ['ev_fanclub_meeting'], svg: 'fans' },
-    date: { all: ['ev_first_date'], svg: 'date' }, partner: { all: ['ev_first_date'], svg: 'date' }, familie: { all: [], svg: 'familie' }, freunde: { all: [], svg: 'freunde' },
-    kabine: { all: ['ev_locker_down'], hb: ['ev_hb_bench'], svg: 'kabine' }, niederlage: { all: ['ev_locker_down'], hb: ['ev_hb_7m'], svg: 'kabine' }, stadion: { fb: ['ev_stadium_night'], hb: ['ev_hb_winner'], svg: 'stadion' },
-    jugend: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, training: { fb: ['ev_academy_training'], hb: [], svg: 'training' }, medizin: { all: [], hb: ['ev_hb_injury'], svg: 'medizin' },
-    vorstand: { all: ['ev_contract_signing'], svg: 'buero' }, finanzen: { all: [], svg: 'finanzen' }, feier: { all: [], hb: ['ev_hb_title'], svg: 'feier' }, verletzung: { hb: ['ev_hb_injury'], all: ['ev_locker_down'], svg: 'medizin' }
+    trainer: { fb: ['sc_tactic', 'sc_tactic2', 'sc_kabine'], hb: [], svg: 'trainer' }, berater: { all: ['sc_hand', 'ev_contract_signing', 'sc_contract'], svg: 'vertrag' },
+    vertrag: { fb: ['ev_contract_signing', 'sc_contract', 'sc_shirt'], hb: ['ev_contract_signing', 'sc_contract', 'sc_hand'], svg: 'vertrag' },
+    presse: { fb: ['sc_presse', 'sc_pack2', 'ev_press_conference', 'sc_pack3'], hb: ['sc_presse', 'ev_press_conference', 'sc_pack'], svg: 'presse' }, fans: { fb: ['sc_fans', 'sc_selfie'], all: ['ev_fanclub_meeting'], svg: 'fans' }, ultras: { fb: ['sc_ultras', 'sc_ultras2'], all: ['ev_fanclub_meeting'], svg: 'fans' },
+    date: { all: ['ev_first_date'], svg: 'date' }, partner: { all: ['ev_first_date'], svg: 'date' }, familie: { all: ['sc_family'], svg: 'familie' }, freunde: { all: ['sc_friends'], svg: 'freunde' },
+    kabine: { fb: ['ev_locker_down', 'sc_bench', 'sc_bench2'], hb: ['ev_hb_bench', 'sc_alone', 'ev_locker_down'], svg: 'kabine' }, niederlage: { fb: ['sc_headhands', 'sc_sad', 'sc_tunnel'], hb: ['ev_hb_7m', 'sc_alone', 'ev_locker_down'], svg: 'kabine' },
+    stadion: { fb: ['ev_stadium_night', 'sc_stadium'], hb: ['ev_hb_winner'], svg: 'stadion' },
+    jugend: { fb: ['ev_academy_training', 'sc_train'], hb: [], svg: 'training' }, training: { fb: ['sc_cones', 'sc_train', 'sc_gym', 'sc_ice2'], hb: ['sc_gym', 'sc_gym2', 'sc_ice'], svg: 'training' },
+    medizin: { fb: ['sc_doc', 'sc_mri', 'sc_doc2'], hb: ['ev_hb_injury', 'sc_doc', 'sc_mri2'], svg: 'medizin' },
+    vorstand: { all: ['sc_board', 'sc_meeting', 'ev_contract_signing'], svg: 'buero' }, finanzen: { all: ['sc_meeting', 'sc_mail', 'sc_hand'], svg: 'finanzen' },
+    feier: { fb: ['sc_teamjubel', 'sc_team10', 'sc_trophy'], hb: ['ev_hb_title'], svg: 'feier' }, verletzung: { fb: ['sc_leg', 'sc_crutch', 'sc_band'], hb: ['ev_hb_injury', 'sc_crutch', 'sc_band'], svg: 'medizin' }
   };
   L.imgById = function (id) { return L.IMG.filter(function (x) { return x.imageId === id; })[0] || null; };
   // Bild für eine Szene: echte Assets, sonst SVG-Szenenbild. state wählt (falls vorhanden) eine Variante.

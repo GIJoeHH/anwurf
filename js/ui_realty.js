@@ -94,14 +94,22 @@
     else h += financing(st, c, can);
     return h;
   };
-  U.acts.rtTab = function (d) { U.p.rtab = d.k; U.render(); };
+  U.acts.rtTab = function (d) { U.p.rtab = d.k; U.p.rtPromo = null; U.render(); };
+  // „Zum Angebot“ einer Sonderaktion: Markt öffnen, nur passende Objekte zeigen und dorthin springen
+  function promoOf(st) { var id = U.p.rtPromo; return id ? RE.activePromos(st).filter(function (p) { return p.id === id; })[0] || null : null; }
+  function promoHit(st, o) { return RE.activePromos(st).filter(function (pr) { return RE.promoFits(pr, o.use, o.mode, !!o.green); })[0] || null; }
+  U.acts.rtPromo = function (d) {
+    U.p.rtab = 'markt'; U.p.rtPromo = d.k || null; U.render();
+    if (!d.k) return;
+    setTimeout(function () { var el = document.getElementById('rt-market'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  };
 
   function promoBanners(st, c) {
     var act = RE.activePromos(st); if (!act.length) return '';
     return '<div class="rt-promos">' + act.map(function (p) {
       var T = RE.PROMO_TYPES[p.type], left = p.end - (st.tick || 0);
       return '<div class="rt-promo"><div class="rt-promo-art">' + U.realtyArt({ id: p.id, use: T.uses[0], mode: 'bestand' }, 160, 80) + '</div><div class="rt-promo-b"><span class="pill ok">' + U.lc('badge-percent', 13) + 'Sonderaktion · noch ' + left + ' Wo.</span><b>' + esc(T.t) + '</b><small>' + esc(T.txt) + ' Zinsrabatt ' + pct(T.disc, 2) + (T.ltvAdd ? ' · Beleihung +' + Math.round(T.ltvAdd * 100) + ' %' : '') + (T.fix ? ' · bis ' + T.fix + ' J. Zinsbindung' : '') + '</small></div>' +
-        '<button class="sm primary" data-act="rtTab" data-k="markt">Zum Angebot ' + U.lc('chevron-right', 14) + '</button></div>';
+        '<button class="sm primary" data-act="rtPromo" data-k="' + p.id + '">Zum Angebot ' + U.lc('chevron-right', 14) + '</button></div>';
     }).join('') + '</div>';
   }
 
@@ -192,6 +200,8 @@
   // ---------- Immobilienmarkt ----------
   function market(st, c, can) {
     var re = st.realty, f = U.p.rtf || {}, list = re.offers.slice();
+    var pro = promoOf(st), proT = pro && RE.PROMO_TYPES[pro.type];
+    if (pro) list = list.filter(function (o) { return RE.promoFits(pro, o.use, o.mode, !!o.green); });
     if (f.mode) list = list.filter(function (o) { return f.mode === 'kauf' ? o.mode === 'bestand' : f.mode === 'neubau' ? o.mode === 'neubau' : o.mode === 'land'; });
     if (f.use) list = list.filter(function (o) { return o.use === f.use; });
     if (f.region) list = list.filter(function (o) { return o.region === f.region; });
@@ -203,11 +213,12 @@
     var cr = RE.credit(st, c);
     var h = '<div class="grid g4 rt-kpis">' + U.ikpi('wallet', 'Freies Kapital', money(c.cash), c.cash < 0 ? 'neg' : '') + U.ikpi('landmark', 'Verfügbare Kreditlinie', money(Math.max(0, cr.limit - cr.used)), '', '<span class="muted small">von ' + money(cr.limit) + '</span>') +
       U.ikpi('construction', 'Laufende Projekte', String(RE.propsOf(st, c).filter(function (p) { return p.status === 'bau'; }).length)) + U.ikpi('percent', 'Bauzins (10 J. fest)', pct(re.rate + cr.adj, 2), '', '<span class="muted small">Bonität ' + cr.grade + '</span>') + '</div>';
-    h += '<div class="panel"><div class="panel-h"><h2>' + U.lc('store', 17) + ' Aktuelle Investitionsangebote (' + list.length + ')</h2><span class="muted small">Der Markt wechselt monatlich – Angebote verschwinden, wenn andere Käufer zuschlagen.</span></div>' +
+    h += '<div class="panel" id="rt-market"><div class="panel-h"><h2>' + U.lc('store', 17) + ' Aktuelle Investitionsangebote (' + list.length + ')</h2><span class="muted small">Der Markt wechselt monatlich – Angebote verschwinden, wenn andere Käufer zuschlagen.</span></div>' +
       '<div class="rt-filters">' + sel('mode', [['', 'Alle Arten'], ['kauf', 'Kauf (Bestand)'], ['neubau', 'Neubau'], ['land', 'Freifläche']]) + sel('use', [['', 'Wohn & Gewerbe'], ['wohn', 'Wohnimmobilie'], ['gewerbe', 'Geschäftsimmobilie']]) +
       sel('region', [['', 'Alle Regionen']].concat(Object.keys(RE.REGIONS).map(function (k) { return [k, RE.REGIONS[k].short]; }))) + sel('risk', [['', 'Jedes Risiko'], ['1', 'nur gering'], ['2', 'bis mittel']]) +
       sel('eq', [['', 'Jeder EK-Bedarf'], ['1000000', 'EK bis 1 Mio. €'], ['3000000', 'EK bis 3 Mio. €'], ['10000000', 'EK bis 10 Mio. €']]) + sel('sort', [['rendite', 'Sortieren: Rendite'], ['preis', 'Sortieren: Preis'], ['ek', 'Sortieren: Eigenkapitalbedarf'], ['risiko', 'Sortieren: Risiko'], ['cf', 'Sortieren: Cashflow']]) + '</div>';
-    h += list.length ? '<div class="rt-cards">' + list.map(function (o) { return offerCard(st, c, o, can); }).join('') + '</div>' : U.empty('search', 'Keine Angebote für diese Filter.');
+    if (pro) h += '<div class="note" style="margin:8px 0">' + U.lc('badge-percent', 15) + ' Sonderaktion <b>' + esc(proT.bank) + '</b>: ' + esc(proT.txt) + ' Gezeigt werden nur passende Objekte – die Sonderkondition gilt beim Kauf mit Kredit automatisch. <button class="sm" data-act="rtPromo" data-k="">Alle Angebote zeigen</button></div>';
+    h += list.length ? '<div class="rt-cards">' + list.map(function (o) { return offerCard(st, c, o, can); }).join('') + '</div>' : U.empty('search', pro ? 'Derzeit gibt es kein Objekt, für das diese Sonderaktion gilt. Der Markt wechselt monatlich – schau später wieder vorbei.' : 'Keine Angebote für diese Filter.');
     h += '</div>';
     // Vergleichstabelle
     if (list.length) h += '<div class="panel"><h2>' + U.lc('scale', 17) + ' Objekte im Vergleich</h2><table class="t small"><tr><th>Objekt</th><th>Art</th><th>Region</th><th class="num">Preis / Baukosten</th><th class="num">Rendite netto</th><th class="num">Belegung</th><th class="num">EK-Bedarf</th><th>Risiko</th></tr>' +
@@ -221,6 +232,7 @@
       : o.mode === 'neubau' ? [['Baukosten (gesamt)', money(o.price)], ['Bauzeit', o.months + ' Monate'], ['Erw. Miete / Mon.', money(o.rentY / 12)], ['Erw. Rendite netto', pct(o.netYield, 2)]]
         : [['Kaufpreis', money(o.price)], ['Belegung', pct(o.occ, 0)], ['Erw. Miete / Mon.', money(o.rentY * o.occ / 12)], ['Erw. Rendite netto', pct(o.netYield, 2)]];
     return '<div class="rt-card offer' + (o.distress ? ' distress' : '') + '"><div class="rt-art">' + U.realtyArt(o, 320, 140, o.mode === 'neubau' ? 2 : 6) + '<span class="rt-tag">' + U.lc(K.ic, 12) + esc(K.n) + '</span><span class="rt-tag2">' + (o.mode === 'bestand' ? 'Bestandsobjekt' : o.mode === 'neubau' ? 'Bauprojekt' : 'Grundstück') + '</span></div>' +
+      (promoHit(st, o) ? '<div style="padding:6px 10px 0"><span class="pill ok">' + U.lc('badge-percent', 12) + 'Sonderkondition</span></div>' : '') +
       '<div class="rt-cb"><b>' + esc(o.name) + '</b><div class="muted small">' + U.lc('map-pin', 12) + esc(o.district) + ' · ' + esc(RE.REGIONS[o.region].short) + (o.year ? ' · Bj. ' + o.year : '') + '</div><div class="rt-grid">' + rows.map(function (r) { return cell(r[0], r[1]); }).join('') +
       cell('EK-Bedarf', money(o.equityNeed)) + cell('Risikostufe', '<span class="pill ' + RISKC[o.risk] + '">' + RISK[o.risk] + '</span>') + '</div>' +
       '<div class="row between" style="margin-top:8px"><span class="muted small">' + U.lc('clock', 12) + ' noch ' + left + ' Wo.</span>' + (can ? '<button class="sm primary" data-act="rtOffer" data-k="' + o.id + '">' + (o.mode === 'neubau' ? 'Projekt prüfen' : 'Prüfen & kaufen') + ' ' + U.lc('chevron-right', 13) + '</button>' : '') + '</div></div></div>';

@@ -148,7 +148,9 @@
   C.acceptOffer = function (st, id) {
     var pc = st.pc, p = C.player(st), o = pc.offers.filter(function (x) { return x.id === id; })[0]; if (!o || !p) return { ok: false, why: 'Angebot nicht mehr gültig.' };
     var c = st.clubs[o.clubId];
-    if (o.renew) { p.contract = o.years; p.wage = o.wage; pc.trust = clamp(pc.trust + 5, 0, 100); pc.offers = []; news(st, 'Vertrag verlängert', W.playerName(p) + ' bleibt bis ' + (st.season + o.years) + ' bei ' + c.short + '.'); return { ok: true, msg: 'Verlängert bis ' + (st.season + o.years) + '.' }; }
+    if (o.renew) { // Verlängerung: die angebotenen Jahre kommen zur Restlaufzeit hinzu (p.contract = verbleibende Saisons inkl. der laufenden)
+      p.contract = Math.min(6, Math.max(0, p.contract || 0) + o.years); p.wage = o.wage; pc.trust = clamp(pc.trust + 5, 0, 100); pc.offers = [];
+      news(st, 'Vertrag verlängert', W.playerName(p) + ' bleibt bis ' + (st.season + p.contract) + ' bei ' + c.short + '.'); return { ok: true, msg: 'Verlängert um ' + o.years + (o.years === 1 ? ' Jahr' : ' Jahre') + ' – neuer Vertrag bis Sommer ' + (st.season + p.contract) + '.' }; }
     if (T.isPending && T.isPending(st, p)) return { ok: false, why: 'Ein Wechsel ist bereits vereinbart.' };
     T.addPending(st, p, c, { fee: o.fee, wage: o.wage, years: o.years, free: !o.fee });
     pc.offers = []; pc.moving = { to: c.id, season: st.season };

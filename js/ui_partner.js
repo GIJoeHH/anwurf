@@ -123,7 +123,9 @@
       var st = U.st, lf = st && L.life(st), p = lf && lf.partner, key = p && U.ptFace(p.name), rkP = p && U.repKey(p.name), noPh = !p || rkP || (key && key[0] === 'm'); // Reporterin/Mann: kein Foto mit fremder Frau
       if (scene === 'pt_romantic' && state === 'closing' && PHOTO.scenes && key && !noPh && /^[fg]/.test(key)) return { svg: sc.svg || r.svg, alt: 'Zweisamkeit', pt: 1, src: 'img/scenes/sc_bed', fmt: ['avif', 'jpg'], id: 'sc_bed' };
       if (PHOTO.pairs && key && !noPh && (!scOk(sc) || /^pt_(romantic|relaxed|success)$/.test(scene)) && /^[fg]/.test(key) && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, pname: p.name, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'], base: { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) ? ['jpg'] : r.fmt, id: r.id } };
-      r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) && !noPh ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) && !noPh ? ['jpg'] : r.fmt, id: r.id };
+      // Szenen- und Aktivitätsfotos zeigen keine Gesichter → auch mit Reporterin als Partnerin passend (nur Paarfotos oben bleiben gesperrt)
+      var noScn = !p || (key && key[0] === 'm');
+      r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) && !noScn ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) && !noScn ? ['jpg'] : r.fmt, id: r.id };
     }
     return r; };
   var baseImg = U.lifeImg;

@@ -142,8 +142,19 @@
   // Dates: Paarfoto mit genau dieser Person (nur Frauengesichter mit Paarbildern, keine Reporterinnen)
   U.whoPair = function (w, cap, salt) { var n = U.whoName(w), key = n && U.ptFace(n); if (!w || !w.date || !PHOTO.pairs || !key || !/^[fg]/.test(key) || U.repKey(n)) return null;
     return '<div class="lf-pair"><img src="img/partner/pair_' + key + '_' + (1 + hsh(n + (salt || '')) % 2) + '.jpg" alt="' + esc('Date mit ' + n) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };
+  // Das allgemeine Date-Foto (ev_first_date) wird nicht mehr gezeigt: stattdessen ein Paarfoto – mit der Gesprächsperson, sonst mit der Partnerin, sonst ein festes aus dem Vorrat
+  U.datePair = function (name, salt) { if (!PHOTO.pairs) return null; var key = name && U.ptFace(name), st, lf, p, pk, k;
+    if (!key || !/^[fg]/.test(key) || U.repKey(name)) { st = U.st; lf = st && L.life && L.life(st); p = lf && lf.partner; pk = p && p.name && U.ptFace(p.name);
+      if (pk && /^[fg]/.test(pk)) { key = pk; name = p.name; } else { k = hsh(salt || '') % 36; key = (k < 18 ? 'f' : 'g') + ('0' + (1 + k % 18)).slice(-2); name = ''; } }
+    return { src: 'img/partner/pair_' + key + '_' + (1 + hsh((name || '') + (salt || '')) % 2), alt: name ? 'Du und ' + String(name).split(' ')[0] : 'Paarfoto' }; };
+  U.datePairHtml = function (name, cap, salt) { var d = U.datePair(name, salt); if (!d) return null;
+    return '<div class="lf-pair"><img src="' + esc(d.src + '.jpg') + '" alt="' + esc(d.alt) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };
+  function capSalt(cap) { return String(cap || '').replace(/<[^>]*>/g, ' ').replace(/Runde \d+ von \d+|Abgeschlossen/g, '').trim(); }
+  U.dateCapSalt = capSalt;
   U.whoInset = function (h, w) { var n = U.whoName(w), rh = n ? U.ptPortrait(w.look, 58, n) : roleHtml(w, 58); if (!rh || /class="pt-inset"/.test(h)) return h; return h.replace(/<\/div>$/, '<div class="pt-inset">' + rh + '</div></div>'); };
   U.lifeImg = function (img, cls, cap) { var wn = U.whoName(U._dlgWho); if (img && img.pair && wn && wn !== img.pname && img.base) img = img.base;
+    if (img && !img.pair && img.src && /ev_first_date/.test(img.src)) { var dp = (!cls || cls === 'lf-img') ? U.datePairHtml(wn, cap, capSalt(cap)) : null; if (dp) return dp;
+      var dq = U.datePair(wn, capSalt(cap) || img.alt); img = Object.assign({}, img, dq ? { src: dq.src, fmt: ['jpg'], alt: dq.alt } : { src: null }); }
     var h = baseImg(img, cls, cap); if (img && img.pair) return '<div class="lf-pair"><img src="' + esc(img.src + '.jpg') + '" alt="' + esc(img.alt || '') + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); if (!img || !img.pt) return U._dlgWho ? U.whoInset(h, U._dlgWho) : h;
     if (wn) return U.whoInset(h, U._dlgWho);
     var st = U.st, lf = st && L.life(st), p = lf && lf.partner; if (!p) return h;

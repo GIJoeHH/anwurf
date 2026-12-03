@@ -39,7 +39,7 @@
   var STN = { a: 'Beginn', b: 'Entwicklung', c: 'Verhandlung', d: 'Konflikt', e: 'Einigung', f: 'Abbruch' };
   var STX = { a: '', b: '💬', c: '⚖️', d: '⚡', e: '🤝', f: '🚪' };
   // eigene Ereignisfotos (ohne echte Wappen/Marken/Personen) – je Szene, Zustand als Einblendung
-  var PHOTO = { presse: ['img/events/ev_press_conference_01', ['webp', 'jpg']], vertrag: ['img/events/ev_contract_signing_01', ['avif', 'jpg']], fans: ['img/events/ev_fanclub_meeting_01', ['webp', 'jpg']], date: ['img/events/ev_first_date_01', ['avif', 'jpg']],
+  var PHOTO = { presse: ['img/events/ev_press_conference_01', ['webp', 'jpg']], vertrag: ['img/events/ev_contract_signing_01', ['avif', 'jpg']], fans: ['img/events/ev_fanclub_meeting_01', ['webp', 'jpg']],
     kabine: ['img/events/ev_locker_down_01', ['avif', 'jpg']], trainerkrise: ['img/events/ev_locker_down_01', ['avif', 'jpg']], talent: ['img/events/ev_academy_training_01', ['avif', 'jpg']], ntjubel: ['img/events/ev_stadium_night_01', ['avif', 'jpg']], meister: ['img/events/ev_stadium_night_01', ['avif', 'jpg']] };
   if (HB) { // Handball-Motive statt Fußballbildern
     var hbJ = function (n) { return ['img/events/' + n, ['jpg']]; };
@@ -72,7 +72,8 @@
     var steps = ''; for (var i = 1; i <= v.max; i++) steps += '<i class="' + (i <= v.step ? 'on' : '') + '"></i>';
     var h = U.mxImg(v.img, 'lf-img', '<div class="cap"><div>' + esc(v.title || 'Gespräch') + (IMPN[v.imp] ? '<span class="mx-badge ' + v.imp + '">' + IMPN[v.imp] + '</span>' : '') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>');
     var hp = U.whoPair && U.whoPair(v.who, '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>', v.step);
-    if (hp) h = hp; else if (U.whoInset) h = U.whoInset(h, v.who);
+    var dp = !hp && v.img && v.img.scene === 'date' && !v.img.src && U.datePairHtml && U.datePairHtml(v.who && v.who.n, '<div class="cap"><div>' + esc(v.title || 'Gespräch') + '</div><span>' + (v.done ? 'Abgeschlossen' : 'Runde ' + v.step + ' von ' + v.max) + '</span></div>', v.title || '');
+    if (hp) h = hp; else if (dp) h = dp; else if (U.whoInset) h = U.whoInset(h, v.who);
     h += '<div class="lf-steps">' + steps + '</div>';
     h += '<div class="lf-who">' + ((U.whoAv && U.whoAv(v.who, 44)) || '<div class="av">' + esc(v.who.ic || '👤') + '</div>') + '<div><b>' + esc(v.who.n || '') + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
     if (v.react && (v.react.txt || v.react.eff.length)) h += '<div class="lf-react">' + (v.react.txt ? esc(v.react.txt) : '<span class="muted">Reaktion</span>') + chips(v.react.eff) + '</div>';

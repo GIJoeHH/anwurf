@@ -553,3 +553,6 @@ table.t tr:has(+ tr.plus-sub) td { border-bottom: 0; }
 .goal-flash.mine { flex-direction: column; color: #facc15; text-shadow: 4px 4px 0 #0a3a7a; animation: flash 3.3s ease-out forwards; }
 .goal-flash.mine .gf-name { font-size: 34px; color: #fff; margin-top: 4px; }
 .goal-flash.mine .gf-club { font-size: 18px; color: #e2e8f0; opacity: .85; }
+
+/* Wochenplan: lange Aktivitätsbeschreibungen umbrechen, damit −/+ sichtbar bleiben */
+table.cx-plan td { white-space: normal; } table.cx-plan td.num { white-space: nowrap; }

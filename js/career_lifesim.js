@@ -179,16 +179,25 @@
   // ---------- Vereinsgelände: Aktivitäten in vorhandenen Einrichtungen ----------
   function lv(c, k) { return c && c.fac ? (c.fac[k] || 0) : 0; }
   function q(c, k) { var l = lv(c, k), f = D.facilities[k]; return f && f.levels[l] ? (f.levels[l].q || 0) : 0; }
+  // Extratraining im Trainingszentrum: spürbarer Zuwachs auf ein Attribut (Alter, Trainingsanlage, hohe Werte bremsen), sofort sichtbar
+  L.xTrain = function (st, c, k) {
+    var p = c.p, v = p && p.attr ? p.attr[k] : null; if (v == null) return '';
+    var ageF = p.age <= 21 ? 1.2 : p.age <= 25 ? 1 : p.age <= 29 ? 0.75 : 0.5, capF = v >= 90 ? 0.25 : v >= 80 ? 0.6 : 1;
+    var g = Math.round((0.45 + q(c.c, 'training') * 0.08) * ageF * capF * 100) / 100, o0 = p.ovr;
+    p.attr[k] = clamp(v + g, 10, 99); W.recalc(p);
+    var nm = (X.TRAITS && X.TRAITS[k]) || (D.attrNames && D.attrNames[k]) || k;
+    return nm + ' +' + String(g.toFixed(2)).replace('.', ',') + ' (jetzt ' + String((Math.round(p.attr[k] * 10) / 10).toFixed(1)).replace('.', ',') + ')' + (p.ovr > o0 ? ' – Gesamtstärke steigt auf ' + p.ovr + '!' : '') + '. ';
+  };
   L.BLD = {
     training: { n: 'Trainingszentrum', ic: '🏋️', acts: [
-      { k: 'tech', n: 'Techniktraining', d: 'Zusatzeinheit Technik', ap: 1, fx: function (st, c) { L.life(st).train.tec = (L.life(st).train.tec || 0) + 0.12 + q(c.c, 'training') * 0.04; return L.eff(st, { fit: -3, coach: 0.5 }); } },
-      { k: 'ath', n: 'Athletiktraining', d: 'Kraft & Ausdauer', ap: 1, fx: function (st, c) { var k = c.p.attr.sta != null ? 'sta' : 'spd'; L.life(st).train[k] = (L.life(st).train[k] || 0) + 0.12 + q(c.c, 'training') * 0.04; return L.eff(st, { fit: -4, disc: 1 }); } },
+      { k: 'tech', n: 'Techniktraining', d: 'Zusatzeinheit Technik', ap: 1, fx: function (st, c) { return L.xTrain(st, c, 'tec') + L.eff(st, { fit: -3, coach: 0.5 }); } },
+      { k: 'ath', n: 'Athletiktraining', d: 'Kraft & Ausdauer', ap: 1, fx: function (st, c) { return L.xTrain(st, c, c.p.attr.sta != null ? 'sta' : 'spd') + L.eff(st, { fit: -4, disc: 1 }); } },
       { k: 'video', n: 'Videoanalyse mit dem Trainer', d: 'Taktik & Fehleranalyse', ap: 1, fx: function (st, c) { return L.eff(st, { coach: 2 + q(c.c, 'training') * 0.4 }); } },
       { k: 'talk', n: 'Gespräch mit dem Trainer', d: 'Mehrstufiges Gespräch', ap: 0, dlg: 'coach' },
       { k: 'regen', n: 'Regenerationseinheit', d: 'Frische zurückholen', ap: 1, fx: function (st, c) { return L.eff(st, { fit: 5 + q(c.c, 'training'), stress: -2 }); } }] },
     jugend: { n: 'Nachwuchszentrum', ic: '🧢', acts: [
       { k: 'yc', n: 'Gespräch mit dem Jugendtrainer', d: 'Perspektive, Internat, Position', ap: 0, dlg: 'youthcoach', req: function (c) { return c.youth || c.age <= 19; } },
-      { k: 'mentor', n: 'Nachwuchs trainieren (Mentor)', d: 'Führung und Ansehen stärken', ap: 1, req: function (c) { return c.pro && c.age >= 24; }, fx: function (st) { return L.eff(st, { lead: 2, f_fam: 2, board: 1 }); } },
+      { k: 'mentor', n: 'Nachwuchs trainieren (Mentor)', d: 'Führung und Ansehen stärken', ap: 1, req: function (c) { return c.pro && c.age >= 21; }, fx: function (st) { return L.eff(st, { lead: 2, f_fam: 2, board: 1 }); } },
       { k: 'school', n: 'Lernzeit im Internat', d: 'Schule nicht vernachlässigen', ap: 1, req: function (c) { return c.age < 19; }, fx: function (st) { st.pc.cx.edu = Math.min(100, (st.pc.cx.edu || 0) + 3); return L.eff(st, { family: 2, disc: 1 }); } }] },
     medizin: { n: 'Medizinische Abteilung', ic: '🩺', acts: [
       { k: 'doc', n: 'Gespräch mit dem Mannschaftsarzt', d: 'Diagnose, Reha, Zweitmeinung', ap: 0, dlg: 'doctor' },

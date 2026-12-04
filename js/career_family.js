@@ -18,6 +18,7 @@
   function kids(c) { var lf = life(c); return (lf && lf.kids) || []; }
   function kidsAge(c, a, b) { return kids(c).filter(function (k) { var x = L.kidAge(c.st, k); return x >= a && x <= b; }); }
   function kid(c, a, b) { var l = kidsAge(c, a, b); return l.length ? l[Math.floor(R.rand() * l.length)] : null; }
+  function pgx(st) { return L.life(st).preg || {}; } // Antwort kommt evtl. erst nach der Geburt an: dann ins Leere schreiben statt abstürzen
   function preg(c) { var lf = life(c); return lf && lf.preg; }
   function pt(c) { var lf = life(c); return lf && lf.partner; }
   function ptn(c) { return fn(pt(c)) || 'Deine Partnerin'; }
@@ -82,9 +83,9 @@
   X.add('familie', [
     { id: 'fam_clinic', cat: 'familie', ic: '🏥', follow: true, prio: 1, when: function (c) { return !!preg(c); }, ti: 'Wo soll das Kind zur Welt kommen?',
       t: function (c) { return ptn(c) + ' möchte die Geburt planen. Die Uniklinik liegt nah am ' + ARENA + ', das Geburtshaus wäre ruhiger, die Privatklinik teuer. Und die Infoabende liegen natürlich auf Trainingstagen.'; },
-      o: [{ l: 'Uniklinik – kurze Wege zum ' + ARENA, fx: function (st) { L.life(st).preg.clinic = 'Uniklinik'; return eff(st, { partner: 2, stress: 1 }); } },
-        { l: 'Geburtshaus, wie es sich ' + 'deine Partnerin wünscht', fx: function (st) { L.life(st).preg.clinic = 'Geburtshaus'; return eff(st, { partner: 7, stress: 3 }); } },
-        { l: 'Privatklinik mit Familienzimmer (' + eur(rnd(6000 * K, 100)) + ')', req: function (c) { return !R.pf || R.pf.liquid(c.st) > 6000 * K; }, fx: function (st) { book(st, -rnd(6000 * K, 100)); L.life(st).preg.clinic = 'Privatklinik'; return eff(st, { partner: 4, well: 2, stress: -1 }); } },
+      o: [{ l: 'Uniklinik – kurze Wege zum ' + ARENA, fx: function (st) { pgx(st).clinic = 'Uniklinik'; return eff(st, { partner: 2, stress: 1 }); } },
+        { l: 'Geburtshaus, wie es sich ' + 'deine Partnerin wünscht', fx: function (st) { pgx(st).clinic = 'Geburtshaus'; return eff(st, { partner: 7, stress: 3 }); } },
+        { l: 'Privatklinik mit Familienzimmer (' + eur(rnd(6000 * K, 100)) + ')', req: function (c) { return !R.pf || R.pf.liquid(c.st) > 6000 * K; }, fx: function (st) { book(st, -rnd(6000 * K, 100)); pgx(st).clinic = 'Privatklinik'; return eff(st, { partner: 4, well: 2, stress: -1 }); } },
         { l: 'Alle drei Infoabende gemeinsam besuchen', hint: 'kostet Termine und Frische', fx: function (st) { var pg = L.life(st).preg; pg.clinic = 'Uniklinik'; return eff(st, { partner: 6, family: 2, fit: -3, stress: 3, coach: -1 }) + '. Am Ende wird es die Uniklinik.'; } }] },
     { id: 'fam_name', cat: 'familie', ic: '📝', follow: true, prio: 1, when: function (c) { return !!preg(c); }, ti: 'Wie soll es heißen?',
       t: function (c) { var pg = preg(c); pg.opts = pg.opts || names(pg.g, 4); return 'Ihr wisst jetzt: Es wird ' + (pg.g === 'a' ? 'ein Mädchen' : 'ein Junge') + '. Seit Tagen geht es nur noch um den Namen. ' + ptn(c) + ' mag ' + pg.opts[0] + ', du eher ' + pg.opts[1] + '. Und die Familie hat auch eine Meinung.'; },
@@ -94,14 +95,14 @@
         { l: 'Die Familie mitentscheiden lassen', fx: function (st) { var pg = L.life(st).preg; pg.name = (pg.opts || names(pg.g, 4))[3]; return 'Die Großeltern sind begeistert von ' + pg.name + '. ' + eff(st, { family: 5, partner: -2 }); } }] },
     { id: 'fam_room', cat: 'familie', ic: '🧸', follow: true, prio: 1, when: function (c) { return !!preg(c); }, ti: 'Das Kinderzimmer',
       t: function (c) { return 'Noch etwa ' + Math.max(1, preg(c).due - tick(c.st)) + ' Wochen. Das Kinderzimmer ist noch eine Abstellkammer: Wickelkommode, Bett, Farbe – ' + ptn(c) + ' wird langsam nervös.'; },
-      o: [{ l: 'Selbst aufbauen und streichen', hint: 'Frische −, Partnerschaft +', fx: function (st) { L.life(st).preg.room = true; book(st, -rnd(1500 * K, 100)); return eff(st, { partner: 7, well: 3, fit: -6, stress: 3 }); } },
-        { l: 'Handwerker beauftragen (' + eur(rnd(4500 * K, 100)) + ')', fx: function (st) { L.life(st).preg.room = true; book(st, -rnd(4500 * K, 100)); return eff(st, { partner: 2, stress: -1 }); } },
-        { l: 'Die Schwiegereltern helfen mit', fx: function (st) { L.life(st).preg.room = true; return eff(st, { family: 4, partner: 2, stress: 3 }) + '. Über die Wandfarbe wird lange diskutiert.'; } },
-        { l: 'Später – erst die nächsten Spiele', fx: function (st) { L.life(st).preg.room = false; X.later(st, 3, 'fam_room_late', {}); return eff(st, { partner: -7, stress: 2 }); } }] },
+      o: [{ l: 'Selbst aufbauen und streichen', hint: 'Frische −, Partnerschaft +', fx: function (st) { pgx(st).room = true; book(st, -rnd(1500 * K, 100)); return eff(st, { partner: 7, well: 3, fit: -6, stress: 3 }); } },
+        { l: 'Handwerker beauftragen (' + eur(rnd(4500 * K, 100)) + ')', fx: function (st) { pgx(st).room = true; book(st, -rnd(4500 * K, 100)); return eff(st, { partner: 2, stress: -1 }); } },
+        { l: 'Die Schwiegereltern helfen mit', fx: function (st) { pgx(st).room = true; return eff(st, { family: 4, partner: 2, stress: 3 }) + '. Über die Wandfarbe wird lange diskutiert.'; } },
+        { l: 'Später – erst die nächsten Spiele', fx: function (st) { pgx(st).room = false; X.later(st, 3, 'fam_room_late', {}); return eff(st, { partner: -7, stress: 2 }); } }] },
     { id: 'fam_room_late', cat: 'familie', ic: '🧸', follow: true, when: function (c) { return !!preg(c) && preg(c).room === false; }, ti: 'Das Kinderzimmer ist immer noch nicht fertig',
       t: function (c) { return ptn(c) + ' steht im halbfertigen Zimmer: „In ' + Math.max(1, preg(c).due - tick(c.st)) + ' Wochen kommt das Baby. Wann, wenn nicht jetzt?“'; },
-      o: [{ l: 'Nachtschicht mit Akkuschrauber', fx: function (st) { L.life(st).preg.room = true; book(st, -rnd(1500 * K, 100)); return eff(st, { partner: 4, fit: -8, stress: 4 }); } },
-        { l: 'Express-Service buchen (' + eur(rnd(6500 * K, 100)) + ')', fx: function (st) { L.life(st).preg.room = true; book(st, -rnd(6500 * K, 100)); return eff(st, { partner: 1, stress: -1 }); } }] },
+      o: [{ l: 'Nachtschicht mit Akkuschrauber', fx: function (st) { pgx(st).room = true; book(st, -rnd(1500 * K, 100)); return eff(st, { partner: 4, fit: -8, stress: 4 }); } },
+        { l: 'Express-Service buchen (' + eur(rnd(6500 * K, 100)) + ')', fx: function (st) { pgx(st).room = true; book(st, -rnd(6500 * K, 100)); return eff(st, { partner: 1, stress: -1 }); } }] },
     { id: 'fam_course', cat: 'familie', ic: '🤱', follow: true, prio: 1, when: function (c) { return !!preg(c); }, ti: 'Geburtsvorbereitung',
       t: function (c) { return 'Der Geburtsvorbereitungskurs für Paare liegt genau auf dem Abschlusstraining. Die Kliniktasche steht schon im Flur, ' + ptn(c) + ' schläft kaum noch.'; },
       o: [{ l: 'Zum Kurs gehen', fx: function (st) { return eff(st, { partner: 7, family: 3, coach: -2 }); } },
@@ -202,21 +203,58 @@
     if (k === 'study' && d > 0) { var p = C.player(st), pc = st.pc; if (p && p.age < 18) return { ok: false, why: 'Das Studium beginnt frühestens mit 18.' }; if (pc && pc.study && pc.study.done) return { ok: false, why: 'Das Studium ist schon abgeschlossen.' }; }
     return baseSet.apply(this, arguments);
   };
+  // Sichtbarer Studienverlauf: Module, Tagebuch, Prognose – angezeigt im Wochenplan und unter „Mein Leben“
+  var STUDY_MODS = ['Grundlagen BWL & Rechnungswesen', 'Sportrecht & Verträge', 'Marketing & Sponsoring', 'Vereins- und Verbandsführung', 'Trainingslehre (Trainerlizenz-Basis)', 'Bachelorarbeit'];
+  F.STUDY_MODS = STUDY_MODS;
+  F.studyMod = function (p) { return Math.min(STUDY_MODS.length, Math.floor((p || 0) / (100 / STUDY_MODS.length) + 1e-9)); };
+  function stP(st, d) { var s = st.pc.study || (st.pc.study = { p: 0, start: st.season }); s.p = clamp((s.p || 0) + d, 0, 99); }
+  F.studyLog = function (st, txt) { var s = st.pc && st.pc.study; if (!s) return; s.log = s.log || []; s.log.unshift({ t: tick(st), s: st.season, w: st.week, txt: txt }); s.log = s.log.slice(0, 8); };
+  F.studyInfo = function (st) {
+    var pc = st.pc, s = pc && pc.study, a = pc && pc.cx && pc.cx.plan && pc.cx.plan.a, n = (a && a.study) || 0, p = C.player(st);
+    var stress = L.ensure(st).per.stress, rate = 1.3 * n * (stress > 75 ? 0.6 : 1), pr = s ? s.p : 0;
+    return { on: !!s || n > 0, done: !!(s && s.done), p: pr, n: n, rate: rate, slow: stress > 75 && n > 0, weeks: rate > 0 ? Math.ceil((100 - pr) / rate) : null, cost: rnd(90 * K, 10) * Math.min(n, 2), mod: F.studyMod(pr), minor: !!(p && p.age < 18), log: (s && s.log) || [], start: s ? s.start : null };
+  };
+  F.studyPanel = function (st) {
+    var U = R.ui, i = F.studyInfo(st), esc = U.esc || function (x) { return x; }, ic = function (n, z) { return U.lc ? U.lc(n, z || 16) : ''; };
+    var h = '<div class="panel" id="studyPanel"><div class="panel-h"><h2>' + ic('graduation-cap', 17) + ' Fernstudium Sportmanagement</h2>' + (i.done ? '<span class="pill ok">Abgeschlossen ' + i.done + '</span>' : i.n ? '<span class="pill ok">eingeschrieben · ' + i.n + ' Einh./Woche</span>' : i.on ? '<span class="pill warn">pausiert</span>' : '') + '</div>';
+    if (i.minor) return h + '<p class="muted small">Das Studium beginnt frühestens mit 18.</p></div>';
+    if (i.done) return h + '<p class="small">Bachelor Sportmanagement in der Tasche. Nach der Karriere öffnet das Türen: Geschäftsstelle, Vereinsführung oder Trainerlaufbahn.</p></div>';
+    h += '<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:22px">' + Math.floor(i.p) + ' %</b><span class="muted small">' + (i.n ? 'ca. +' + i.rate.toFixed(1).replace('.', ',') + ' % pro Woche · noch etwa ' + i.weeks + ' Wochen' + (i.slow ? ' (hoher Stress bremst)' : '') + ' · ' + R.fmtMoney(i.cost) + ' Gebühren/Woche' : (i.on ? 'Ohne Einheit im Wochenplan ruht das Studium.' : 'Mit 1 Einheit pro Woche gut zwei Spielzeiten, mit 2 Einheiten etwa eine.')) + '</span></div>' +
+      '<div style="height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:8px 0 10px"><i style="display:block;height:100%;width:' + Math.min(100, i.p) + '%;background:var(--green)"></i></div>';
+    h += '<table class="t small">' + STUDY_MODS.map(function (m, k) { var st2 = k < i.mod ? 'ok' : k === i.mod && i.n ? 'cur' : ''; return '<tr><td style="width:22px">' + (st2 === 'ok' ? '✅' : st2 === 'cur' ? '📖' : '⬜') + '</td><td' + (st2 === 'cur' ? ' style="font-weight:700"' : st2 ? '' : ' class="muted"') + '>' + esc(m) + '</td></tr>'; }).join('') + '</table>';
+    if (i.log.length) h += '<div style="margin-top:8px"><div class="muted small">Zuletzt</div>' + i.log.slice(0, 4).map(function (e) { return '<div class="small">' + esc(e.txt) + ' <span class="muted">(Saison ' + e.s + ', Woche ' + e.w + ')</span></div>'; }).join('') + '</div>';
+    h += '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="sm' + (i.n ? '' : ' primary') + '" data-act="cxPlan" data-k="study" data-d="1">' + (i.n ? '+1 Einheit' : 'Einschreiben / fortsetzen (1 Einheit)') + '</button>' + (i.n ? '<button class="sm" data-act="cxPlan" data-k="study" data-d="-1">−1 Einheit' + (i.n === 1 ? ' (pausieren)' : '') + '</button>' : '') + '</div>';
+    return h + '</div>';
+  };
   F.study = function (st) { var pc = st.pc; return pc && pc.study ? pc.study : { p: 0 }; };
   function studyWeek(st) {
     var pc = st.pc, cx = pc && pc.cx, a = cx && cx.plan && cx.plan.a, n = a && a.study || 0; if (!n) return;
     var s = pc.study || (pc.study = { p: 0, start: st.season });
     if (s.done) { delete a.study; return; }
     var cxx = L.ensure(st), g = 1.3 * n * (cxx.per.stress > 75 ? 0.6 : 1);
-    s.p = Math.min(100, s.p + g); book(st, -rnd(90 * K, 10) * Math.min(n, 2), 'Studium');
+    var m0 = s.mod != null ? s.mod : F.studyMod(s.p); s.p = Math.min(100, s.p + g); book(st, -rnd(90 * K, 10) * Math.min(n, 2), 'Studium');
+    var m1 = F.studyMod(s.p); s.mod = m1; if (m1 > m0 && m0 < STUDY_MODS.length) { F.studyLog(st, '✅ Modul abgeschlossen: ' + STUDY_MODS[m0]); X.chron(st, 'karriere', '📘', 'Studium: Modul geschafft', STUDY_MODS[m0] + ' bestanden (' + Math.floor(s.p) + ' %).', 1); if (S && S.news) S.news(st, 'Studium: Modul geschafft', STUDY_MODS[m0] + ' bestanden.', 'karriere'); }
     if (s.p >= 100) { s.done = st.season; delete a.study; C.milestone(st, 'study', 'Studienabschluss Sportmanagement', 'Ein Abschluss für die Zeit nach der Karriere: Vereinsführung und Trainerlizenz.'); X.chron(st, 'highlight', '🎓', 'Studium abgeschlossen', 'Bachelor Sportmanagement – neben dem Profisport.', 3); eff(st, { conf: 3, well: 4 }); }
   }
   X.add('familie', [
     { id: 'st_exam', cat: 'karriere', ic: '📖', cd: 25, when: function (c) { var a = c.st.pc.cx.plan.a; return a && a.study > 0 && c.st.pc.study && !c.st.pc.study.done; }, ti: 'Klausurphase im Studium',
       t: function () { return 'Drei Klausuren in zwei Wochen – und dazwischen Training und Spiele.'; },
-      o: [{ l: 'Nächte durchlernen', fx: function (st) { st.pc.study.p = Math.min(99, st.pc.study.p + 5); return 'Studium +5 %. ' + eff(st, { fit: -5, stress: 4 }); } },
-        { l: 'Lerngruppe mit einem Mitspieler', fx: function (st) { st.pc.study.p = Math.min(99, st.pc.study.p + 3); return 'Studium +3 %. ' + eff(st, { mates: 2, ap: -1 }); } },
-        { l: 'Eine Klausur verschieben', fx: function (st) { st.pc.study.p = Math.max(0, st.pc.study.p - 3); return 'Studium −3 %. ' + eff(st, { stress: -2 }); } }] },
+      o: [{ l: 'Nächte durchlernen', fx: function (st) { stP(st, 5); return 'Studium +5 %. ' + eff(st, { fit: -5, stress: 4 }); } },
+        { l: 'Lerngruppe mit einem Mitspieler', fx: function (st) { stP(st, 3); return 'Studium +3 %. ' + eff(st, { mates: 2, ap: -1 }); } },
+        { l: 'Eine Klausur verschieben', fx: function (st) { stP(st, -3); return 'Studium −3 %. ' + eff(st, { stress: -2 }); } }] },
+    { id: 'st_paper', cat: 'karriere', ic: '📝', cd: 30, when: function (c) { var a = c.st.pc.cx.plan.a, s = c.st.pc.study; return a && a.study > 0 && s && !s.done && s.p >= 8; }, ti: 'Hausarbeit fällig',
+      t: function (c) { return 'Abgabe in einer Woche: eine Hausarbeit über ' + ['Sponsoringverträge im Profisport', 'die Finanzierung einer neuen ' + ARENA, 'Nachwuchsförderung im Verein', 'Fanbindung in sozialen Medien'][Math.floor(R.rand() * 4)] + '.'; },
+      o: [{ l: 'Gründlich schreiben', fx: function (st) { stP(st, 4); F.studyLog(st, '📝 Hausarbeit mit Note 1,7 abgegeben'); return 'Studium +4 %. ' + eff(st, { fit: -3, stress: 2 }); } },
+        { l: 'Auf den letzten Drücker', fx: function (st) { stP(st, 1); F.studyLog(st, '📝 Hausarbeit gerade so bestanden'); return 'Studium +1 %. ' + eff(st, { stress: 3 }); } },
+        { l: 'Verlängerung beantragen', fx: function (st) { F.studyLog(st, '📝 Abgabe der Hausarbeit verschoben'); return 'Die Frist verschiebt sich um zwei Wochen. ' + eff(st, { stress: -1 }); } }] },
+    { id: 'st_intern', cat: 'karriere', ic: '🏢', cd: 60, when: function (c) { var a = c.st.pc.cx.plan.a, s = c.st.pc.study; return c.pro && a && a.study > 0 && s && !s.done && s.p >= 30; }, ti: 'Praxisprojekt im Verein',
+      t: function () { return 'Für das Modul Vereinsführung darfst du ein paar Tage in der Geschäftsstelle deines Vereins mitarbeiten – Ticketing, Sponsoring, Kaderplanung.'; },
+      o: [{ l: 'Mitmachen', fx: function (st) { stP(st, 3); F.studyLog(st, '🏢 Praxisprojekt in der Geschäftsstelle'); return 'Studium +3 %. ' + eff(st, { board: 3, fit: -2 }); } },
+        { l: 'Lieber in der Sommerpause', fx: function () { return 'Die Geschäftsstelle merkt sich dich vor.'; } }] },
+    { id: 'st_group', cat: 'karriere', ic: '👥', cd: 45, when: function (c) { var a = c.st.pc.cx.plan.a, s = c.st.pc.study; return a && a.study > 0 && s && !s.done; }, ti: 'Lerngruppe',
+      t: function () { return 'Zwei Mitspieler studieren ebenfalls nebenher. Sie fragen, ob du nach dem Training mit ihnen lernst.'; },
+      o: [{ l: 'Gern, zweimal pro Woche', fx: function (st) { stP(st, 2); F.studyLog(st, '👥 Lerngruppe mit Mitspielern'); return 'Studium +2 %. ' + eff(st, { mates: 2, stress: 1 }); } },
+        { l: 'Ich lerne lieber allein', fx: function (st) { stP(st, 1); return 'Studium +1 %. ' + eff(st, { stress: -1 }); } }] },
     { id: 'st_offer', cat: 'karriere', ic: '🎓', cd: 400, w: 0.7, when: function (c) { return c.pro && c.age >= 24 && !(c.st.pc.study && (c.st.pc.study.p || c.st.pc.study.done)); }, ti: 'Ein zweites Standbein',
       t: function () { return 'Die Spielergewerkschaft wirbt für ein Fernstudium Sportmanagement neben dem Profisport. Wer später im Verein Verantwortung übernehmen will, hat damit die besten Karten.'; },
       o: [{ l: 'Einschreiben (Wochenplan: 1 Einheit Studium)', fx: function (st) { var cx = st.pc.cx; cx.plan.a = cx.plan.a || { team: 1 }; var r = X.setPlan(st, 'study', 1); st.pc.study = st.pc.study || { p: 0, start: st.season }; return r.ok ? 'Eingeschrieben. Das Studium steht jetzt in deinem Wochenplan.' : 'Eingeschrieben – im Wochenplan ist gerade kein Platz, plane eine Einheit Studium ein.'; } },

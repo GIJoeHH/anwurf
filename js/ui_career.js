@@ -184,6 +184,7 @@
       eff('Bekanntheit', f.fame, function (v) { return v.toFixed(1).replace('.', ','); }, true) + eff('Verletzungsrisiko', f.inj * 100, function (v) { return v.toFixed(1).replace('.', ',') + ' %-Pkt.'; }, false) + '</table>' +
       '<p class="muted small" style="margin-top:8px">Persönlichkeit wirkt mit: Disziplin und Ehrgeiz verbessern die Entwicklung, hoher Stress bremst sie. Aktuell: Disziplin ' + Math.round(cx.per.disc) + ', Ehrgeiz ' + Math.round(cx.per.amb) + ', Stress ' + Math.round(cx.per.stress) + '.</p>' +
       (p && p.inj ? '<div class="help">' + U.lc('stethoscope', 14) + ' Verletzt: Physiotherapie beschleunigt die Heilung, Training bringt diese Woche nichts.</div>' : '') + '</div></div>';
+    if (R.fam && R.fam.studyPanel && (a.study || st.pc.study)) h += '<div style="margin-top:14px">' + R.fam.studyPanel(st) + '</div>'; // Fernstudium: Fortschritt, Module, Prognose
     // Einzeltraining & Personaltrainer
     var fk = cx.focusK || 'spd', tr = X.ptrainer(st), lvl = cx.ptr ? cx.ptr.lvl : 0, gain = X.focusGain(st);
     h += '<div class="grid g2" style="margin-top:14px"><div class="panel"><h2>' + ic('target', 17) + ' Einzeltraining</h2><p class="muted small">Neben dem Mannschaftstraining gezielt an einem Attribut arbeiten. Dafür im Wochenplan „Einzeltraining“ einplanen (1–4 Einheiten).</p>' +

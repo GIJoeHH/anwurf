@@ -19,9 +19,28 @@
       '.pt-mode{display:flex;gap:4px;align-items:center;font-size:12px}',
       '.pt-ph{position:relative;display:block;overflow:hidden;border-radius:50%}.pt-ph svg,.pt-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
       '.lf-pair{display:flex;justify-content:center}.lf-pair img{display:block;width:min(360px,42vh,100%);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:10px}.lf-pair-cap .cap{position:static!important;background:none!important;color:inherit!important;padding:8px 2px 0!important;display:flex;justify-content:space-between;gap:8px;font-weight:800}.lf-pair-cap .cap span{font-size:12px;font-weight:600;opacity:.7}',
-      '.lf-img{position:relative}.pt-inset{position:absolute!important;left:12px;bottom:40px;top:auto!important;width:62px!important;height:62px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);overflow:hidden;background:#cbd5e1;line-height:0;z-index:3}.pt-inset .pt-ph,.pt-inset svg,.pt-inset img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}'
+      '.lf-img{position:relative}.pt-inset{position:absolute!important;left:12px;bottom:40px;top:auto!important;width:62px!important;height:62px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);overflow:hidden;background:#cbd5e1;line-height:0;z-index:3}.pt-inset .pt-ph,.pt-inset svg,.pt-inset img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}',
+      '.pt-zoomable{cursor:zoom-in}.pt-zoom{position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out;padding:16px}.pt-zoom img,.pt-zoom svg{max-width:min(92vw,560px);max-height:78vh;width:auto;height:auto;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);background:#1e293b}.pt-zoom svg{width:min(80vw,420px);height:min(80vw,420px)}.pt-zoom .cap{color:#fff;font-weight:600;font-size:15px;text-align:center}',
+      '.pt-banner{margin:0 0 10px}.pt-banner img{display:block;width:100%;max-height:260px;object-fit:cover;object-position:center 30%;border-radius:10px;cursor:zoom-in}'
     ].join('');
     document.head.appendChild(css);
+  }
+
+  // ---------- Profilbilder per Klick vergrößern ----------
+  if (typeof document !== 'undefined' && !U._ptZoom) {
+    U._ptZoom = true;
+    var ZSEL = '.pt-por, .av.pt, .pt-inset, .lf-pair, .pt-banner, .lf-who .av, .pt-ph';
+    document.addEventListener('click', function (ev) {
+      var z = document.querySelector('.pt-zoom'); if (z) { z.remove(); ev.stopPropagation(); ev.preventDefault(); return; }
+      var t = ev.target; if (!t || !t.closest) return; var el = t.closest(ZSEL); if (!el || t.closest('button, a, [data-act]')) return;
+      var img = el.querySelector('img'), svg = el.querySelector('svg'), src = img && img.getAttribute('src'), alt = (img && img.getAttribute('alt')) || el.getAttribute('title') || '';
+      if (!src && !svg) return;
+      if (!alt) { var who = el.closest('.lf-who, .pt-head, .cx-row'); var b = who && who.querySelector('b, h3'); alt = b ? b.textContent : ''; }
+      var box = document.createElement('div'); box.className = 'pt-zoom'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Bild vergrößert');
+      box.innerHTML = (src && !(img && img.naturalWidth === 0 && svg) ? '<img src="' + esc(src) + '" alt="' + esc(alt) + '">' : svg.outerHTML) + (alt ? '<div class="cap">' + esc(alt) + '</div>' : '') + '<div class="muted small" style="color:#cbd5e1">Zum Schließen tippen</div>';
+      document.body.appendChild(box); ev.stopPropagation(); ev.preventDefault();
+    }, true);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var z = document.querySelector('.pt-zoom'); if (z) z.remove(); } });
   }
 
   // ---------- Porträt: immer dieselbe Person ----------
@@ -122,7 +141,7 @@
       // Paarfoto mit genau dieser Partnerin (zwei Varianten je Person), bei schönen Momenten und Unternehmungen
       var st = U.st, lf = st && L.life(st), p = lf && lf.partner, key = p && U.ptFace(p.name), rkP = p && U.repKey(p.name), noPh = !p || rkP || (key && key[0] === 'm'); // Reporterin/Mann: kein Foto mit fremder Frau
       if (scene === 'pt_romantic' && state === 'closing' && PHOTO.scenes && key && !noPh && /^[fg]/.test(key)) return { svg: sc.svg || r.svg, alt: 'Zweisamkeit', pt: 1, src: 'img/scenes/sc_bed', fmt: ['avif', 'jpg'], id: 'sc_bed' };
-      if (PHOTO.pairs && key && !noPh && (!scOk(sc) || /^pt_(romantic|relaxed|success)$/.test(scene)) && /^[fg]/.test(key) && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, pname: p.name, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'], base: { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) ? ['jpg'] : r.fmt, id: r.id } };
+      if (PHOTO.pairs && key && !noPh && (!scOk(sc) || /^pt_(romantic|relaxed|success|greet|reconcile)$/.test(scene) || (/^pa_/.test(scene) && state && state !== 'opening')) && /^[fg]/.test(key) && !/^pt_(thought|conflict|farewell)$/.test(scene)) return { svg: sc.svg || r.svg, alt: 'Du und ' + fn(p), pair: 1, pname: p.name, src: 'img/partner/pair_' + key + '_' + (1 + hsh(scene) % 2), fmt: ['jpg'], base: { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) ? ['jpg'] : r.fmt, id: r.id } };
       // Szenen- und Aktivitätsfotos zeigen keine Gesichter → auch mit Reporterin als Partnerin passend (nur Paarfotos oben bleiben gesperrt)
       var noScn = !p || (key && key[0] === 'm');
       r = { svg: sc.svg || r.svg, alt: r.alt || scene, pt: 1, src: scOk(sc) && !noScn ? 'img/partner/' + sc.ptPhoto : r.src, fmt: scOk(sc) && !noScn ? ['jpg'] : r.fmt, id: r.id };
@@ -151,6 +170,9 @@
     return '<div class="lf-pair"><img src="' + esc(d.src + '.jpg') + '" alt="' + esc(d.alt) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };
   function capSalt(cap) { return String(cap || '').replace(/<[^>]*>/g, ' ').replace(/Runde \d+ von \d+|Abgeschlossen/g, '').trim(); }
   U.dateCapSalt = capSalt;
+  // Paarfoto der festen Partnerin: wechselt alle paar Wochen zwischen den beiden Motiven
+  U.ptBanner = function (st, pt) { var key = pt && U.ptFace(pt.name); if (!pt || !PHOTO.pairs || !key || !/^[fg]/.test(key) || U.repKey(pt.name)) return '';
+    return '<div class="pt-banner"><img src="img/partner/pair_' + key + '_' + (1 + Math.floor(tick(st) / 4) % 2) + '.jpg" alt="' + esc('Du und ' + fn(pt)) + '" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>'; };
   U.whoInset = function (h, w) { var n = U.whoName(w), rh = n ? U.ptPortrait(w.look, 58, n) : roleHtml(w, 58); if (!rh || /class="pt-inset"/.test(h)) return h; return h.replace(/<\/div>$/, '<div class="pt-inset">' + rh + '</div></div>'); };
   U.lifeImg = function (img, cls, cap) { var wn = U.whoName(U._dlgWho); if (img && img.pair && wn && wn !== img.pname && img.base) img = img.base;
     if (img && !img.pair && img.src && /ev_first_date/.test(img.src)) { var dp = (!cls || cls === 'lf-img') ? U.datePairHtml(wn, cap, capSalt(cap)) : null; if (dp) return dp;
@@ -184,12 +206,13 @@
     coachp: 'Gespräch mit dem Trainer angekündigt', agentp: 'Gespräch mit dem Berater angekündigt', settle: 'Ankommen in der neuen Stadt', newjob: 'Jobsuche in der neuen Stadt', ldlife: 'Fernbeziehung', inj: 'Deine Verletzung', sacrifice: 'Abgelehntes Jobangebot' };
   U.ptCard = function (st, pt) {
     P.ensure(st, pt); var lf = L.life(st), ph = P.phase(st, pt), h = '<div class="lf-card">';
-    h += '<div class="pt-head"><div class="pt-por">' + U.ptPortrait(pt.look, 56, pt.name) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (L.life(st).open ? ' · <b>🔓 Offene Beziehung</b>' : '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
+    h += U.ptBanner(st, pt);
+    h += '<div class="pt-head"><div class="pt-por" title="' + esc(pt.name) + '">' + U.ptPortrait(pt.look, 72, pt.name) + '</div><div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(P.PHASES[ph] || '') + (L.life(st).open ? ' · <b>🔓 Offene Beziehung</b>' : '') + (pt.ld ? ' · Fernbeziehung' : '') + ' · seit ' + esc(String(pt.sinceS || st.season)) + '</div></div></div>';
     h += '<div class="pt-sec">' + know(st, pt) + '</div>';
     h += '<table class="t small" style="margin-top:8px"><tr><td>Beziehung</td><td style="width:50%">' + U.bar(pt.v, 100, pt.v < 30 ? 'var(--red)' : pt.v > 70 ? 'var(--green)' : '') + '</td><td class="num">' + Math.round(pt.v) + '</td></tr></table>';
     if (pt.neg >= 6) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + ' ' + esc(fn(pt)) + ' wünscht sich mehr gemeinsame Zeit.</p>';
     else if (pt.neg >= 3) h += '<p class="small muted">' + esc(fn(pt)) + ' hat dich in letzter Zeit etwas vermisst.</p>';
-    if (lf.preg) h += '<p class="small">🤰 Ihr erwartet ein Kind – noch etwa ' + Math.max(1, lf.preg.due - tick(st)) + ' Wochen.</p>';
+    if (lf.preg) h += '<p class="small">' + esc(R.fam && R.fam.pregInfo ? R.fam.pregInfo(st).txt : '🤰 Ihr erwartet ein Kind – noch etwa ' + Math.max(1, lf.preg.due - tick(st)) + ' Wochen.') + '</p>';
     h += '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="sm primary" data-act="ptTalk">' + U.lc('heart-pulse', 14) + ' Mit ' + esc(fn(pt)) + ' reden</button>';
     var dec = P.decisions(st); dec.forEach(function (t) { h += '<button class="sm" data-act="ptDec" data-id="' + esc(t.id) + '">' + esc(t.ic || '🔭') + ' ' + esc(t.title || 'Zukunft besprechen') + '</button>'; });
     h += '<button class="sm ghost" data-act="ptBreak" style="margin-left:auto">' + U.lc('log-out', 14) + ' ' + (pt.stage >= 6 ? 'Scheidung' : 'Beziehung beenden') + '</button>';
@@ -283,5 +306,17 @@
   U.acts.ptTodo = function (d) {
     var st = U.st, x = P.todos(st).filter(function (y) { return y.k === d.k; })[0]; if (!x) return;
     if (x.dlg && L.DLG[x.dlg]) U.acts.dlgStart({ dlg: x.dlg }); else pop(U.st, x.l);
+  };
+})(RFM);
+
+// Managerkarriere nach dem Spielerende: Lehrjahr im eigenen Verein sichtbar machen
+(function (R) {
+  var U = R.ui; if (!U || !U.screens || !U.screens.karriere) return;
+  var base = U.screens.karriere;
+  U.screens.karriere = function () {
+    var h = base.apply(this, arguments), st = U.st, it = st && st.manager && st.manager.interim, c = it && st.clubs[it.clubId];
+    if (!it || !c || !st.manager.unemployed) return h;
+    var role = it.role === 'jugend' ? 'Jugendtrainer' : 'Geschäftsstelle';
+    return h.replace(/<h2>Vereinslos<\/h2><p>Entlassungsgrund: <b>[^<]*<\/b><\/p>/, '<h2>' + U.esc(role) + ' bei ' + U.esc(c.name) + '</h2><p>Dein Lehrjahr nach der Spielerkarriere. Zum Saisonwechsel bietet dir ' + U.esc(c.short) + ' den Posten als Cheftrainer an. Angebote anderer Vereine kannst du trotzdem annehmen.</p>').replace('<td>Aktuelle Rolle</td><td class="num">vereinslos</td>', '<td>Aktuelle Rolle</td><td class="num">' + U.esc(role) + ' bei ' + U.esc(c.short) + '</td>');
   };
 })(RFM);

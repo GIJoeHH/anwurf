@@ -1,5 +1,5 @@
 /* ANWURF! – Service Worker für den Offline-Betrieb (automatisch erzeugt von web/deploy.sh, nicht von Hand ändern) */
-const VERSION = '8299960462';
+const VERSION = '90191521d0';
 const CACHE = 'anwurf-' + VERSION;
 const CORE = [
   './',
@@ -238,6 +238,7 @@ const CORE = [
   './js/career_core.js',
   './js/career_dialogs.js',
   './js/career_events.js',
+  './js/career_family.js',
   './js/career_finadv.js',
   './js/career_finance.js',
   './js/career_life.js',

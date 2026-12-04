@@ -143,7 +143,7 @@
         '<div class="lf-stage">' + L.STAGES.slice(1).map(function (s, i) { return '<span class="' + (i + 1 === pt.stage ? 'on' : i + 1 < pt.stage ? 'done' : '') + '">' + esc(s) + '</span>'; }).join('') + '</div>' +
         '<table class="t small"><tr><td>Beziehung</td><td style="width:50%">' + bar(pt.v) + '</td><td class="num">' + Math.round(pt.v) + '</td></tr></table>' +
         (pt.crisis ? '<p class="small neg">' + U.lc('triangle-alert', 14) + ' Krise: ' + esc(fn(pt)) + ' fühlt sich vernachlässigt.</p>' : '') +
-        (lf.preg ? '<p class="small">🤰 Ihr erwartet ein Kind – noch etwa ' + Math.max(1, lf.preg.due - tick(st)) + ' Wochen.</p>' : '') +
+        (lf.preg ? '<p class="small">' + esc(R.fam && R.fam.pregInfo ? R.fam.pregInfo(st).txt : '🤰 Ihr erwartet ein Kind – noch etwa ' + Math.max(1, lf.preg.due - tick(st)) + ' Wochen.') + '</p>' : '') +
         '<p class="muted small">Wünscht sich ' + (pt.time >= 60 ? 'viel gemeinsame Zeit' : 'Verlässlichkeit') + ', Umzugsbereitschaft ' + (pt.move >= 60 ? 'hoch' : pt.move >= 35 ? 'mittel' : 'gering') + ', Kinderwunsch ' + (pt.kids >= 65 ? 'stark' : pt.kids >= 40 ? 'offen' : 'gering') + '.</p>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap">' + btn('Date planen (1 Termin)', 'date', { ap: 1 }, 'primary') + btn('Gespräch führen', 'partner_talk', {}) + (pt.crisis ? btn('Krise ansprechen', 'partner_talk', { topic: 'crisis' }, 'danger') : '') + '</div></div>';
     } else {

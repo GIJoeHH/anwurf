@@ -172,7 +172,25 @@
     if (free && !o.signFree) { o.signFree = 1; o.signOn = Math.round(Math.min(o.wage * 0.3, Math.max(o.signOn, o.wage * 0.06) * R.randRange(1.3, 1.8)) / 1000) * 1000; }
     return o;
   };
-  C.moveText = function (st, at) { return at != null && at > st.season ? 'zur Saison ' + T.joinLabel(at) + ' (Vorvertrag, ablösefrei)' : 'zur neuen Saison'; };
+  // Derby in den nächsten n Spielwochen? → Rivale (sonst null). Nur Ligaspiele der laufenden Saison.
+  C.derbySoon = function (st, club, n) {
+    if (!club || !club.rivals || !club.rivals.length || st.phase !== 'season' || !club.league || !W.lk) return null;
+    var l = W.lk(club), lg = st.leagues && st.leagues[l]; if (!lg) return null;
+    for (var w = st.week + 1; w <= st.week + (n || 2); w++) {
+      var rs = S.roundsOf(st, l, w);
+      for (var i = 0; i < rs.length; i++) { var f = (lg.fixtures[rs[i]] || []).filter(function (x) { return (x.h === club.id && club.rivals.indexOf(x.a) >= 0) || (x.a === club.id && club.rivals.indexOf(x.h) >= 0); })[0]; if (f) return st.clubs[f.h === club.id ? f.a : f.h] || null; }
+    }
+    return null;
+  };
+  C.doWinterMove = function (st) { // vereinbarten Winterwechsel jetzt vollziehen
+    var pc = st.pc, p = C.player(st), w = pc.winterDeal, c = w && st.clubs[w.to]; pc.winterDeal = null; if (pc.moving && pc.moving.winter) pc.moving = null;
+    if (!p || !c || p.clubId === c.id) return { ok: false, why: 'Der Wechsel ist geplatzt.' };
+    pc.signOnDue = w.signOn ? { to: c.id, amt: w.signOn } : null;
+    T.executeTransfer(st, p, c, w.fee, w.wage, w.years, { signOn: w.signOn }); C.checkClub(st, p); pc.leads = [];
+    news(st, 'Winterwechsel: ' + W.playerName(p) + ' zu ' + c.short, W.playerName(p) + ' wechselt ab sofort zu ' + c.name + (w.fee ? ' (Ablöse ' + R.fmtMoney(w.fee) + ')' : '') + ' und unterschreibt bis ' + (st.season + w.years) + '.');
+    return { ok: true, msg: 'Winterwechsel perfekt: Du spielst ab sofort für ' + c.short + '.' + (w.signOn ? ' Handgeld ' + R.fmtMoney(w.signOn) + '.' : '') };
+  };
+  C.moveText = function (st, at, winter) { if (winter || (st.pc && st.pc.moving && st.pc.moving.winter && at === st.season)) return 'in der Winterpause'; return at != null && at > st.season ? 'zur Saison ' + T.joinLabel(at) + ' (Vorvertrag, ablösefrei)' : 'zur neuen Saison'; };
   // ---------- Wechselanbahnung ----------
   // Angebote fallen nicht vom Himmel: Ein Verein fragt zuerst beim Berater (oder im Umfeld) an, dann meldet sich der Trainer
   // und fühlt vor, danach folgt ein Gespräch über Rolle und Ambitionen – erst dann liegt ein Vertragsangebot auf dem Tisch.
@@ -196,8 +214,10 @@
     news(st, 'Verlängerungsangebot', own.name + ' möchte mit dir verlängern – siehe „Mein Spieler“.');
   };
   C.offerTick = function (st) {
-    var pc = st.pc, p = C.player(st); if (!p || st.phase !== 'season') return;
+    var pc = st.pc, p = C.player(st); if (!p || (st.phase !== 'season' && st.phase !== 'winter')) return;
     pc.offers = pc.offers || [];
+    if (pc.winterDeal && T.windowOpen(st)) C.doWinterMove(st);
+    if (!T.windowOpen(st) && st.phase === 'season' && st.week > S.WINTER_AFTER) pc.offers = pc.offers.filter(function (o) { return !o.winter; }); // Fenster zu: Winterangebote verfallen
     if (st.week >= S.WINTER_AFTER + 3 && pc.renewSeason !== st.season && pc.offerSeason !== st.season) { pc.renewSeason = st.season; C.ownRenew(st); }
     if (pc.moving || p.youth || p.loan) { pc.leads = []; return; }
     pc.leads = (pc.leads || []).filter(function (l) { return st.clubs[l.c] && l.c !== p.clubId; });
@@ -242,9 +262,14 @@
     if (e === 'leadYes') { l.keen = true; l.next = st.week + 1; return c.short + ' freut sich – ein Angebot kommt in Kürze.'; }
     l.next = st.week + R.randInt(2, 4); return c.short + ' lässt dir Zeit und meldet sich wieder.';
   };
+  C.winterTime = function (st) { return !!st.pc && (st.phase === 'winter' || (st.phase === 'season' && st.week >= S.WINTER_AFTER - 4 && st.week <= S.WINTER_AFTER + 1)); };
   C.offerFrom = function (st, c, gap, f) {
     var pc = st.pc, p = C.player(st);
     var o = { id: 'o' + st.season + '_' + st.week + '_' + c.id, clubId: c.id, wage: Math.round(C.offerFair(st) * R.randRange(1.0, 1.2) * (f || 1) * (c.league === 1 ? 1.05 : 1) / 1000) * 1000, years: R.randInt(2, 4), fee: p.contract > 1 ? Math.round(p.value / 50000) * 50000 : 0, role: roleOf(gap) };
+    if (p.clubId && C.winterTime(st) && R.chance(0.5)) { // Winterwechsel: sofort im Transferfenster der Winterpause
+      var cap = T.feeCap ? T.feeCap(c) : Infinity, fee = Math.round(p.value * (p.contract <= 1 ? 0.25 : 1) / 50000) * 50000;
+      o.winter = true; o.terms = 1; o.at = st.season; o.fee = Math.min(fee, Math.round(cap / 50000) * 50000); o.role = roleOf(gap); C.signOn(st, o, c, p);
+    }
     pc.offers.push(C.offerTerms(st, o)); pc.offerSeason = st.season + ':' + o.id; fire('offers', st);
     return o;
   };
@@ -260,6 +285,14 @@
       p.contract = Math.min(6, Math.max(0, p.contract || 0) + o.years); p.wage = o.wage; pc.trust = clamp(pc.trust + 5, 0, 100); pc.offers = [];
       news(st, 'Vertrag verlängert', W.playerName(p) + ' bleibt bis ' + (st.season + p.contract) + ' bei ' + c.short + '.'); return { ok: true, msg: 'Verlängert um ' + o.years + (o.years === 1 ? ' Jahr' : ' Jahre') + ' – neuer Vertrag bis Sommer ' + (st.season + p.contract) + '.' }; }
     if (T.isPending && T.isPending(st, p)) return { ok: false, why: 'Ein Wechsel ist bereits vereinbart.' };
+    if (o.winter) {
+      if (!T.windowOpen(st) && !C.winterTime(st)) { pc.offers = pc.offers.filter(function (x) { return x !== o; }); return { ok: false, why: 'Das Transferfenster ist geschlossen – das Winterangebot ist verfallen.' }; }
+      pc.winterDeal = { to: c.id, fee: o.fee || 0, wage: o.wage, years: o.years, signOn: o.signOn || 0 }; pc.offers = [];
+      if (T.windowOpen(st)) return C.doWinterMove(st);
+      pc.moving = { to: c.id, season: st.season, winter: true };
+      news(st, 'Winterwechsel vereinbart', W.playerName(p) + ' wechselt in der Winterpause zu ' + c.name + (o.fee ? ' (Ablöse ' + R.fmtMoney(o.fee) + ')' : '') + '.');
+      return { ok: true, msg: 'Wechsel zu ' + c.short + ' in der Winterpause vereinbart.' + (o.signOn ? ' Handgeld ' + R.fmtMoney(o.signOn) + ' bei Ankunft.' : '') };
+    }
     C.offerTerms(st, o);
     T.addPending(st, p, c, { fee: o.fee, wage: o.wage, years: o.years, free: !o.fee, signOn: o.signOn || 0 });
     pc.signOnDue = o.signOn ? { to: c.id, amt: o.signOn } : null;
@@ -335,7 +368,7 @@
   C.newSeason = function (st) { // nach st.season++
     var pc = st.pc, p = C.player(st); if (!pc || pc.retired) return;
     if (!p) { pc.retired = true; return; }
-    pc.offers = []; pc.leads = []; if (!(pc.moving && pc.moving.season >= st.season && T.isPending(st, p))) pc.moving = null; C.checkClub(st, p); // Vorvertrag für eine spätere Saison bleibt bestehen
+    pc.offers = []; pc.leads = []; pc.winterDeal = null; if (!(pc.moving && pc.moving.season >= st.season && T.isPending(st, p))) pc.moving = null; C.checkClub(st, p); // Vorvertrag für eine spätere Saison bleibt bestehen
     if (!p.clubId && !(R.life && R.life.onClubless)) { // vereinslos ohne Lebenssimulation: nimmt das beste Angebot an (sonst kommen laufend Angebote)
       var cands = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && W.squad(st, c.id).length < 27; })
         .sort(function (a, b) { return Math.abs(M_avg(st, a, p) - p.ovr) - Math.abs(M_avg(st, b, p) - p.ovr); });

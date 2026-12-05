@@ -194,12 +194,13 @@
   var PQ = [
     { k: 'win', when: function (c) { var lm = c.cx.lastMatch; return lm && lm.score[lm.side] > lm.score[1 - lm.side]; }, q: function (c) { return 'Starker Sieg zuletzt. Wie viel Anteil hatten Sie daran?'; } },
     { k: 'loss', when: function (c) { var lm = c.cx.lastMatch; return lm && lm.score[lm.side] < lm.score[1 - lm.side]; }, q: function (c) { return 'Die Niederlage war deutlich. Was ist da schiefgelaufen?'; } },
-    { k: 'rumor', when: function (c) { return c.st.pc.offers.length || c.st.pc.moving || L.life(c.st).leak; }, q: function (c) { return 'Es gibt Gerüchte über einen Wechsel. Was ist da dran?'; } },
+    { k: 'rumor', when: function (c) { return !c.st.pc.moving && (c.st.pc.offers.some(function (o) { return !o.renew; }) || L.life(c.st).leak); }, q: function (c) { return 'Es gibt Gerüchte über einen Wechsel. Was ist da dran?'; } },
+    { k: 'leaving', when: function (c) { var m = c.st.pc.moving; return !!(m && c.st.clubs[m.to] && c.c); }, q: function (c) { var m = c.st.pc.moving; return 'Ihr Wechsel zu ' + c.st.clubs[m.to].short + ' steht fest. Werden Sie für ' + c.c.short + ' bis zum letzten Tag alles geben?'; } },
     { k: 'coach', when: function (c) { return c.pc.trust < 42 || L.said(c.st, 'demand_playtime', 30); }, q: function () { return 'Man hört, das Verhältnis zum Trainer sei angespannt. Stimmt das?'; } },
     { k: 'inj', when: function (c) { return c.inj; }, q: function () { return 'Wie geht es Ihnen nach der Verletzung – wann sind Sie zurück?'; } },
     { k: 'contract', when: function (c) { return c.pro && c.p.contract <= 1; }, q: function () { return 'Ihr Vertrag läuft aus. Bleiben Sie?'; } },
     { k: 'fans', when: function (c) { return L.life(c.st).fans.krit > 55 || L.life(c.st).protest; }, q: function () { return 'Die Fans protestieren. Haben Sie Verständnis dafür?'; } },
-    { k: 'derby', when: function (c) { return c.season && c.c && c.c.rivals && c.c.rivals.length; }, q: function (c) { var r = c.st.clubs[c.c.rivals[0]]; return 'Bald steht das Derby gegen ' + (r ? r.short : 'den Rivalen') + ' an. Was erwarten Sie?'; } },
+    { k: 'derby', when: function (c) { return c.season && !!C.derbySoon(c.st, c.c, 2); }, q: function (c) { var r = C.derbySoon(c.st, c.c, 2); return 'Bald steht das Derby gegen ' + (r ? r.short : 'den Rivalen') + ' an. Was erwarten Sie?'; } },
     { k: 'form', when: function (c) { return c.form < 6.2; }, q: function () { return 'Ihre Form schwankt. Fehlt Ihnen das Selbstvertrauen?'; } },
     { k: 'private', when: function (c) { return L.life(c.st).partner && L.life(c.st).partner.stage >= 3; }, q: function () { return 'Ihre Beziehung ist Thema in den Klatschspalten. Wie gehen Sie damit um?'; }, boul: true },
     { k: 'goal', when: function () { return true; }, q: function (c) { return 'Was ist Ihr Ziel für den Rest der Saison?'; } }
@@ -214,6 +215,7 @@
     var e = {}; function add(k, v) { e[k] = (e[k] || 0) + v; }
     var base = PA[a].e; Object.keys(base).forEach(function (k) { add(k, base[k]); });
     if (qk === 'coach') { if (a === 'bold') { add('coach', -7); add('f_krit', 2); } else if (a === 'diplo') add('coach', 2); else if (a === 'honest') { add('coach', -2); add('press', 2); } }
+    if (qk === 'leaving') { if (a === 'diplo' || a === 'honest') { add('f_club', 2); add('board', 1); } else if (a === 'bold') add('f_club', 1); else add('f_club', -1); }
     if (qk === 'rumor') { if (a === 'bold') { add('f_ultras', -4); add('board', -3); add('value', 2); } else if (a === 'honest') { add('f_club', -1); } else if (a === 'diplo') add('board', 1); }
     if (qk === 'loss') { if (a === 'bold') { add('mates', -4); add('f_krit', 2); } else if (a === 'honest') { add('f_fam', 2); add('mates', 1); } }
     if (qk === 'win') { if (a === 'bold') { add('mates', -2); add('fame', 1); } else if (a === 'diplo') add('mates', 2); }
@@ -259,6 +261,7 @@
     inj: { diplo: 'Ich halte mich an die Ärzte.', honest: 'Es ist hart, aber ich arbeite jeden Tag.', bold: 'Ich bin schneller zurück, als alle denken.', avoid: 'Wir werden sehen.' },
     contract: { diplo: 'Wir sind in guten Gesprächen.', honest: 'Ich weiß es noch nicht.', bold: 'Wer mich halten will, muss sich bewegen.', avoid: 'Darüber spreche ich nicht öffentlich.' },
     fans: { diplo: 'Ich verstehe die Enttäuschung.', honest: 'Die Kritik ist zum Teil berechtigt.', bold: 'Pfiffe helfen niemandem.', avoid: 'Kein Kommentar.' },
+    leaving: { diplo: 'Selbstverständlich. Bis zum letzten Spiel gebe ich alles für diesen Verein.', honest: 'Der Abschied fällt mir schwer, umso mehr will ich mich mit Erfolgen verabschieden.', bold: 'Ich will mich mit einem Titel verabschieden.', avoid: 'Ich denke nur an das nächste Spiel.' },
     derby: { diplo: 'Ein besonderes Spiel, wir sind vorbereitet.', honest: 'Ich bin nervös, ehrlich gesagt.', bold: 'Das Derby gewinnen wir.', avoid: 'Ein Spiel wie jedes andere.' },
     form: { diplo: 'Ich arbeite daran.', honest: 'Ja, im Moment fehlt mir etwas.', bold: 'Meine Form ist besser als ihr Ruf.', avoid: 'Fragen Sie den Trainer.' },
     private: { diplo: 'Mein Privatleben bleibt privat.', honest: 'Wir sind sehr glücklich.', bold: 'Schreiben Sie lieber über Sport.', avoid: 'Kein Kommentar.' },
@@ -376,12 +379,20 @@
     who: function (c) { var p = c.life.partner; return { n: p ? p.name : '?', role: p ? 'Partnerperson · ' + L.STAGES[p.stage] : '', ic: '💞', kind: 'partner', pt: 1 }; },
     init: function (st, c, d, s) { if (!c.life.partner) s.done = true; },
     nodes: {
-      start: { say: function (c, d) { var p = c.life.partner; if (!p) return ''; if (d.topic === 'abroad') return fn(p) + ': „Dein Berater spricht vom Ausland? Ich habe hier meinen Job, meine Leute. Was heißt das für uns?“'; if (d.topic === 'crisis') return fn(p) + ': „Wir müssen reden. Ich habe das Gefühl, du bist nie wirklich da.“'; return fn(p) + ': „Schön, dass wir mal Zeit haben. Worüber willst du reden?“'; },
+      start: { say: function (c, d) { var p = c.life.partner; if (!p) return ''; if (d.topic === 'abroad') return fn(p) + ': „' + (R.ag && R.ag.g ? R.ag.g(c.st, 'Dein Berater') : 'Dein Berater') + ' spricht vom Ausland? Ich habe hier meinen Job, meine Leute. Was heißt das für uns?“'; var oc = d.club && c.st.clubs[d.club]; if (d.topic === 'offer' && oc) return 'Du erzählst ' + fn(p) + ' vom Angebot von ' + oc.name + (oc.city ? ' aus ' + oc.city : '') + '. ' + fn(p) + ': „' + (p.move >= 55 ? 'Eine neue Stadt? Klingt spannend. Was würde das für uns bedeuten?' : 'Das wäre ein großer Schritt. Ich habe hier meinen Job und meine Leute.') + '“'; if (d.topic === 'signed' && oc) return fn(p) + ': „Du hast bei ' + oc.short + ' unterschrieben – und ich erfahre es als Letzte? Das betrifft mich genauso.“'; if (d.topic === 'crisis') return fn(p) + ': „Wir müssen reden. Ich habe das Gefühl, du bist nie wirklich da.“'; return fn(p) + ': „Schön, dass wir mal Zeit haben. Worüber willst du reden?“'; },
         opts: function (c, d) {
           var p = c.life.partner; if (!p) return [];
           if (d.topic === 'abroad') return [{ l: 'Ich würde nur gehen, wenn du mitkommst.', fx: function (st) { return end(p.move >= 50 ? fn(p) + ' überlegt: „Vielleicht. Für dich würde ich es versuchen.“' : fn(p) + ': „Ich kann nicht versprechen, dass ich mitkomme.“', { partner: 3 }, { mem: { k: 'abroad_together', txt: 'Ausland nur gemeinsam versprochen' } }); } },
             { l: 'Meine Karriere hat gerade Vorrang.', fx: function () { return end(fn(p) + ' schweigt lange.', { partner: -8, amb: 2 }); } },
             { l: 'Wir entscheiden das gemeinsam, Schritt für Schritt.', fx: function () { return end('Ihr verabredet, offen zu bleiben.', { partner: 4, stress: -1 }); } }];
+          if (d.topic === 'offer') { var lf0 = c.life; return [
+            { l: 'Ich würde nur wechseln, wenn du mitkommst.', fx: function (st) { (lf0.offerTalk = lf0.offerTalk || {})[d.club] = st.season; return end(p.move >= 50 ? fn(p) + ': „Danke, dass du mich fragst. Dann lass es uns gemeinsam überlegen.“' : fn(p) + ': „Ich weiß nicht, ob ich mitkomme. Aber gut, dass du vorher fragst.“', { partner: 4 }, { mem: { k: 'offer_asked', txt: 'Vor dem Wechsel gemeinsam beraten' } }); } },
+            { l: 'Sportlich wäre es ein großer Schritt für mich.', fx: function (st) { (lf0.offerTalk = lf0.offerTalk || {})[d.club] = st.season; return end(p.move >= 55 ? fn(p) + ': „Dann mach es. Ich stehe hinter dir.“' : fn(p) + ' nickt langsam: „Ich verstehe dich. Lass mich darüber nachdenken.“', { partner: 1 }); } },
+            { l: 'Wir entscheiden das gemeinsam.', fx: function (st) { (lf0.offerTalk = lf0.offerTalk || {})[d.club] = st.season; return end('Ihr redet lange über Stadt, Jobs und Freunde. ' + fn(p) + ': „So gefällt mir das.“', { partner: 5, stress: -1 }); } }]; }
+          if (d.topic === 'signed') return [
+            { l: 'Du hast recht. Es tut mir leid.', fx: function () { return end(fn(p) + ': „Beim nächsten Mal reden wir vorher. Versprochen?“', { partner: -1 }); } },
+            { l: 'Das Angebot war einfach zu gut.', fx: function () { return end(fn(p) + ' schweigt lange: „Und ich spiele dabei keine Rolle?“', { partner: -6 }); } },
+            { l: 'Ich wollte dich überraschen.', fx: function () { return end(p.move >= 60 ? fn(p) + ' muss lachen: „Na gut – überrascht bin ich.“' : fn(p) + ': „Das ist keine schöne Überraschung.“', { partner: p.move >= 60 ? 1 : -4 }); } }];
           if (d.topic === 'crisis') return [{ l: 'Zuhören und mehr Zeit versprechen', fx: function (st) { p.crisis = Math.max(0, (p.crisis || 0) - 1); return end('Ihr redet bis spät in die Nacht.', { partner: 8, family: 2 }, { mem: { k: 'promise_family', txt: 'Mehr gemeinsame Zeit versprochen' } }); } },
             { l: 'Meinen Beruf verteidigen', fx: function () { return end('„Es geht nicht immer nur um dich.“ Die Tür fällt ins Schloss.', { partner: -6, stress: 3 }); } },
             { l: 'Eine Paarberatung vorschlagen (300 €)', fx: function (st) { if (R.pf) R.pf.book(st, -300, 'Freizeit & Privatleben'); p.crisis = 0; return end('Ihr vereinbart einen Termin – ein Anfang.', { partner: 6, stress: -2 }); } },

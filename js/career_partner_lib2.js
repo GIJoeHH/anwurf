@@ -184,9 +184,11 @@
   function moveDecide(st, c, p, mode) { // Entscheidung nach Entfernung, Job, Kindern, Selbstständigkeit
     var willing = p.move + (mode === 'ask' ? 10 : 0) - (p.self ? 25 : 0) - (c.kid ? 10 : 0) + (p.v - 60) / 2 + (p.stage >= 5 ? 10 : 0) - (p.stud ? 15 : 0);
     P.close(st, 'move', 'besprochen'); P.open(st, 'move_' + st.season); P.close(st, 'move_' + st.season, 'ok');
-    if (mode === 'ld' || willing < 45) { p.ld = true; P.mem(st, 'ld_start', 'Beginn der Fernbeziehung', 'als du zu ' + P.fill('{to}', c) + ' gewechselt bist'); P.open(st, 'ldlife'); return false; }
-    p.ld = false; p.city = P.fill('{tocity}', c); P.open(st, 'settle'); if (!p.self) { p.inc = Math.round(p.inc * 0.85 / 1000) * 1000; P.open(st, 'newjob'); }
-    P.mem(st, 'move_' + st.season, 'Gemeinsamer Umzug nach ' + p.city, 'unser Umzug nach ' + p.city); return true;
+    var to = c.pc.moving ? c.pc.moving.to : null; // Umzug/Fernbeziehung beginnen erst, wenn der Wechsel vollzogen ist (siehe P.arrival)
+    if (mode === 'ld' || willing < 45) { P.mem(st, 'ld_start', 'Beginn der Fernbeziehung', 'als du zu ' + P.fill('{to}', c) + ' gewechselt bist'); if (to) p.moveTo = { club: to, ld: true }; else { p.ld = true; P.open(st, 'ldlife'); } return false; }
+    var city = P.fill('{tocity}', c);
+    if (to) p.moveTo = { club: to, city: city, job: !p.self }; else { p.ld = false; p.city = city; P.open(st, 'settle'); if (!p.self) { p.inc = Math.round(p.inc * 0.85 / 1000) * 1000; P.open(st, 'newjob'); } }
+    P.mem(st, 'move_' + st.season, 'Gemeinsamer Umzug nach ' + city, 'unser Umzug nach ' + city); return true;
   }
   A.push(
     { id: 't01', cat: 'transfer', trig: 'offer', cd: 30, onStart: function (st, c, p) { if (p.th.offer) p.th.offer.d.told = true; }, nodes: { start: { img: 'thought', s: '{n}: „Ich habe gelesen, dass {to} Interesse an dir hat. Stimmt das?“', o: [
@@ -217,9 +219,9 @@
         ['Du musst nicht arbeiten, mein Gehalt reicht.', function (c, p) { return p.indep >= 55 ? '„Ich will aber arbeiten. Das bin ich.“' : '„Das ist lieb. Ich will aber trotzdem etwas Eigenes.“'; }, { partner: -2 }, 'd']] },
       c: { img: 'thought', s: '„Wie oft würden wir uns sehen?“', o: [
         ['Jedes freie Wochenende.', '„Und in der Saison? Wenn du spielst?“', {}, 'd'],
-        ['Lass es uns einfach versuchen.', '„Okay. Versuchen wir es.“', {}, null, function (st, c, p) { moveDecide(st, c, p, 'ld'); return { r: 'Ihr entscheidet euch für eine Fernbeziehung. Der Abschied am Bahnhof fällt schwer.', img: 'farewell' }; }]] },
+        ['Lass es uns einfach versuchen.', '„Okay. Versuchen wir es.“', {}, null, function (st, c, p) { moveDecide(st, c, p, 'ld'); return { r: 'Ihr entscheidet euch für eine Fernbeziehung, sobald du zum neuen Verein gehst. Noch bleibt euch Zeit.', img: 'thought' }; }]] },
       d: { img: 'thought', s: '„Ich brauche eine Nacht, um darüber zu schlafen.“', o: [
-        ['Nimm dir die Zeit.', '…', { partner: 2 }, null, function (st, c, p) { var ok = moveDecide(st, c, p, 'ask'); return ok ? { r: 'Am nächsten Morgen sagt {n}: „Ich komme mit.“ Ihr fallt euch in die Arme.', img: 'reconcile', e: { partner: 5, well: 3 } } : { r: '{n}: „Ich bleibe vorerst hier. Lass es uns aus der Ferne versuchen.“', img: 'farewell', e: { partner: -1 } }; }],
+        ['Nimm dir die Zeit.', '…', { partner: 2 }, null, function (st, c, p) { var ok = moveDecide(st, c, p, 'ask'); return ok ? { r: 'Am nächsten Morgen sagt {n}: „Ich komme mit, wenn es so weit ist.“ Ihr fallt euch in die Arme.', img: 'reconcile', e: { partner: 5, well: 3 } } : { r: '{n}: „Ich bleibe vorerst hier. Lass es uns aus der Ferne versuchen.“', img: 'farewell', e: { partner: -1 } }; }],
         ['Ich brauche die Antwort heute.', '{n} ist überrumpelt.', { partner: -3 }, null, function (st, c, p) { var ok = moveDecide(st, c, p, 'now'); return ok ? { r: '{n}: „Okay. Ich komme mit. Aber das war viel Druck.“', img: 'thought' } : { r: '{n}: „Dann ist die Antwort: Ich bleibe hier.“', img: 'farewell' }; }]] } } },
     { id: 't06', cat: 'transfer', th: 'settle', thAge: 12, onStart: closeTh('settle'), len: 'pers', nodes: {
       start: { img: 'thought', s: '{n} schaut aus dem Fenster der neuen Wohnung: „Ich kenne hier noch niemanden.“', o: [

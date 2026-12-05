@@ -426,7 +426,7 @@
     var p = C.player(st); if (!p || !p.clubId) return null;
     var r = (st.lastResults || []).filter(function (x) { return x.a === p.clubId && x.comp !== 'friendly'; })[0]; if (!r) return null;
     var h = st.clubs[r.h] || (R.euro && R.euro.info ? R.euro.info(st, r.h) : null);
-    return { city: (h && (h.city || h.short || h.name)) || 'der Auswärtsstadt', euro: r.comp === 'euro' };
+    return { city: (h && (h.city || h.short || h.name)) || 'der Auswärtsstadt', opp: (h && (h.short || h.name)) || '', euro: r.comp === 'euro' };
   };
   // Wurf ohne den Zufallsgenerator des Spiels zu verbrauchen (sonst verschiebt sich jede spätere Zufallsentscheidung)
   function hroll(st, k) { var str = (st.seed || 0) + ':' + k + ':' + tick(st) + ':' + (st.season || 0), h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % 100000) / 100000; }
@@ -437,7 +437,7 @@
     if (away && hroll(st, 'away') < (pt ? 0.07 : 0.14)) {
       var keys = Object.keys(AWAY).filter(function (k) { return away.euro || k !== 'flug' || ch(0.4); }), k = pickA(keys);
       x = L.newCand(st); x.src = 'away'; x.note = 'Kennengelernt auf der Auswärtsfahrt nach ' + away.city + '.';
-      L.start(st, 'sp_away', { cid: x.id, spot: k, city: away.city });
+      L.start(st, 'sp_away', { cid: x.id, spot: k, city: away.city, opp: away.opp, t0: tick(st) });
     } else if (hroll(st, 'dm') < (pt ? 0.035 : 0.07) + fame / 1200) {
       var app = !pt && ch(0.5);
       x = L.newCand(st); x.src = app ? 'app' : 'insta'; x.note = app ? 'Match in der Dating-App.' : 'Hat dir auf Instagram geschrieben.';
@@ -474,12 +474,12 @@
     },
     sum: function (st, c, d, s) { return s.log.length ? s.log[s.log.length - 1].r : ''; }
   }, {
-    id: 'sp_away', cat: 'familie', init: function (st, c, d, s) { if (!sCand(st, d)) s.done = true; }, ic: '🧳', scene: 'date', max: 3, imp: 1,
+    id: 'sp_away', cat: 'familie', init: function (st, c, d, s) { if (!sCand(st, d) || (d.t0 != null && tick(st) - d.t0 > 1)) { s.done = true; drop(st, d); } }, ic: '🧳', scene: 'date', max: 3, imp: 1,
     title: function (c, d) { return 'Begegnung auf der Auswärtsfahrt'; },
     who: function (c, d) { var x = sCand(c.st, d); return { n: x ? x.name : '?', role: x ? x.job : '', ic: '🧳', kind: 'partner', pt: 1 }; },
     nodes: {
       start: { say: function (c, d) { var x = sCand(c.st, d), pt = L.life(c.st).partner; if (!x) return '';
-          return (AWAY[d.spot] || 'Auf der Auswärtsfahrt nach {city}').replace('{city}', d.city) + ' kommst du mit ' + x.name + ' (' + x.job + ') ins Gespräch. ' + (x.sport >= 55 ? fn(x) + ' erkennt dich sofort.' : fn(x) + ' hat keine Ahnung, wer du bist.') +
+          return 'Rückblick auf das Auswärtsspiel' + (d.opp ? ' bei ' + d.opp : '') + ': ' + (AWAY[d.spot] || 'Auf der Auswärtsfahrt nach {city}').replace('{city}', d.city) + ' kommst du mit ' + x.name + ' (' + x.job + ') ins Gespräch. ' + (x.sport >= 55 ? fn(x) + ' erkennt dich sofort.' : fn(x) + ' hat keine Ahnung, wer du bist.') +
             (CURFEW[d.spot] ? ' Der Trainer hat Zapfenstreich um 23 Uhr angesetzt, es ist kurz vor elf.' : '') + (pt ? ' Zu Hause wartet ' + fn(pt) + '.' : ''); },
         opts: function (c, d) {
           var o = [{ l: 'Nummern tauschen', hint: function (c) { return L.life(c.st).partner ? 'Kann zum heimlichen Kontakt werden – Entdeckungsrisiko' : 'Neue Bekanntschaft'; }, fx: function (st, c2, d2) { var x = sCand(st, d2); if (!x) return endI(d2, ''); x.stage = 1; x.v = Math.max(x.v, 56); x.where = 'Auswärtsfahrt'; if (L.life(st).partner) P.partner(st).neg += 0.5; return endI(d2, fn(x) + ' tippt die Nummer in dein Handy: „Melde dich, wenn du wieder in der Stadt bist.“', { well: 2 }); } }];

@@ -367,18 +367,24 @@
     // Angebote
     h += '<div class="panel"><h2>' + U.lc('pen-line', 17) + ' Vertragsangebote</h2>';
     if (pc.offers.length) pc.offersSeen = pc.offerSeason;
+    var lfP = R.life && R.life.life ? R.life.life(st) : null, ptP = lfP && lfP.partner;
+    function ptTalk(o) { // Wechsel vorher mit der Partnerin besprechen
+      if (o.renew || !ptP || (ptP.stage || 0) < 2) return '';
+      var nm = esc(ptP.name.split(' ')[0]); if (lfP.offerTalk && lfP.offerTalk[o.clubId] != null) return '<span class="cx-pill ok">Mit ' + nm + ' besprochen</span>';
+      return '<button class="sm" data-act="dlgStart" data-dlg="partner_talk" data-topic="offer" data-club="' + esc(o.clubId) + '">' + U.lc('heart', 14) + ' Mit ' + nm + ' besprechen</button>';
+    }
     if (pc.moving) h += '<p>' + U.lc('arrow-left-right', 15) + ' Wechsel zu <b>' + esc(st.clubs[pc.moving.to].name) + '</b> ' + esc(R.pc.moveText(st, pc.moving.season)) + ' ist vereinbart.' + (pc.signOnDue ? ' Handgeld bei Ankunft: <b>' + money(pc.signOnDue.amt) + '</b>.' : '') + '</p>';
-    else if (!pc.offers.length) h += '<p class="muted small">Zurzeit keine Angebote. Ab der Rückrunde melden sich Vereine – öfter mit Berater, guter Form und hoher Bekanntheit.</p>' + (p && p.youth ? '<button data-act="pcAskPro">' + U.lc('pencil', 15) + ' Nach Profivertrag fragen</button>' : '');
+    else if (!pc.offers.length) h += '<p class="muted small">Zurzeit keine Angebote. Im Lauf der Saison melden sich Vereine – öfter mit Berater, guter Form und hoher Bekanntheit.</p>' + (p && p.youth ? '<button data-act="pcAskPro">' + U.lc('pencil', 15) + ' Nach Profivertrag fragen</button>' : '');
     else h += pc.offers.map(function (o) {
       AG.enrich(st, o); var oc = st.clubs[o.clubId], rec = o.rec;
       return '<div class="cx-card" style="--c:' + (o.renew ? 'var(--green)' : 'var(--blue)') + '"><div class="cx-row">' + U.crest(oc, 44) + '<div style="flex:1"><h3>' + esc(oc.name) + ' <span class="muted small">' + esc(D.leagueNames[oc.league] || '') + ' · ' + (o.renew ? 'Vertragsverlängerung' : esc(o.role)) + '</span></h3>' +
-        '<div class="small"><b>' + money(o.wage) + '</b>/Jahr' + (o.wage0 && o.wage !== o.wage0 ? ' <span class="muted">(ursprünglich ' + money(o.wage0) + ')</span>' : '') + ' · ' + o.years + ' Jahre · ' + (o.renew ? 'keine Ablöse' : o.fee ? 'Ablöse ' + money(o.fee) : 'ablösefrei') + (o.signOn ? ' · Handgeld <b>' + money(o.signOn) + '</b>' : '') + (o.pre && o.at > st.season ? ' · <b>Vorvertrag</b>: Wechsel zur Saison ' + R.transfers.joinLabel(o.at) : o.renew || o.now ? '' : ' · Wechsel zur neuen Saison') + '</div>' +
+        '<div class="small"><b>' + money(o.wage) + '</b>/Jahr' + (o.wage0 && o.wage !== o.wage0 ? ' <span class="muted">(ursprünglich ' + money(o.wage0) + ')</span>' : '') + ' · ' + o.years + ' Jahre · ' + (o.renew ? 'keine Ablöse' : o.fee ? 'Ablöse ' + money(o.fee) : 'ablösefrei') + (o.signOn ? ' · Handgeld <b>' + money(o.signOn) + '</b>' : '') + (o.winter ? ' · <b>Winterwechsel</b> ' + (R.transfers.windowOpen(st) ? '(sofort, Transferfenster offen)' : '(zur Winterpause)') : o.pre && o.at > st.season ? ' · <b>Vorvertrag</b>: Wechsel zur Saison ' + R.transfers.joinLabel(o.at) : o.renew || o.now ? '' : ' · Wechsel zur neuen Saison') + '</div>' +
         (o.chk && o.chk.info ? '<div class="small">Einsatzchancen: <b>' + esc(o.info.chance) + '</b>' + (o.chk.second ? ' (Rang ' + o.info.rank + ', geprüft)' : '') + '</div>' : '') +
         (o.cl && o.cl.length ? '<div class="small">' + (o.chk && o.chk.clauses ? 'Klauseln: ' + o.cl.map(function (k) { return '<span class="cx-pill ' + (k === 'ausstieg' ? 'ok' : 'warn') + '">' + esc(AG.CLAUSES[k]) + '</span>'; }).join('') : '<span class="cx-pill warn">' + o.cl.length + ' Klausel(n) ungeprüft</span>') + '</div>' : '') +
         (rec ? '<div class="help" style="margin-top:6px">' + U.lc('briefcase', 14) + ' <b>' + esc(a ? a.n : 'Berater') + ':</b> <span class="cx-pill ' + REC[rec.r][1] + '">' + REC[rec.r][0] + '</span> „' + esc(rec.txt) + '“' + (rec.flagged.length ? ' Hinweis auf: ' + rec.flagged.map(function (k) { return esc(AG.CLAUSES[k]); }).join('; ') + '.' : '') + '</div>' : (a ? '' : '<div class="muted small" style="margin-top:4px">Ohne Berater: Du prüfst und verhandelst selbst.</div>')) +
         '<div class="opts row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + (o.chk && o.chk.info ? '' : '<button class="sm" data-act="agInfo" data-id="' + o.id + '">Einsatzchancen erfragen</button>') + (o.chk && o.chk.coach ? '' : '<button class="sm" data-act="agCoach" data-id="' + o.id + '">Mit dem Trainer sprechen</button>') + (o.chk && o.chk.second ? '' : '<button class="sm" data-act="agSecond" data-id="' + o.id + '">Zweite Meinung (Anwalt)</button>') +
         ((o.negN || 0) < 2 ? ['moderat', 'hoch', 'extrem'].map(function (l) { return '<button class="sm" data-act="agNeg" data-id="' + o.id + '" data-l="' + l + '">Nachverhandeln: ' + l + '</button>'; }).join('') : '') +
-        '<button class="sm primary" data-act="pcAccept" data-id="' + o.id + '">Annehmen</button><button class="sm" data-act="pcDecline" data-id="' + o.id + '">Ablehnen</button></div></div></div></div>';
+        ptTalk(o) + '<button class="sm primary" data-act="pcAccept" data-id="' + o.id + '">Annehmen</button><button class="sm" data-act="pcDecline" data-id="' + o.id + '">Ablehnen</button></div></div></div></div>';
     }).join('');
     h += '</div>';
     // Aktueller Berater

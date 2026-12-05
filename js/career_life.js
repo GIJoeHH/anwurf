@@ -229,10 +229,11 @@
   L.jrn = function (st, id) { var k = String(id).replace(/^j_j_/, 'j_'); return L.life(st).jrn.filter(function (j) { return j.id === k || 'j_' + j.type === k; })[0] || null; };
   L.kidAge = function (st, k) { return Math.max(0, st.season - k.born); };
   L.apLeft = function (st) { var lf = L.life(st); L.refreshAp(st); return lf.ap; };
-  L.refreshAp = function (st) { var lf = L.life(st), cx = st.pc.cx, wk = tick(st); if (lf.apWeek !== wk) { var a = cx.plan.a || {}; lf.ap = 4 + (a.private || 0) + (a.partner || 0) + (a.friends || 0) + (a.family || 0) + (a.fans || 0); lf.apWeek = wk; } };
+  L.refreshAp = function (st) { var lf = L.life(st), cx = st.pc.cx, wk = tick(st); if (lf.apWeek !== wk) { if (lf.apWeek >= 0) lf.rest = { wk: wk, n: Math.max(0, lf.ap || 0) }; lf.ap = L.apTotal(st); lf.apWeek = wk; } };
+  L.apTotal = function (st) { return Math.max(0, X.BUDGET - X.planCost(st.pc.cx.plan.a || {})); }; // freie Termine einer Woche ohne Abzüge
   L.spend = function (st, n, cost) {
     var lf = L.life(st); L.refreshAp(st); n = n == null ? 1 : n;
-    if (lf.ap < n) return { ok: false, why: 'Für diese Woche sind keine freien Termine mehr übrig. Mehr Zeit gibt es über Freizeit, Partnerschaft oder Freunde im Wochenplan.' };
+    if (lf.ap < n) return { ok: false, why: 'Für diese Woche sind keine freien Termine mehr übrig. Mehr Zeit bekommst du, wenn deine Routine im Wochenplan weniger Termine belegt.' };
     if (cost && R.pf && R.pf.liquid(st) < cost) return { ok: false, why: 'Dafür reicht das Geld nicht (' + money(cost) + ').' };
     lf.ap -= n; if (cost && R.pf) R.pf.book(st, -cost, 'Freizeit & Privatleben');
     return { ok: true };

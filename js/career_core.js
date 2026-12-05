@@ -44,13 +44,17 @@
         per: { conf: 55, disc: 55, amb: 60, team: 55, lead: 30, pop: clamp(20 + pc.fame / 2, 0, 100), media: 50, stress: 20 },
         rel: { capt: 55, mates: 55, board: 50, fans: 50, press: 50, family: 70 },
         ppl: [], mem: { flags: {}, arcs: [], seen: {}, cats: {}, lastDec: tick(st), hist: [] }, inbox: [], chron: [],
-        plan: { preset: 'ausgewogen', a: null }, mm: 'standard', lastMatch: null, goalsDone: {}, phase: 0, captain: false, edu: 0, uid: 1
+        plan: { preset: 'ausgewogen', a: null, v: 2 }, mm: 'standard', lastMatch: null, goalsDone: {}, phase: 0, captain: false, edu: 0, uid: 1
       };
       // Chronik aus alten Spielständen ergänzen
       Object.keys(pc.ms || {}).forEach(function (k) { var m = pc.ms[k]; pc.cx.chron.push({ s: m.s, w: m.w || 0, t: tick(st), cat: 'meilenstein', ic: '⭐', ti: m.t || k, x: '' }); });
       if (p) X.updatePeople(st, true);
     }
     var cx = pc.cx; cx.plan = cx.plan || { preset: 'ausgewogen', a: null }; if (!cx.plan.a) cx.plan.a = X.presetPlan(cx.plan.preset, st);
+    if (!cx.plan.v) { // Umstellung auf das gemeinsame Wochenbudget: alte, randvolle Pläne so kürzen, dass 4 freie Termine bleiben
+      cx.plan.v = 2; var c0 = X.planCost(cx.plan.a); X.fitPlan(cx.plan.a, X.BUDGET - 4);
+      if (X.planCost(cx.plan.a) < c0 && cx.chron) { cx.plan.preset = null; X.chron(st, 'sport', '🗓️', 'Neuer Wochenplan', 'Routine und freie Termine teilen sich jetzt ein Budget von ' + X.BUDGET + ' Terminen pro Woche. Deine Routine wurde leicht gekürzt, damit Zeit für einmalige Aktionen bleibt.', 1); }
+    }
     return cx;
   };
   X.mem = function (st, k, add) { var f = st.pc.cx.mem.flags; if (add != null) f[k] = (f[k] || 0) + add; return f[k] || 0; };
@@ -195,8 +199,10 @@
   };
 
   // ---------- Wochenplanung ----------
-  // Zeitbudget je Woche: 10 Einheiten. Mannschaftstraining ist fest (4), Schule für Minderjährige ebenfalls (2).
-  X.BUDGET = 12; // Zeiteinheiten pro Woche (vorher 10)
+  // Ein gemeinsames Zeitbudget je Woche (Termine): Die Routine (Wochenplan) belegt einen Teil, der Rest sind freie Termine
+  // für einmalige Aktionen (Extraschicht, Treffen, Dates, Gespräche). Mannschaftstraining ist fest (4), Schule für Minderjährige ebenfalls (2).
+  X.BUDGET = 14; // Termine pro Woche
+  X.MINFREE = 2; // Vorlagen lassen immer mindestens so viele freie Termine übrig
   X.ACTS = {
     team: { n: 'Mannschaftstraining', ic: 'users', c: 4, fixed: true, d: 'Pflicht. Grundlage für Entwicklung und Trainervertrauen.' },
     extra: { n: 'Zusatztraining', ic: 'dumbbell', c: 2, d: 'Schnellere Entwicklung, aber mehr Belastung und Verletzungsrisiko.', dev: 0.22, fit: -5, load: 8, coach: 0.4, inj: 0.012 },
@@ -248,19 +254,28 @@
     return a;
   };
   X.planCost = function (a) { var n = 0; Object.keys(a).forEach(function (k) { if (X.ACTS[k]) n += X.ACTS[k].c * a[k]; }); return n; };
-  X.fitPlan = function (a) { // überschreitet das Budget? → freiwillige Aktivitäten kürzen
+  X.fitPlan = function (a, lim) { // überschreitet das Budget? → freiwillige Aktivitäten kürzen
     var order = ['media', 'sponsor', 'teamev', 'finance', 'private', 'focus', 'extra', 'video', 'regen', 'physio', 'agent'];
-    while (X.planCost(a) > X.BUDGET) { var k = order.filter(function (x) { return a[x] > 0; })[0]; if (!k) break; a[k]--; if (!a[k]) delete a[k]; }
+    if (lim == null) lim = X.BUDGET - X.MINFREE;
+    while (X.planCost(a) > lim) { var k = order.filter(function (x) { return a[x] > 0; })[0]; if (!k) break; a[k]--; if (!a[k]) delete a[k]; }
     return a;
   };
+  // Änderungen an der Routine wirken schon in dieser Woche auf die freien Termine (gemeinsames Budget)
+  function weekRoom(st, a, b) {
+    var L = R.life, d = X.planCost(b) - X.planCost(a); if (!L || !L.life || !st.pc.cx.life) return { ok: true };
+    var lf = L.life(st); L.refreshAp(st);
+    if (d > lf.ap) return { ok: false, why: 'Diese Woche ist schon verplant: ' + (lf.ap === 1 ? 'Es ist nur noch 1 freier Termin' : lf.ap ? 'Es sind nur noch ' + lf.ap + ' freie Termine' : 'Es ist kein freier Termin mehr') + ' übrig. Plane weniger einmalige Aktionen oder ändere die Routine nächste Woche.' };
+    lf.ap = Math.max(0, lf.ap - d); return { ok: true };
+  }
   X.setPlan = function (st, k, d) {
     var cx = X.ensure(st), a = cx.plan.a, act = X.ACTS[k], p = C.player(st); if (!act || act.fixed) return { ok: false };
     if (k === 'school' && p && p.age < 18 && d < 0 && (a.school || 0) <= 1) return { ok: false, why: 'Für Minderjährige ist die Schule Pflicht.' };
     var n = clamp((a[k] || 0) + d, 0, 4); var b = R.clone(a); b[k] = n; if (!n) delete b[k];
-    if (X.planCost(b) > X.BUDGET) return { ok: false, why: 'Das Zeitbudget der Woche ist voll.' };
+    if (X.planCost(b) > X.BUDGET) return { ok: false, why: 'Alle ' + X.BUDGET + ' Termine der Woche sind schon fest verplant.' };
+    var w = weekRoom(st, a, b); if (!w.ok) return w;
     cx.plan.a = b; cx.plan.preset = null; return { ok: true };
   };
-  X.usePreset = function (st, k) { var cx = X.ensure(st); cx.plan.preset = k; cx.plan.a = X.presetPlan(k, st); };
+  X.usePreset = function (st, k) { var cx = X.ensure(st), b = X.presetPlan(k, st), w = weekRoom(st, cx.plan.a || {}, b); if (!w.ok) return w; cx.plan.preset = k; cx.plan.a = b; return { ok: true }; };
   // Gesamtwirkung der Woche (ersetzt den alten Wochenfokus)
   X.planFx = function (st) {
     var cx = st.pc.cx, a = (cx && cx.plan.a) || { team: 1 }, f = { dev: 0, fit: 0, trust: 0, fame: 0, inj: 0, cash: 0, mor: 0 }, p = C.player(st);

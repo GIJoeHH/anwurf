@@ -59,6 +59,8 @@
     var cx = L.ensure(st), lf = cx.life, p = C.player(st); if (!p) return;
     var t = tick(st), a = cx.plan.a || {}, c = L.ctx(st);
     L.refreshAp(st);
+    // Ungenutzte freie Termine der Vorwoche sind echte Ruhe: etwas Frische, weniger Stress
+    if (lf.rest && lf.rest.wk === t && lf.rest.n > 0 && !lf.rest.done) { lf.rest.done = true; p.fitness = clamp((p.fitness || 80) + Math.min(3, lf.rest.n), 20, 100); cx.per.stress = clamp(cx.per.stress - Math.min(2, lf.rest.n * 0.5), 0, 100); }
     // Offene Gespräche nicht ewig liegen lassen: nach 3 Wochen selbstständig (vorsichtigste Antwort) abschließen
     var dl = L.active(st); if (dl && (dl.done || t - dl.t0 >= 3)) { if (!dl.done) L.autoRun(st, safePolicy); else L.close(st); }
     // Trainingsakkumulator (Vereinsgelände, Feedback): kleine, gedeckelte Wirkung

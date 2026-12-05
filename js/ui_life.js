@@ -114,15 +114,16 @@
   };
 
   // ---------- Hilfen ----------
-  function apDots(st) { var lf = L.life(st), n = L.apLeft(st), tot = Math.max(n, 4 + ['private', 'partner', 'friends', 'family', 'fans'].reduce(function (s, k) { return s + ((st.pc.cx.plan.a || {})[k] || 0); }, 0)); var h = '<span class="lf-ap" title="Freie Termine diese Woche">'; for (var i = 0; i < tot; i++) h += '<i class="' + (i < n ? '' : 'off') + '"></i>'; return h + '</span> <b>' + n + '</b> frei'; }
+  function apDots(st) { var n = L.apLeft(st), tot = Math.max(n, L.apTotal(st)); var h = '<span class="lf-ap" title="Freie Termine diese Woche (was deine Routine im Wochenplan übrig lässt)">'; for (var i = 0; i < tot; i++) h += '<i class="' + (i < n ? '' : 'off') + '"></i>'; return h + '</span> <b>' + n + '</b> von ' + tot + ' frei'; }
+  U.apDots = apDots;
   function btn(lbl, dlg, data, cls, extra) { var a = ' data-act="dlgStart" data-dlg="' + dlg + '"'; Object.keys(data || {}).forEach(function (k) { a += ' data-' + k + '="' + esc(String(data[k])) + '"'; }); return '<button class="sm ' + (cls || '') + '"' + a + (extra || '') + '>' + lbl + '</button>'; }
   function resume(st) { var s = L.active(st); return s && !s.done ? '<div class="help" style="margin-bottom:12px">' + U.lc('megaphone', 15) + ' Ein Gespräch ist noch offen: <b>' + esc(L.view(st).title || '') + '</b> <button class="sm primary" data-act="dlgResume">Fortsetzen</button> <button class="sm ghost" data-act="dlgCancel">Abbrechen</button></div>' : ''; }
 
   // ---------- Neue Wochenplan-Aktivitäten (Zeitbudget) ----------
-  X.ACTS.partner = { n: 'Zeit mit der Partnerperson', ic: 'heart', c: 1, d: 'Pflegt die Beziehung (+1 freier Termin).', morale: 1, stress: -1 };
-  X.ACTS.friends = { n: 'Freunde treffen', ic: 'users', c: 1, d: 'Freundschaften pflegen (+1 freier Termin).', morale: 1 };
-  X.ACTS.family = { n: 'Familienzeit', ic: 'house', c: 1, d: 'Familie & Kinder (+1 freier Termin).', family: 0.6, stress: -1 };
-  X.ACTS.fans = { n: 'Fan- & Öffentlichkeitstermine', ic: 'megaphone', c: 1, d: 'Fantreffen, Autogramme, Vereinsarbeit (+1 freier Termin).', fame: 0.2 };
+  X.ACTS.partner = { n: 'Zeit mit der Partnerperson', ic: 'heart', c: 1, d: 'Pflegt die Beziehung – fester Termin jede Woche.', morale: 1, stress: -1 };
+  X.ACTS.friends = { n: 'Freunde treffen', ic: 'users', c: 1, d: 'Freundschaften pflegen – fester Termin jede Woche.', morale: 1 };
+  X.ACTS.family = { n: 'Familienzeit', ic: 'house', c: 1, d: 'Familie & Kinder – fester Termin jede Woche.', family: 0.6, stress: -1 };
+  X.ACTS.fans = { n: 'Fan- & Öffentlichkeitstermine', ic: 'megaphone', c: 1, d: 'Fantreffen, Autogramme, Vereinsarbeit – fester Termin jede Woche.', fame: 0.2 };
 
   // ---------- Mein Leben ----------
   U.screens.pleben = function () {
@@ -135,7 +136,7 @@
       (p ? '<tr><td>Frische</td><td>' + bar(p.fitness, p.fitness < 60 ? 'var(--red)' : p.fitness < 80 ? 'var(--amber)' : 'var(--green)') + '</td><td class="num">' + Math.round(p.fitness) + '</td></tr>' +
         '<tr><td>Laune</td><td>' + bar(p.morale, p.morale < 35 ? 'var(--red)' : p.morale < 60 ? 'var(--amber)' : 'var(--green)') + '</td><td class="num">' + Math.round(p.morale) + '</td></tr>' : '') +
       '<tr><td>Familie</td><td>' + bar(cx.rel.family) + '</td><td class="num">' + Math.round(cx.rel.family) + '</td></tr></table>' +
-      '<p class="small" style="margin-top:8px">Termine diese Woche: ' + apDots(st) + '</p><p class="muted small">Mehr freie Termine gibt es über Freizeit, Partnerschaft, Freunde, Familie oder Fantermine im <a href="#" data-act="nav" data-s="pwoche">Wochenplan</a>. Karriere und Privatleben konkurrieren um dasselbe Zeitbudget.</p></div>';
+      '<p class="small" style="margin-top:8px">Termine diese Woche: ' + apDots(st) + '</p><p class="muted small">Karriere und Privatleben teilen sich dieselben ' + X.BUDGET + ' Termine pro Woche. Frei ist, was deine Routine im <a href="#" data-act="nav" data-s="pwoche">Wochenplan</a> übrig lässt. Ungenutzte Termine sind Erholung.</p></div>';
     // Partnerschaft
     h += '<div class="panel"><h2>' + U.lc('heart-pulse', 17) + ' Partnerschaft</h2>';
     if (pt && U.ptCard) h += U.ptCard(st, pt); // Privatleben 2.0
@@ -178,7 +179,7 @@
   // Extratraining direkt erreichbar (ohne Umweg über das Trainingsgebäude)
   function trainBtns(st) {
     var c = C.club(st); if (!c || !L.BLD.training) return '';
-    return '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small"><b>' + U.lc('dumbbell', 14) + ' Extraschicht diese Woche:</b> <span class="muted">je 1 freier Termin, zusätzlich zum Wochenplan</span></span>' + L.BLD.training.acts.filter(function (a) { if (!a.ap || a.dlg) return false; try { return !a.req || a.req(L.ctx(st)); } catch (er) { return true; } }).map(function (a) { return '<button class="sm" data-act="pcBldAct" data-b="training" data-k="' + a.k + '" title="' + esc(a.d) + ' (1 Termin)">' + esc(a.n) + '</button>'; }).join('') + '</div>';
+    return '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small"><b>' + U.lc('dumbbell', 14) + ' Extraschicht diese Woche:</b> <span class="muted">einmalig, je 1 freier Termin</span></span>' + L.BLD.training.acts.filter(function (a) { if (!a.ap || a.dlg) return false; try { return !a.req || a.req(L.ctx(st)); } catch (er) { return true; } }).map(function (a) { return '<button class="sm" data-act="pcBldAct" data-b="training" data-k="' + a.k + '" title="' + esc(a.d) + ' (1 Termin)">' + esc(a.n) + '</button>'; }).join('') + '</div>';
   }
   U.trainBtns = trainBtns;
   // ---------- Vereinsgelände (vorhandene Einrichtungen, keine eigene Infrastruktur-Datenbank) ----------

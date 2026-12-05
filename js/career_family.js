@@ -363,8 +363,8 @@
     first = String(first || '').replace(/[<>"]/g, '').trim().slice(0, 24); if (!first) return false;
     var lf = L.life(st); if (!lf) return false;
     if (!kidId) { if (!lf.preg) return false; lf.preg.name = first; return true; }
-    var k = kidById(st, kidId); if (!k) return false;
-    var old = k.name; k.name = first + ' ' + String(k.name).split(' ').slice(1).join(' '); k.name = k.name.trim();
+    var k = kidById(st, kidId); if (!k || k.renamed) return false; // nachträglich nur einmal umbenennbar
+    var old = k.name; k.name = first + ' ' + String(k.name).split(' ').slice(1).join(' '); k.name = k.name.trim(); if (old !== k.name) k.renamed = true;
     if (R.cx && R.cx.chron && old !== k.name) R.cx.chron(st, 'familie', '📝', 'Neuer Name', old + ' heißt jetzt ' + k.name + '.', 1);
     return true;
   };
@@ -372,7 +372,7 @@
     id: 'kidname', cat: 'familie', ic: '📝', scene: 'partner', max: 8,
     title: function (c, d) { var k = d.kid && kidById(c.st, d.kid); return k ? 'Ein neuer Name für ' + fn(k) : 'Den Namen aussuchen'; },
     who: function (c) { var p = pt(c); return { n: p ? p.name : 'Namensbuch', role: 'Namenssuche', ic: '📝', kind: 'partner', pt: 1 }; },
-    init: function (st, c, d, s) { var lf = L.life(st), k = d.kid && kidById(st, d.kid); if (d.kid ? !k : !lf.preg) { s.done = true; return; } d.g = k ? k.g : (lf.preg.g || (R.rand() < 0.5 ? 'a' : 'b')); if (!k && !lf.preg.g) lf.preg.g = d.g; d.list = d.list || names(d.g, 6); },
+    init: function (st, c, d, s) { var lf = L.life(st), k = d.kid && kidById(st, d.kid); if (d.kid ? !k || k.renamed : !lf.preg) { s.done = true; return; } d.g = k ? k.g : (lf.preg.g || (R.rand() < 0.5 ? 'a' : 'b')); if (!k && !lf.preg.g) lf.preg.g = d.g; d.list = d.list || names(d.g, 6); },
     nodes: { start: {
       say: function (c, d) { var k = d.kid && kidById(c.st, d.kid); return k ? 'Ihr überlegt, wie ' + fn(k) + ' künftig heißen soll. Welcher Name gefällt euch?' : 'Ihr blättert gemeinsam durch das Namensbuch' + (pt(c) ? ' – ' + ptn(c) + ' hat schon ein paar Seiten markiert' : '') + '. Welcher Name soll es werden?'; },
       opts: function (c, d) {

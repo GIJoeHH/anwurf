@@ -64,6 +64,9 @@
     // Offene Gespräche nicht ewig liegen lassen: nach 3 Wochen selbstständig (vorsichtigste Antwort) abschließen
     var dl = L.active(st); if (dl && (dl.done || t - dl.t0 >= 3)) { if (!dl.done) L.autoRun(st, safePolicy); else L.close(st); }
     // Trainingsakkumulator (Vereinsgelände, Feedback): kleine, gedeckelte Wirkung
+    // Entwicklungsverlauf für das Trainingsmenü: Wochenwerte der Gesamtstärke und Attribute zum Saisonstart
+    var dv = cx.dev = cx.dev || { h: [] }; if (!dv.s0 || dv.s0.s !== st.season) dv.s0 = { s: st.season, a: R.clone(p.attr), ovr: p.ovr };
+    if (!dv.h.length || dv.h[dv.h.length - 1][0] !== t) { dv.h.push([t, Math.round((W.overallFor ? W.overallFor(p, p.pos) : p.ovr) * 10) / 10]); if (dv.h.length > 260) dv.h.shift(); }
     Object.keys(lf.train).forEach(function (k) { var v = Math.min(0.12, lf.train[k]); if (p.attr[k] != null && v > 0) { p.attr[k] = clamp(p.attr[k] + v, 10, 99); lf.train[k] -= v; } if (lf.train[k] <= 0.001) delete lf.train[k]; });
     W.recalc(p);
     // Medizin: Diagnostik und Abteilung beschleunigen Heilung mit Wahrscheinlichkeit (keine Garantie)
@@ -250,6 +253,14 @@
     return { ok: true, txt: txt };
   };
 
+  // ---------- Namen nach der Hochzeit ----------
+  L.ptReporter = function (p) { return !!p && /Journal|Reporter|Redakt/i.test(p.job || ''); };
+  L.myLast = function (st) { var p = C.player(st); return p ? String(W.playerName(p)).split(' ').slice(1).join(' ') || String(W.playerName(p)) : ''; };
+  L.ptRename = function (st, p, last) {
+    var old = p.name, nn = (fn(p) + ' ' + last).trim(); if (!last || nn === old) return;
+    L.life(st).jrn.forEach(function (j) { if (j.name === old) j.name = nn; }); // Journalistin in der Presseliste mit umbenennen
+    p.name = nn; p.oldName = old; X.chron(st, 'familie', '💍', 'Neuer Name', old + ' heißt jetzt ' + nn + '.', 1);
+  };
   // ---------- Konflikte Privatleben ↔ Sport (Ereignispaket) ----------
   X.add('leben', [
     { id: 'l_kid_bday', cat: 'familie', ic: '🎂', cd: 40, when: function (c) { return c.life && c.life.kids.some(function (k) { return L.kidAge(c.st, k) >= 3; }) && c.season; }, ti: 'Kindergeburtstag am Spieltag', t: function (c) { var k = c.life.kids[0]; return fn(k) + ' feiert am Samstag Geburtstag – genau zur Anstoßzeit. Der Trainer erwartet dich im Kader.'; },
@@ -262,6 +273,11 @@
       o: [{ l: 'Nachtschicht übernehmen', fx: function (st) { return L.eff(st, { partner: 5, fit: -5 }); } }, { l: 'Im Gästezimmer schlafen', fx: function (st) { return L.eff(st, { partner: -4, fit: 2 }); } }, { l: 'Babysitter organisieren (150 €)', fx: function (st) { if (R.pf) R.pf.book(st, -150, 'Familie'); return L.eff(st, { partner: 2, fit: 1 }); } }] },
     { id: 'l_tabloid', cat: 'medien', ic: '📸', cd: 60, when: function (c) { return c.life && c.life.partner && c.pc.fame >= 25; }, ti: 'Paparazzi', t: function (c) { return 'Der ' + (L.jrn(c.st, 'j_boul') || { outlet: 'Boulevard' }).outlet + ' druckt private Fotos von dir und ' + fn(c.life.partner) + '.'; },
       o: [{ l: 'Anwalt einschalten (2.000 €)', fx: function (st) { if (R.pf) R.pf.book(st, -2000, 'Sonstige Ausgaben'); return L.eff(st, { partner: 3, j_boul: -6, press: -1 }); } }, { l: 'Ignorieren', fx: function (st) { return L.eff(st, { partner: -3, stress: 2 }); } }, { l: 'Selbst ein offenes Interview geben', fx: function (st) { C.addFame(st, 1); return L.eff(st, { partner: -2, j_boul: 6, media: 2 }); } }] },
+    // Nach der Hochzeit: Wie heißt ihr künftig? Bei einer Partnerin aus dem Journalismus ist das auch eine strategische Frage.
+    { id: 'l_wedname', cat: 'familie', ic: '💍', follow: true, prio: 1, ti: 'Ein gemeinsamer Name?', t: function (c) { var p = c.life && c.life.partner; if (!p) return 'Die Frage hat sich erledigt.'; return 'Nach der Hochzeit fragt ' + fn(p) + ': „Wie wollen wir eigentlich heißen?“' + (L.ptReporter(p) ? ' Als Journalist' + (p.g === 'a' ? 'in' : '') + ' schreibt ' + fn(p) + ' unter dem eigenen Namen – wer über ' + C.club(c.st).short + ' berichtet und so heißt wie du, wirkt schnell befangen.' : ''); },
+      o: [{ l: 'Gemeinsam meinen Nachnamen tragen', fx: function (st) { var p = L.life(st).partner; if (!p) return ''; var rep = L.ptReporter(p); L.ptRename(st, p, L.myLast(st)); return rep ? 'Liebevoll, aber heikel: In der Redaktion wird getuschelt, ob ' + fn(p) + ' noch neutral über deinen Verein schreiben kann. ' + L.eff(st, { partner: 3, media: -3, press: -1 }) : fn(p) + ' heißt jetzt ' + p.name + '. ' + L.eff(st, { partner: 3, family: 2 }); } },
+        { l: 'Jeder behält den eigenen Namen', fx: function (st) { var p = L.life(st).partner; if (!p) return ''; return L.ptReporter(p) ? 'Strategisch klug: Unter dem eigenen Namen bleibt ' + fn(p) + ' als Reporter' + (p.g === 'a' ? 'in' : '') + ' unabhängig – und euer Privatleben bleibt aus den Schlagzeilen. ' + L.eff(st, { partner: 3, media: 1 }) : 'Passt zu euch – an eurer Ehe ändert das nichts. ' + L.eff(st, { partner: 1 }); } },
+        { l: 'Einen Doppelnamen wählen', fx: function (st) { var p = L.life(st).partner; if (!p) return ''; var own = p.name.split(' ').slice(1).join(' '); L.ptRename(st, p, own + '-' + L.myLast(st)); return fn(p) + ' heißt jetzt ' + p.name + '. ' + L.eff(st, L.ptReporter(p) ? { partner: 2, media: -1 } : { partner: 2 }); } }] },
     { id: 'fr_money_back', cat: 'freund', ic: '💶', follow: true, ti: 'Das geliehene Geld', t: function (c, d) { var f = L.friend(c.st, d.friend); return d.ok ? fn(f) + ' zahlt dir die ' + money(d.amt) + ' zurück – mit einem Dankesbrief.' : fn(f) + ' meldet sich nicht mehr. Das Geld ist wohl weg.'; },
       o: [{ l: 'Okay', fx: function (st, c, d) { if (d.ok && R.pf) R.pf.book(st, d.amt, 'Privatdarlehen'); return L.eff(st, d.ok ? { friend: 6 } : { friend: -20, stress: 2 }, { friend: d.friend }); } }] },
     { id: 'fr_biz_result', cat: 'freund', ic: '📈', follow: true, ti: function (c, d) { return 'Das ' + d.biz; }, t: function (c, d) { return d.ok ? 'Das ' + d.biz + ' läuft! Deine Beteiligung wirft eine Ausschüttung ab.' : 'Das ' + d.biz + ' musste schließen. Dein Einsatz ist verloren.'; },

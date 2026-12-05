@@ -24,7 +24,7 @@
       '.cx-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);margin-bottom:10px;border-left:4px solid var(--c,var(--blue))}',
       '.cx-card h3{margin:0 0 4px;font-size:15px}.cx-card .opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
       '.cx-tile{display:inline-flex;width:38px;height:38px;border-radius:9px;align-items:center;justify-content:center;font-size:21px;flex:0 0 38px;background:color-mix(in srgb,var(--c,#3b82f6) 22%,transparent)}',
-      '.cx-row{display:flex;gap:10px;align-items:flex-start}.cx-row>div{min-width:0}',
+      '.cx-wrap td{white-space:normal!important;overflow-wrap:anywhere}.cx-row{display:flex;gap:10px;align-items:flex-start}.cx-row>div{min-width:0}',
       '.cx-chron{border-left:2px solid var(--line);margin-left:18px;padding-left:16px}.cx-chron .it{position:relative;margin:0 0 12px}.cx-chron .it:before{content:"";position:absolute;left:-23px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c,#3b82f6)}',
       '.cx-chron .it.big .t{font-weight:800;font-size:15px}.cx-season{font-weight:800;margin:14px 0 8px;color:var(--muted);letter-spacing:.04em}',
       '.cx-score{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}.cx-score .sc{font-size:40px;font-weight:900;font-family:var(--mono);min-width:120px;text-align:center}',
@@ -47,7 +47,7 @@
   U.navItems = function () {
     var st = U.st; if (!on(st)) return baseNav();
     var cx = X.ensure(st), open = cx.inbox.length;
-    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.offers.length, 'Karriere'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Karriere'],
+    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['ptraining', 'dumbbell', 'Training & Entwicklung', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.offers.length, 'Karriere'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Karriere'],
       ['pbez', 'users', 'Beziehungen', 0, 'Umfeld'], ['pleben', 'heart-pulse', 'Mein Leben', 0, 'Umfeld'], ['pverein', 'building-2', 'Vereinsgelände', 0, 'Umfeld'], ['pmedien', 'megaphone', 'Fans & Medien', 0, 'Umfeld'], ['pchronik', 'bookmark', 'Karriere-Chronik', 0, 'Umfeld'],
       ['liga', 'chart-column', 'Liga & Statistiken', 0, 'Wettbewerb'], ['europa', 'globe', 'Europapokal', 0, 'Wettbewerb'], ['einstellungen', 'settings', 'Einstellungen', 0, 'System']].map(function (it, i, all) { if (i && all[i - 1][4] === it[4]) { it = it.slice(); it[4] = ''; } return it; });
   };
@@ -192,14 +192,88 @@
       '<p class="muted small" style="margin-top:8px">Persönlichkeit wirkt mit: Disziplin und Ehrgeiz verbessern die Entwicklung, hoher Stress bremst sie. Aktuell: Disziplin ' + Math.round(cx.per.disc) + ', Ehrgeiz ' + Math.round(cx.per.amb) + ', Stress ' + Math.round(cx.per.stress) + '.</p>' +
       (p && p.inj ? '<div class="help">' + U.lc('stethoscope', 14) + ' Verletzt: Physiotherapie beschleunigt die Heilung, Training bringt diese Woche nichts.</div>' : '') + '</div></div>';
     if (R.fam && R.fam.studyPanel && (a.study || st.pc.study)) h += '<div style="margin-top:14px">' + R.fam.studyPanel(st) + '</div>'; // Fernstudium: Fortschritt, Module, Prognose
-    // Einzeltraining & Personaltrainer
+    h += '<div class="panel" style="margin-top:14px"><div class="panel-h"><h2>' + ic('dumbbell', 17) + ' Einzeltraining & Personaltrainer</h2><button class="sm" data-act="nav" data-s="ptraining">Zu Training & Entwicklung</button></div><p class="muted small">Welches Attribut du im Einzeltraining verbesserst, deinen Personaltrainer und deine Entwicklung siehst du unter „Training & Entwicklung“.</p></div>';
+    return h;
+  };
+  function trainerPanels(st) {
+    var cx = X.ensure(st), a = cx.plan.a || {}, p = C.player(st);
     var fk = cx.focusK || 'spd', tr = X.ptrainer(st), lvl = cx.ptr ? cx.ptr.lvl : 0, gain = X.focusGain(st);
-    h += '<div class="grid g2" style="margin-top:14px"><div class="panel"><h2>' + ic('target', 17) + ' Einzeltraining</h2><p class="muted small">Neben dem Mannschaftstraining gezielt an einem Attribut arbeiten. Dafür „Einzeltraining“ in die Routine aufnehmen (1–4 Termine pro Woche). Für eine einmalige Extraschicht reicht ein freier Termin im Vereinsgelände.</p>' +
+    var h = '<div class="grid g2" style="margin-top:14px"><div class="panel"><h2>' + ic('target', 17) + ' Einzeltraining</h2><p class="muted small">Neben dem Mannschaftstraining gezielt an einem Attribut arbeiten. Dafür „Einzeltraining“ in die Routine aufnehmen (1–4 Termine pro Woche). Für eine einmalige Extraschicht reicht ein freier Termin im Vereinsgelände.</p>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + X.focusKeys(st).map(function (k) { return '<button class="sm' + (k === fk ? ' primary' : '') + '" data-act="cxFocus" data-k="' + k + '">' + esc(D.attrNames[k] || k) + (p && p.attr ? ' <span class="muted">' + Math.round(p.attr[k]) + '</span>' : '') + '</button>'; }).join('') + '</div>' +
       '<p class="small" style="margin-top:10px">' + (a.focus ? 'Aktuell: <b>' + esc(D.attrNames[fk] || fk) + '</b> mit ' + a.focus + ' Termin' + (a.focus > 1 ? 'en' : '') + ' pro Woche – etwa <b>+' + (gain * 10).toFixed(1).replace('.', ',') + '</b> in 10 Wochen.' : '<span class="muted">Noch kein Einzeltraining im Wochenplan.</span>') + (cx.focusSum ? ' <span class="muted">Bisher insgesamt +' + cx.focusSum.toFixed(1).replace('.', ',') + '.</span>' : '') + '</p></div>' +
       '<div class="panel"><h2>' + ic('dumbbell', 17) + ' Personaltrainer</h2><p class="muted small">Ein Personaltrainer macht dein Einzeltraining wirksamer, verbessert die Entwicklung und senkt das Verletzungsrisiko. Das Honorar zahlst du wöchentlich selbst.</p>' +
       '<div style="display:grid;gap:10px;margin-top:10px">' + X.PTRAINER.map(function (t, i) { if (!t) return ''; return '<div style="border-top:1px solid var(--line);padding-top:8px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(t.n) + '</b><span class="row" style="gap:8px;align-items:center"><span class="small">' + money(t.cost) + '/Woche</span>' + (lvl === i ? '<button class="sm danger" data-act="cxTrainer" data-l="0">Entlassen</button>' : '<button class="sm" data-act="cxTrainer" data-l="' + i + '">' + (lvl ? 'Wechseln' : 'Einstellen') + '</button>') + '</span></div><div class="muted small">' + esc(t.d) + ' Einzeltraining +' + Math.round(t.foc * 100) + ' %, Entwicklung +' + Math.round(t.dev * 100) + ' %.</div></div>'; }).join('') + '</div>' +
       (tr ? '<p class="small" style="margin-top:8px">' + ic('check', 14) + ' <b>' + esc(tr.n) + '</b> betreut dich seit ' + Math.max(0, (st.tick || 0) - cx.ptr.since) + ' Wochen.</p>' : '') + '</div></div>';
+    return h;
+  }
+
+  // ---------- Training & Entwicklung: Attribute, Leistung, Trainingswirkung, Verlauf ----------
+  function radar(keys, vals, ref, size) {
+    var n = keys.length, cxp = size / 2, cyp = size / 2 + 4, rr = size / 2 - 46, s = '<svg viewBox="0 0 ' + size + ' ' + (size + 8) + '" style="width:100%;max-width:' + size + 'px;display:block;margin:auto">';
+    function pt(i, v) { var an = -Math.PI / 2 + 2 * Math.PI * i / n, r = rr * Math.max(0, Math.min(99, v)) / 99; return [cxp + Math.cos(an) * r, cyp + Math.sin(an) * r]; }
+    [25, 50, 75, 99].forEach(function (g) { s += '<polygon points="' + keys.map(function (k, i) { return pt(i, g).map(function (x) { return x.toFixed(1); }).join(','); }).join(' ') + '" fill="none" stroke="rgba(255,255,255,.09)"/>'; });
+    keys.forEach(function (k, i) { var e = pt(i, 99), l = pt(i, 122); s += '<line x1="' + cxp + '" y1="' + cyp + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="rgba(255,255,255,.09)"/><text x="' + l[0].toFixed(1) + '" y="' + (l[1] + 4).toFixed(1) + '" font-size="12" fill="#9fb0d0" text-anchor="middle">' + esc(D.attrNames[k] || k) + '</text>'; });
+    function poly(v, col, fill, dash) { return '<polygon points="' + keys.map(function (k, i) { return pt(i, v[k] || 0).map(function (x) { return x.toFixed(1); }).join(','); }).join(' ') + '" fill="' + fill + '" stroke="' + col + '" stroke-width="2"' + (dash ? ' stroke-dasharray="5 4"' : '') + ' stroke-linejoin="round"/>'; }
+    if (ref) s += poly(ref, '#f59e0b', 'none', true);
+    s += poly(vals, '#22c55e', 'rgba(34,197,94,.22)');
+    keys.forEach(function (k, i) { var q = pt(i, vals[k] || 0); s += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.2" fill="#22c55e"/>'; });
+    return s + '</svg>';
+  }
+  function seasonBars(st, p) {
+    var rows = (st.pc.seasons || []).map(function (x) { return { l: String(x.season).slice(-2), v: x.ovr, c: x.club }; }).concat([{ l: 'jetzt', v: p.ovr, c: '', now: true }]).slice(-12);
+    var W_ = 360, H = 150, B = 20, T = 16, mx = Math.max(Math.max.apply(null, rows.map(function (r) { return r.v; })), p.pot || 0) + 4, mn = Math.max(0, Math.min.apply(null, rows.map(function (r) { return r.v; })) - 12), bw = Math.min(56, (W_ - 20) / rows.length), x0 = (W_ - bw * rows.length) / 2;
+    function Y(v) { return T + (H - T - B) * (1 - (v - mn) / (mx - mn)); }
+    var s = '<svg viewBox="0 0 ' + W_ + ' ' + H + '" style="width:100%;height:auto">';
+    if (p.pot) s += '<line x1="10" x2="' + (W_ - 10) + '" y1="' + Y(p.pot).toFixed(1) + '" y2="' + Y(p.pot).toFixed(1) + '" stroke="#f59e0b" stroke-dasharray="5 4"/><text x="' + (W_ - 12) + '" y="' + (Y(p.pot) - 4).toFixed(1) + '" font-size="11" fill="#f59e0b" text-anchor="end">Potenzial ' + Math.round(p.pot) + '</text>';
+    rows.forEach(function (r, i) { var x = x0 + i * bw + bw * 0.18, w = bw * 0.64, y = Y(r.v); s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (H - B - y).toFixed(1) + '" rx="4" fill="' + (r.now ? '#22c55e' : '#3b82f6') + '" opacity="' + (r.now ? 1 : 0.75) + '"><title>' + esc((r.c ? r.c + ': ' : '') + Math.round(r.v)) + '</title></rect><text x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" font-size="11" fill="#e2e8f0" text-anchor="middle">' + Math.round(r.v) + '</text><text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 6) + '" font-size="11" fill="#9fb0d0" text-anchor="middle">' + r.l + '</text>'; });
+    return s + '</svg>';
+  }
+  function ageText(a) { return a <= 21 ? 'Hauptentwicklungsphase – Training wirkt jetzt am stärksten' : a <= 25 ? 'Entwicklungsphase – noch deutliche Fortschritte möglich' : a <= 29 ? 'Leistungshoch – Fortschritte werden kleiner' : a <= 32 ? 'Erfahrung zählt – Tempo und Kondition beginnen nachzulassen' : 'Spätphase – Training bremst vor allem den Abbau'; }
+  function posRef(st, p) {
+    if (!p.clubId) return null; var sq = W.squad(st, p.clubId).filter(function (x) { return x.pos === p.pos && x.id !== p.id && !x.youth && x.attr; }).sort(function (a, b) { return b.ovr - a.ovr; }), top = sq.slice(0, Math.max(1, Math.ceil(sq.length / 2)));
+    if (!top.length) return null; var r = {}; D.attrKeys.forEach(function (k) { r[k] = R.avg(top, function (x) { return x.attr[k] || 0; }); }); return r;
+  }
+  U.screens.ptraining = function () {
+    var st = U.st, cx = X.ensure(st), p = C.player(st), L = R.life; if (!p) return '<h1>Training & Entwicklung</h1><p class="muted">Kein aktiver Spieler.</p>';
+    var c = C.club(st), a = cx.plan.a || {}, f = X.planFx(st), dv = cx.dev || { h: [] }, s0 = dv.s0 && dv.s0.s === st.season ? dv.s0 : null, gkPos = p.pos === 'TW';
+    var keys = D.attrKeys.filter(function (k) { return k !== 'gk' || gkPos; }), wts = D.posWeights[p.pos] || [], ref = posRef(st, p);
+    var devF = C.devF ? C.devF(st, p) : 1, gap = Math.max(0, Math.round((p.pot || p.ovr) - p.ovr));
+    var h = '<h1>Training & Entwicklung</h1><p class="muted">Hier siehst du, wo du stehst, was dein Training bewirkt und wie du dich entwickelst. Die Zeit dafür planst du im <a href="#" data-act="nav" data-s="pwoche">Wochenplan</a>: Routine jede Woche, Extraschichten mit freien Terminen.</p>';
+    // Kennzahlen
+    h += '<div class="grid g4" style="margin-top:6px">' + U.kpi('Gesamtstärke', Math.round(p.ovr) + (s0 ? ' <span class="small ' + (p.ovr >= s0.ovr ? 'pos' : 'neg') + '">' + (p.ovr >= s0.ovr ? '+' : '') + num(p.ovr - s0.ovr, 1) + ' seit Saisonstart</span>' : '')) + U.kpi('Potenzial', Math.round(p.pot || p.ovr) + ' <span class="small muted">' + (gap ? 'noch ' + gap + ' offen' : 'ausgeschöpft') + '</span>') +
+      U.kpi('Entwicklungstempo', pct(devF) + ' <span class="small muted">vom Normalwert</span>') + U.kpi('Frische · Form', Math.round(p.fitness) + ' · ' + num(p.form || 6, 1)) + '</div>';
+    // Radar + Attributtabelle
+    var rows = keys.map(function (k) {
+      var v = p.attr[k] || 0, w = wts[D.attrKeys.indexOf(k)] || 0, d = s0 && s0.a[k] != null ? v - s0.a[k] : 0, imp = w >= 0.2 ? '<span class="cx-pill ok">sehr wichtig</span>' : w >= 0.1 ? '<span class="cx-pill">wichtig</span>' : '<span class="muted small">Nebenrolle</span>';
+      var pend = L && cx.life && L.life(st).train[k] > 0.005 ? ' <span class="muted small" title="Extraschicht wird noch eingearbeitet">(+' + num(L.life(st).train[k], 1) + ' folgt)</span>' : '';
+      return '<tr><td><b>' + esc(D.attrNames[k] || k) + '</b>' + (k === cx.focusK && a.focus ? ' <span class="muted small">· Einzeltraining</span>' : '') + '</td><td style="width:36%">' + U.bar(v, 99, v >= 75 ? 'var(--green)' : v < 45 ? 'var(--red)' : '') + '</td><td class="num"><b>' + Math.round(v) + '</b></td><td class="num small ' + (d > 0.05 ? 'pos' : d < -0.05 ? 'neg' : 'muted') + '">' + (Math.abs(d) >= 0.05 ? (d > 0 ? '▲ +' : '▼ ') + num(d, 1) : '–') + pend + '</td><td class="num">' + (ref ? '<span class="small muted">' + Math.round(ref[k]) + '</span>' : '') + '</td><td>' + imp + '</td></tr>';
+    }).join('');
+    h += '<div class="grid g21" style="margin-top:14px"><div class="panel"><h2>' + ic('target', 17) + ' Attribute</h2><table class="t small"><tr class="muted"><td></td><td></td><td class="num">Wert</td><td class="num">Saison</td><td class="num">' + (ref ? 'Konkurrenz' : '') + '</td><td>für ' + esc(D.posNames[p.pos] || p.pos) + '</td></tr>' + rows + '</table>' +
+      '<p class="muted small" style="margin-top:8px">„Saison“ zeigt die Veränderung seit Saisonbeginn. ' + (ref ? '„Konkurrenz“ ist der Schnitt der besseren Hälfte deiner Positionskollegen im Verein. ' : '') + 'Wichtige Attribute für deine Position bringen am meisten Gesamtstärke.</p></div>' +
+      '<div class="panel"><h2>' + ic('radar', 17) + ' Profil</h2>' + radar(keys, p.attr, ref, 300) + '<div class="row small" style="gap:14px;justify-content:center;margin-top:4px"><span><span style="color:#22c55e">■</span> Du</span>' + (ref ? '<span><span style="color:#f59e0b">■</span> Konkurrenz im Verein</span>' : '') + '</div></div></div>';
+    // Verlauf
+    h += '<div class="grid g2" style="margin-top:14px"><div class="panel"><h2>' + ic('chart-line', 17) + ' Gesamtstärke pro Woche</h2>' + U.lineChart(dv.h.map(function (x) { return x[1]; }), { w: 560, h: 130, min: dv.h.length ? Math.floor(Math.min.apply(null, dv.h.map(function (x) { return x[1]; }))) - 2 : 0, max: dv.h.length ? Math.ceil(Math.max.apply(null, dv.h.map(function (x) { return x[1]; }))) + 2 : 99, color: '#22c55e', fmt: function (v) { return num(v, 1); }, leftLabel: dv.h.length > 1 ? 'letzte ' + dv.h.length + ' Wochen' : '', empty: 'Der Verlauf füllt sich ab jetzt Woche für Woche.' }) + '</div>' +
+      '<div class="panel"><h2>' + ic('chart-column', 17) + ' Karriereverlauf</h2>' + seasonBars(st, p) + '<p class="muted small">Gesamtstärke am Ende jeder Saison, dazu dein Potenzial.</p></div></div>';
+    // Trainingswirkung
+    var tl = ['team', 'extra', 'video', 'focus', 'regen', 'physio'].filter(function (k) { return k === 'team' || a[k]; }).map(function (k) { var x = X.ACTS[k]; return '<span class="cx-pill">' + ic(x.ic, 13) + ' ' + esc(x.n) + (k === 'team' ? '' : ' ×' + a[k]) + '</span>'; }).join(' ');
+    var lvT = c && c.fac ? c.fac.training || 0 : 0, facT = D.facilities.training, facN = facT && facT.levels[lvT] ? facT.levels[lvT].name || ('Stufe ' + lvT + ' von ' + (facT.levels.length - 1)) : 'Stufe ' + lvT;
+    function eff(l, v, good, unit) { var cls = Math.abs(v) < 1e-9 ? '' : (v > 0) === good ? 'ok' : 'bad'; return '<tr><td>' + l + '</td><td class="num"><span class="cx-pill ' + cls + '">' + unit(v) + '</span></td></tr>'; }
+    h += '<div class="grid g2" style="margin-top:14px"><div class="panel"><div class="panel-h"><h2>' + ic('dumbbell', 17) + ' Dein Training</h2><button class="sm" data-act="nav" data-s="pwoche">Wochenplan ändern</button></div><p class="small">Routine: ' + tl + '</p><table class="t small" style="margin-top:6px">' +
+      eff('Entwicklung pro Woche', f.dev, true, function (v) { return (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %'; }) + eff('Frische pro Woche', f.fit, true, function (v) { return (v >= 0 ? '+' : '') + Math.round(v); }) + eff('Verletzungsrisiko', f.inj * 100, false, function (v) { return '+' + num(v, 1) + ' %-Pkt.'; }) + '</table>' +
+      (c && U.trainBtns ? '<div style="margin-top:10px">' + U.trainBtns(st) + '</div>' + (U.apDots ? '<p class="small" style="margin-top:6px">Freie Termine: ' + U.apDots(st) + '</p>' : '') : '') + '</div>' +
+      '<div class="panel"><h2>' + ic('trending-up', 17) + ' Was deine Entwicklung beeinflusst</h2><table class="t small cx-wrap" style="table-layout:fixed;width:100%"><col style="width:36%"><col>' +
+      '<tr><td>Alter (' + p.age + ')</td><td>' + esc(ageText(p.age)) + '</td></tr>' +
+      '<tr><td>Trainingszentrum</td><td>' + (c ? esc(c.short) + ': ' + esc(facN) : 'vereinslos – kein Mannschaftstraining') + '</td></tr>' +
+      '<tr><td>Trainervertrauen</td><td>' + U.bar(st.pc.trust, 100) + '</td></tr>' +
+      '<tr><td>Disziplin · Ehrgeiz</td><td>' + Math.round(cx.per.disc) + ' · ' + Math.round(cx.per.amb) + '</td></tr>' +
+      '<tr><td>Stress</td><td>' + Math.round(cx.per.stress) + (cx.per.stress > 60 ? ' <span class="neg small">bremst die Entwicklung</span>' : '') + '</td></tr>' +
+      '<tr><td>Laune</td><td>' + Math.round(p.morale) + '</td></tr>' +
+      '<tr><td>Spielpraxis</td><td>' + (p.stats ? p.stats.apps + ' Einsätze diese Saison' : '–') + '</td></tr></table></div></div>';
+    // Gesundheit
+    var rel = L && L.relapseCount ? L.relapseCount(st) : 0;
+    h += '<div class="panel" style="margin-top:14px"><h2>' + ic('stethoscope', 17) + ' Körper & Gesundheit</h2><div class="grid g3"><div>' + U.kpi('Frische', Math.round(p.fitness)) + U.bar(p.fitness, 100, p.fitness < 60 ? 'var(--red)' : p.fitness < 80 ? 'var(--amber)' : 'var(--green)') + '</div><div>' + U.kpi('Status', p.inj ? '<span class="neg">' + esc(p.inj.type) + '</span>' : '<span class="pos">fit</span>') + (p.inj ? '<div class="small">noch ' + p.inj.weeks + ' Woche' + (p.inj.weeks === 1 ? '' : 'n') + '</div>' : '') + '</div><div>' + U.kpi('Rückfälle (12 Monate)', rel) + (rel >= 2 ? '<div class="small neg">Vorsicht: Ab dem dritten Rückfall drohen chronische Beschwerden.</div>' : '') + '</div></div>' +
+      (p.inj ? '<p class="small" style="margin-top:8px">Physiotherapie in der Routine oder als freier Termin (medizinische Abteilung im <a href="#" data-act="nav" data-s="pverein">Vereinsgelände</a>) beschleunigt die Heilung.</p>' : '') + '</div>';
+    h += trainerPanels(st);
     return h;
   };
   U.acts.cxFocus = function (d) { X.setFocus(U.st, d.k); U.autosave(); U.render(); };

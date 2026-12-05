@@ -82,13 +82,14 @@
       (p.youth ? '' : '<tr><td>Prämien</td><td class="num" style="white-space:normal">' + money(Math.round(p.wage * 0.004)) + ' je Einsatz · ' + money(Math.round(p.wage * (HB ? 0.0012 : 0.006))) + ' je Tor</td></tr>') +
       '<tr><td>Laufzeit</td><td class="num" style="white-space:normal"><b>bis Sommer ' + end + '</b> (' + (last ? 'endet mit dieser Saison' : 'noch ' + y + ' Saisons inkl. der laufenden') + ')</td></tr></table>';
     var off = st.pc.offers || [], L = R.life, cs = L && L.cstat ? L.cstat(st) : {}, own = off.filter(function (o) { return o.renew; })[0], now = off.filter(function (o) { return o.now; }).length;
-    var info = st.pc.moving ? 'Wechsel zu <b>' + esc(st.clubs[st.pc.moving.to].name) + '</b> zur neuen Saison vereinbart.' :
+    var info = st.pc.moving ? 'Wechsel zu <b>' + esc(st.clubs[st.pc.moving.to].name) + '</b> ' + esc(R.pc.moveText(st, st.pc.moving.season)) + ' vereinbart.' :
       !c ? '<b class="neg">Vereinslos.</b> ' + (now ? now + ' Verein(e) bieten dir einen Vertrag mit sofortigem Einstieg an.' : 'Neue Angebote kommen jede Woche.') + ' Spätestens nach 8 Wochen unterschreibst du beim besten Angebot.' :
       p.youth ? 'Als Jugendspieler wartest du auf deinen ersten Profivertrag.' :
       cs.dec === 'no' ? '<b class="neg">' + esc(c.short) + ' verlängert deinen Vertrag nicht.</b> Such dir bis zum Sommer einen neuen Verein' + (st.pc.agent ? ' – dein Berater hilft.' : ' – ein Spielerberater kann helfen.') + (off.length ? ' ' + off.length + ' Angebot(e) liegen vor.' : '') :
       own ? '<b class="pos">' + esc(c.short) + ' bietet dir eine Verlängerung an</b> (' + money(own.wage) + '/Jahr, ' + own.years + ' J.).' + (off.length > 1 ? ' Dazu ' + (off.length - 1) + ' weitere(s) Angebot(e).' : '') :
       off.length ? off.length + ' Vertragsangebot(e) liegen vor.' :
-      last ? 'Dein Vertrag läuft aus. Der Verein meldet sich spätestens in der Hinrunde – du kannst auch selbst um ein Gespräch bitten.' : 'Angebote anderer Vereine kommen ab der Rückrunde.';
+      last ? 'Dein Vertrag läuft aus. Der Verein meldet sich spätestens in der Hinrunde – du kannst auch selbst um ein Gespräch bitten.' : 'Angebote anderer Vereine kommen im Lauf der Saison.';
+    if (R.ag && R.ag.g) info = R.ag.g(st, info);
     var btns = '';
     if (c && !p.youth && !st.pc.moving) {
       if (own) btns += '<button class="sm primary" data-act="dlgStart" data-dlg="negotiate" data-oid="' + own.id + '">' + U.lc('handshake', 14) + ' Verlängerung verhandeln</button>';
@@ -366,12 +367,12 @@
     // Angebote
     h += '<div class="panel"><h2>' + U.lc('pen-line', 17) + ' Vertragsangebote</h2>';
     if (pc.offers.length) pc.offersSeen = pc.offerSeason;
-    if (pc.moving) h += '<p>' + U.lc('arrow-left-right', 15) + ' Wechsel zu <b>' + esc(st.clubs[pc.moving.to].name) + '</b> zur neuen Saison ist vereinbart.</p>';
+    if (pc.moving) h += '<p>' + U.lc('arrow-left-right', 15) + ' Wechsel zu <b>' + esc(st.clubs[pc.moving.to].name) + '</b> ' + esc(R.pc.moveText(st, pc.moving.season)) + ' ist vereinbart.' + (pc.signOnDue ? ' Handgeld bei Ankunft: <b>' + money(pc.signOnDue.amt) + '</b>.' : '') + '</p>';
     else if (!pc.offers.length) h += '<p class="muted small">Zurzeit keine Angebote. Ab der Rückrunde melden sich Vereine – öfter mit Berater, guter Form und hoher Bekanntheit.</p>' + (p && p.youth ? '<button data-act="pcAskPro">' + U.lc('pencil', 15) + ' Nach Profivertrag fragen</button>' : '');
     else h += pc.offers.map(function (o) {
       AG.enrich(st, o); var oc = st.clubs[o.clubId], rec = o.rec;
       return '<div class="cx-card" style="--c:' + (o.renew ? 'var(--green)' : 'var(--blue)') + '"><div class="cx-row">' + U.crest(oc, 44) + '<div style="flex:1"><h3>' + esc(oc.name) + ' <span class="muted small">' + esc(D.leagueNames[oc.league] || '') + ' · ' + (o.renew ? 'Vertragsverlängerung' : esc(o.role)) + '</span></h3>' +
-        '<div class="small"><b>' + money(o.wage) + '</b>/Jahr' + (o.wage0 && o.wage !== o.wage0 ? ' <span class="muted">(ursprünglich ' + money(o.wage0) + ')</span>' : '') + ' · ' + o.years + ' Jahre · ' + (o.renew ? 'keine Ablöse' : o.fee ? 'Ablöse ' + money(o.fee) : 'ablösefrei') + '</div>' +
+        '<div class="small"><b>' + money(o.wage) + '</b>/Jahr' + (o.wage0 && o.wage !== o.wage0 ? ' <span class="muted">(ursprünglich ' + money(o.wage0) + ')</span>' : '') + ' · ' + o.years + ' Jahre · ' + (o.renew ? 'keine Ablöse' : o.fee ? 'Ablöse ' + money(o.fee) : 'ablösefrei') + (o.signOn ? ' · Handgeld <b>' + money(o.signOn) + '</b>' : '') + (o.pre && o.at > st.season ? ' · <b>Vorvertrag</b>: Wechsel zur Saison ' + R.transfers.joinLabel(o.at) : o.renew || o.now ? '' : ' · Wechsel zur neuen Saison') + '</div>' +
         (o.chk && o.chk.info ? '<div class="small">Einsatzchancen: <b>' + esc(o.info.chance) + '</b>' + (o.chk.second ? ' (Rang ' + o.info.rank + ', geprüft)' : '') + '</div>' : '') +
         (o.cl && o.cl.length ? '<div class="small">' + (o.chk && o.chk.clauses ? 'Klauseln: ' + o.cl.map(function (k) { return '<span class="cx-pill ' + (k === 'ausstieg' ? 'ok' : 'warn') + '">' + esc(AG.CLAUSES[k]) + '</span>'; }).join('') : '<span class="cx-pill warn">' + o.cl.length + ' Klausel(n) ungeprüft</span>') + '</div>' : '') +
         (rec ? '<div class="help" style="margin-top:6px">' + U.lc('briefcase', 14) + ' <b>' + esc(a ? a.n : 'Berater') + ':</b> <span class="cx-pill ' + REC[rec.r][1] + '">' + REC[rec.r][0] + '</span> „' + esc(rec.txt) + '“' + (rec.flagged.length ? ' Hinweis auf: ' + rec.flagged.map(function (k) { return esc(AG.CLAUSES[k]); }).join('; ') + '.' : '') + '</div>' : (a ? '' : '<div class="muted small" style="margin-top:4px">Ohne Berater: Du prüfst und verhandelst selbst.</div>')) +

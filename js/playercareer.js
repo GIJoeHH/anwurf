@@ -4,7 +4,7 @@
 (function (R) {
   var D = R.data, W = R.world, E = R.econ, S = R.season, T = R.transfers;
   var C = R.pc = {};
-  var CFG = C.CFG = { sport: 'Handball', goalWord: 'Tore', natOvr: 76, nat: 'Nationalmannschaft', goalsBig: [50, 250, 500], rBase: 7.3, rGood: 8.1, rScale: 2, fameGoal: 0.03 };
+  var CFG = C.CFG = { sport: 'Handball', goalWord: 'Tore', natOvr: 76, nat: 'Nationalmannschaft', goalsBig: [50, 250, 500], rBase: 7.3, rGood: 8.1, rScale: 2, fameGoal: 0.03, preYears: 3 }; // preYears: Vorvertrag bis zu 2 Saisons im Voraus
   var K = D.MONEY || 1;
   function news(st, t, x) { if (S.news) S.news(st, t, x, 'karriere'); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -104,12 +104,14 @@
       C.milestone(st, 'nat', 'Berufung in die ' + CFG.nat + '!', 'Der Bundestrainer setzt auf ' + W.playerName(p) + '.');
     }
     // Angebote ab der Rückrunde
-    if (st.phase === 'season' && st.week >= S.WINTER_AFTER + 3 && pc.offerSeason !== st.season) C.makeOffers(st);
+    C.offerTick(st);
     // Ereignisse
     C.director(st);
     fire('weekly', st);
   };
-  C.checkClub = function (st, p) { var pc = st.pc; if (p.clubId && p.clubId !== pc.club) { var nc = st.clubs[p.clubId]; news(st, 'Neuer Verein: ' + nc.name, W.playerName(p) + ' spielt ab sofort für ' + nc.short + '.'); pc.club = p.clubId; pc.trust = 45; } };
+  C.checkClub = function (st, p) { var pc = st.pc; if (p.clubId && p.clubId !== pc.club) { var nc = st.clubs[p.clubId]; news(st, 'Neuer Verein: ' + nc.name, W.playerName(p) + ' spielt ab sofort für ' + nc.short + '.'); pc.club = p.clubId; pc.trust = 45;
+    var so = pc.signOnDue; if (so && so.to === p.clubId && so.amt > 0) { C.pay(st, so.amt, 'Handgeld'); news(st, 'Handgeld erhalten', nc.short + ' zahlt ' + W.playerName(p) + ' zur Unterschrift ' + R.fmtMoney(so.amt) + '.'); }
+    pc.signOnDue = null; } };
   C.promote = function (st, why) {
     var p = C.player(st); if (!p || !p.youth) return false;
     p.youth = false; p.trial = null; p.contract = Math.max(p.contract, 3); p.wage = Math.max(p.wage, Math.round(W.fairWage(p) * 0.7 / 1000) * 1000);
@@ -128,22 +130,128 @@
   };
 
   // ---------- Angebote ----------
-  C.makeOffers = function (st) {
-    var pc = st.pc, p = C.player(st); if (!p) return;
-    pc.offerSeason = st.season; pc.offers = [];
-    var own = p.clubId && st.clubs[p.clubId], fair = W.fairWage(p) * (1 + pc.fame / 250) * (pc.agent ? 1.12 : 1);
-    if (own && !p.youth && p.contract <= 2 && pc.trust >= 30) pc.offers.push({ id: 'own', clubId: own.id, renew: true, wage: Math.round(fair * (0.9 + pc.trust / 500) / 1000) * 1000, years: p.age >= 31 ? 1 : R.randInt(2, 4) });
-    var want = p.ovr + (pc.agent ? 2 : 0) + pc.fame / 25;
-    var cands = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && (!own || c.id !== own.id); }).map(function (c) {
-      var sq = W.squad(st, c.id).filter(function (x) { return x.pos === p.pos; }).sort(function (a, b) { return b.ovr - a.ovr; }), top = sq.slice(0, Math.max(1, Math.ceil(sq.length / 2)));
+  // Attraktive Vereine für den eigenen Spieler: er muss dort mithalten können, starke Spieler steigen nicht ab,
+  // Ansehen und Liga zählen – Spitzenspieler bekommen Angebote von Spitzenvereinen statt von Drittligisten.
+  C.pickClubs = function (st, n, opt) {
+    opt = opt || {}; var pc = st.pc, p = C.player(st); if (!p || n <= 0) return [];
+    var own = C.club(st), free = !p.clubId, want = p.ovr + (pc.agent ? 2 : 0) + pc.fame / 25, taken = {};
+    (pc.offers || []).forEach(function (o) { taken[o.clubId] = 1; }); (pc.leads || []).forEach(function (l) { taken[l.c] = 1; });
+    var all = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && c.id !== p.clubId && !taken[c.id] && (!opt.maxLeague || c.league <= opt.maxLeague); }).map(function (c) {
+      var sq = W.squad(st, c.id).filter(function (x) { return x.pos === p.pos && x.id !== p.id; }).sort(function (a, b) { return b.ovr - a.ovr; }), top = sq.slice(0, Math.max(1, Math.ceil(sq.length / 2)));
       return { c: c, gap: want - (top.length ? R.avg(top, function (x) { return x.ovr; }) : 50) };
-    }).filter(function (x) { return x.gap > -6; }).sort(function (a, b) { return (a.c.league - b.c.league) || (b.gap - a.gap); });
-    var n = (p.youth ? 0 : 1) + (pc.agent ? 1 : 0) + (p.contract <= 1 ? 1 : 0) + (pc.fame > 40 ? 1 : 0);
-    cands.slice(0, 12).sort(function () { return R.rand() - 0.5; }).slice(0, n).forEach(function (x, i) {
-      pc.offers.push({ id: 'o' + i, clubId: x.c.id, wage: Math.round(fair * R.randRange(1.0, 1.2) / 1000) * 1000, years: R.randInt(2, 4), fee: p.contract > 1 ? Math.round(p.value / 50000) * 50000 : 0, role: x.gap > 3 ? 'Stammspieler' : x.gap > -1 ? 'Rotation' : 'Herausforderer' });
     });
-    fire('offers', st);
-    if (pc.offers.length) news(st, 'Vertragsangebote', pc.offers.length + ' Angebot(e) liegen vor – siehe „Mein Spieler“.');
+    var fit = all.filter(function (x) { return x.gap > (free ? -9 : -6); });
+    if (own && !p.youth) { var up = fit.filter(function (x) { return x.c.league <= own.league; }); if (up.length >= Math.min(3, n)) fit = up; } // kein Abstieg in tiefere Ligen
+    if (!fit.length) { if (!opt.fallback) return []; fit = all.sort(function (a, b) { return b.gap - a.gap; }).slice(0, n * 2); }
+    fit.forEach(function (x) { x.sc = (x.c.reputation || 50) + (3 - x.c.league) * 10 - Math.max(0, x.gap - 12) * 1.5 + R.rand() * 14; });
+    return fit.sort(function (a, b) { return b.sc - a.sc; }).slice(0, Math.max(4, n * 2 + 1)).sort(function () { return R.rand() - 0.5; }).slice(0, n);
+  };
+  C.starLevel = function (st) { // 0–2: wie viele der sechs angesehensten Erstligisten hätten Platz für dich
+    var p = C.player(st); if (!p || p.youth) return 0;
+    var top = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league === 1 && c.id !== p.clubId; }).sort(function (a, b) { return (b.reputation || 0) - (a.reputation || 0); }).slice(0, 6);
+    var cnt = top.filter(function (c) { var sq = W.squad(st, c.id).filter(function (x) { return x.pos === p.pos; }).sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 2); return !sq.length || p.ovr >= R.avg(sq, function (x) { return x.ovr; }) - 2; }).length;
+    return cnt >= 4 ? 2 : cnt >= 2 ? 1 : 0;
+  };
+  // Vertragsbedingungen eines Angebots: im letzten Vertragsjahr ablösefrei; läuft der Vertrag in höchstens CFG.preYears Saisons aus,
+  // bieten viele Vereine einen Vorvertrag für die Zeit danach an (Handball üblich, auch 1–2 Jahre im Voraus).
+  C.offerTerms = function (st, o) {
+    var p = C.player(st); if (!p || !o || o.renew || o.now || o.loan || o.terms) return o;
+    o.terms = 1; var c = st.clubs[o.clubId]; if (!c) return o;
+    C.signOn(st, o, c, p);
+    if (!p.clubId) return o;
+    if (p.contract <= 1) { o.fee = 0; o.at = st.season; C.signOn(st, o, c, p, true); return o; }
+    var fee = o.fee || Math.round(p.value / 50000) * 50000, cap = T.feeCap ? T.feeCap(c) : Infinity;
+    if (p.contract <= (CFG.preYears || 1) && (fee > cap || R.chance(0.6))) { o.fee = 0; o.pre = true; o.at = T.freeSeason(st, p); C.signOn(st, o, c, p, true); return o; }
+    if (p.contract > (CFG.preYears || 1) && fee > cap) fee = Math.round(cap / 50000) * 50000;
+    o.fee = fee; o.at = st.season; return o;
+  };
+  // Handgeld (Unterschriftsprämie) beim Wechsel: die meisten Vereine zahlen eines, bei ablösefreien Wechseln deutlich mehr,
+  // weil keine Ablöse fällig wird. Ausgezahlt wird es, sobald der Spieler beim neuen Verein ankommt.
+  C.signOn = function (st, o, c, p, free) {
+    if (o.signOn == null) o.signOn = R.chance(0.2 + (o.viaAgent || st.pc.agent ? 0 : 0.1)) ? 0 : Math.round(o.wage * R.randRange(0.04, 0.12) * (c.league === 1 ? 1.15 : 1) / 1000) * 1000;
+    if (free && !o.signFree) { o.signFree = 1; o.signOn = Math.round(Math.min(o.wage * 0.3, Math.max(o.signOn, o.wage * 0.06) * R.randRange(1.3, 1.8)) / 1000) * 1000; }
+    return o;
+  };
+  C.moveText = function (st, at) { return at != null && at > st.season ? 'zur Saison ' + T.joinLabel(at) + ' (Vorvertrag, ablösefrei)' : 'zur neuen Saison'; };
+  // ---------- Wechselanbahnung ----------
+  // Angebote fallen nicht vom Himmel: Ein Verein fragt zuerst beim Berater (oder im Umfeld) an, dann meldet sich der Trainer
+  // und fühlt vor, danach folgt ein Gespräch über Rolle und Ambitionen – erst dann liegt ein Vertragsangebot auf dem Tisch.
+  // Jede Anbahnung läuft für sich über einige Wochen; manche verlaufen im Sand. Wie oft Vereine anklopfen, hängt von Stärke,
+  // Bekanntheit, Berater und Restlaufzeit ab (Vorvertrag möglich → deutlich mehr Interesse).
+  function chron(st, ic, ti, x, imp) { if (R.cx && R.cx.chron && st.pc.cx) R.cx.chron(st, 'transfer', ic, ti, x, imp || 1); }
+  function agName(st) { var a = R.ag && R.ag.current ? R.ag.current(st) : null; return a ? a.n : null; }
+  C.offerFair = function (st) { var pc = st.pc, p = C.player(st); return W.fairWage(p) * (1 + pc.fame / 250) * (pc.agent ? 1.12 : 1); };
+  C.leadRate = function (st) {
+    var pc = st.pc, p = C.player(st); if (!p || p.youth || p.loan || pc.moving) return 0;
+    var pre = p.contract >= 1 && p.contract <= (CFG.preYears || 1);
+    var r = 0.035 + C.starLevel(st) * 0.07 + (pc.agent ? 0.04 : 0) + pc.fame / 1500 + (pre ? 0.06 : 0) + (p.contract <= 1 ? 0.04 : 0);
+    if (!pre && p.contract > 1) r *= 0.55; // langer Vertrag: nur mit Ablöse, entsprechend seltener
+    return Math.min(0.4, r);
+  };
+  C.ownRenew = function (st) {
+    var pc = st.pc, p = C.player(st), own = C.club(st), lc = R.life && R.life.cstat ? R.life.cstat(st) : {};
+    if (!own || p.youth || p.contract > 2 || pc.trust < 30 || lc.dec === 'no' || pc.moving || pc.offers.some(function (o) { return o.renew; })) return;
+    pc.offers.push({ id: 'own', clubId: own.id, renew: true, wage: Math.round(C.offerFair(st) * (0.9 + pc.trust / 500) / 1000) * 1000, years: p.age >= 31 ? 1 : R.randInt(2, 4) });
+    pc.offerSeason = st.season + ':own'; fire('offers', st);
+    news(st, 'Verlängerungsangebot', own.name + ' möchte mit dir verlängern – siehe „Mein Spieler“.');
+  };
+  C.offerTick = function (st) {
+    var pc = st.pc, p = C.player(st); if (!p || st.phase !== 'season') return;
+    pc.offers = pc.offers || [];
+    if (st.week >= S.WINTER_AFTER + 3 && pc.renewSeason !== st.season && pc.offerSeason !== st.season) { pc.renewSeason = st.season; C.ownRenew(st); }
+    if (pc.moving || p.youth || p.loan) { pc.leads = []; return; }
+    pc.leads = (pc.leads || []).filter(function (l) { return st.clubs[l.c] && l.c !== p.clubId; });
+    pc.leads.slice().forEach(function (l) { if (st.week >= l.next && !pc.moving) C.leadStep(st, l); });
+    var open = pc.offers.filter(function (o) { return !o.renew; }).length;
+    if (pc.leads.length < 3 && open < 5 && R.chance(C.leadRate(st))) C.newLead(st);
+  };
+  C.newLead = function (st, fast) {
+    var pc = st.pc, x = C.pickClubs(st, 1)[0]; if (!x) return null;
+    var l = { c: x.c.id, s: 0, gap: Math.round(x.gap * 10) / 10, next: st.week + (fast ? 1 : R.randInt(1, 3)), w0: st.week };
+    pc.leads = pc.leads || []; pc.leads.push(l);
+    var c = x.c, lg = D.leagueNames ? ' (' + D.leagueNames[c.league] + ')' : '', an = agName(st);
+    if (an) chron(st, '📞', 'Anfrage bei ' + (R.ag && R.ag.fem && R.ag.fem(R.ag.current(st)) ? 'deiner Beraterin' : 'deinem Berater'), an + ' berichtet: ' + c.name + lg + ' hat sich nach dir erkundigt – nach Vertragssituation, Gehalt und ob du offen für einen Wechsel wärst.', 1);
+    else chron(st, '👀', 'Ein Verein erkundigt sich', 'Über Umwege hörst du: ' + c.name + lg + ' beobachtet dich und hat sich nach deiner Vertragssituation erkundigt.', 1);
+    return l;
+  };
+  function ambition(c) { var r = c.reputation || 50; return c.league >= 2 ? (r >= 60 ? 'den Aufstieg' : 'einen Platz im oberen Drittel') : r >= 88 ? 'die Meisterschaft und die Champions League' : r >= 76 ? 'den Europapokal' : r >= 62 ? 'die obere Tabellenhälfte' : 'einen sicheren Mittelfeldplatz'; }
+  function roleOf(gap) { return gap > 3 ? 'Stammspieler' : gap > -1 ? 'Rotation' : 'Herausforderer'; }
+  C.leadStep = function (st, l) {
+    var pc = st.pc, c = st.clubs[l.c], drop = function () { pc.leads = pc.leads.filter(function (x) { return x !== l; }); };
+    if (!c) { drop(); return; }
+    if (l.s === 0) { // Trainer fühlt vor – oder der Verein entscheidet sich anders
+      if (R.chance(0.18)) { drop(); var an = agName(st); if (an) chron(st, '🤷', 'Interesse abgekühlt', an + ': „' + c.short + ' hat sich für einen anderen Spieler entschieden. Kommt vor.“', 1); return; }
+      l.s = 1; l.next = st.week + R.randInt(1, 2);
+      chron(st, '☎️', 'Anruf vom Trainer von ' + c.short, 'Der Trainer von ' + c.name + ' meldet sich persönlich, fragt, wie zufrieden du bist, und fühlt vor, ob du dir einen Wechsel grundsätzlich vorstellen kannst.', 2);
+      return;
+    }
+    if (l.s === 1) { // Gespräch über Rolle und Ambitionen
+      l.s = 2; l.next = st.week + R.randInt(1, 3);
+      var txt = 'Gespräch mit ' + c.name + ': Man sieht dich als ' + roleOf(l.gap) + ' und plant mit dir für ' + ambition(c) + '. Wie reagierst du?';
+      if (!st.pendingEvent) st.pendingEvent = { custom: { t: txt, ic: '🤝', o: [opt('Interesse zeigen', { k: 'pc', e: 'leadYes', v: l.c }, 'Angebot kommt bald, etwas besser'), opt('Erst einmal abwarten', { k: 'pc', e: 'leadWait', v: l.c }, 'Angebot später'), opt('Kein Interesse', { k: 'pc', e: 'leadNo', v: l.c }, 'Gespräche beendet')] } };
+      else chron(st, '🤝', 'Gespräch mit ' + c.short, 'Rolle: ' + roleOf(l.gap) + '. Ziel des Vereins: ' + ambition(c) + '. Ein Angebot soll folgen.', 2);
+      return;
+    }
+    drop(); var o = C.offerFrom(st, c, l.gap, l.keen ? 1.05 : 1);
+    chron(st, '📄', 'Vertragsangebot von ' + c.short, c.name + ' legt ein konkretes Angebot vor: ' + R.fmtMoney(o.wage) + '/Jahr, ' + o.years + ' Jahre' + (o.pre ? ', Vorvertrag zur Saison ' + T.joinLabel(o.at) : o.fee ? ', Ablöse ' + R.fmtMoney(o.fee) : ', ablösefrei') + (o.signOn ? ', Handgeld ' + R.fmtMoney(o.signOn) : '') + '.', 3);
+    news(st, 'Vertragsangebot von ' + c.short, c.name + ' bietet dir einen Vertrag an – siehe „Mein Spieler“.');
+  };
+  C.leadAnswer = function (st, e, cid) {
+    var pc = st.pc, l = (pc.leads || []).filter(function (x) { return x.c === cid; })[0], c = st.clubs[cid]; if (!l || !c) return 'Okay.';
+    if (e === 'leadNo') { pc.leads = pc.leads.filter(function (x) { return x !== l; }); return 'Du sagst ' + c.short + ' ab.'; }
+    if (e === 'leadYes') { l.keen = true; l.next = st.week + 1; return c.short + ' freut sich – ein Angebot kommt in Kürze.'; }
+    l.next = st.week + R.randInt(2, 4); return c.short + ' lässt dir Zeit und meldet sich wieder.';
+  };
+  C.offerFrom = function (st, c, gap, f) {
+    var pc = st.pc, p = C.player(st);
+    var o = { id: 'o' + st.season + '_' + st.week + '_' + c.id, clubId: c.id, wage: Math.round(C.offerFair(st) * R.randRange(1.0, 1.2) * (f || 1) * (c.league === 1 ? 1.05 : 1) / 1000) * 1000, years: R.randInt(2, 4), fee: p.contract > 1 ? Math.round(p.value / 50000) * 50000 : 0, role: roleOf(gap) };
+    pc.offers.push(C.offerTerms(st, o)); pc.offerSeason = st.season + ':' + o.id; fire('offers', st);
+    return o;
+  };
+  C.makeOffers = function (st) { // Sofortreaktion (z. B. öffentlicher Wechselwunsch): eigenes Angebot und mehrere schnelle Anbahnungen
+    var pc = st.pc, p = C.player(st); if (!p) return; pc.offers = pc.offers || [];
+    C.ownRenew(st); if (pc.moving || p.youth) return;
+    var n = 1 + (pc.agent ? 1 : 0) + C.starLevel(st); for (var i = 0; i < n && (pc.leads || []).length < 4; i++) { var l = C.newLead(st, true); if (l) { l.s = 1; } }
   };
   C.acceptOffer = function (st, id) {
     var pc = st.pc, p = C.player(st), o = pc.offers.filter(function (x) { return x.id === id; })[0]; if (!o || !p) return { ok: false, why: 'Angebot nicht mehr gültig.' };
@@ -152,10 +260,14 @@
       p.contract = Math.min(6, Math.max(0, p.contract || 0) + o.years); p.wage = o.wage; pc.trust = clamp(pc.trust + 5, 0, 100); pc.offers = [];
       news(st, 'Vertrag verlängert', W.playerName(p) + ' bleibt bis ' + (st.season + p.contract) + ' bei ' + c.short + '.'); return { ok: true, msg: 'Verlängert um ' + o.years + (o.years === 1 ? ' Jahr' : ' Jahre') + ' – neuer Vertrag bis Sommer ' + (st.season + p.contract) + '.' }; }
     if (T.isPending && T.isPending(st, p)) return { ok: false, why: 'Ein Wechsel ist bereits vereinbart.' };
-    T.addPending(st, p, c, { fee: o.fee, wage: o.wage, years: o.years, free: !o.fee });
-    pc.offers = []; pc.moving = { to: c.id, season: st.season };
-    news(st, 'Wechsel zur neuen Saison', W.playerName(p) + ' wechselt zur neuen Saison zu ' + c.name + (o.fee ? ' (Ablöse ' + R.fmtMoney(o.fee) + ')' : ' (ablösefrei)') + '.');
-    return { ok: true, msg: 'Wechsel zu ' + c.short + ' zur neuen Saison vereinbart.' };
+    C.offerTerms(st, o);
+    T.addPending(st, p, c, { fee: o.fee, wage: o.wage, years: o.years, free: !o.fee, signOn: o.signOn || 0 });
+    pc.signOnDue = o.signOn ? { to: c.id, amt: o.signOn } : null;
+    var pend = (st.pendingTransfers || []).filter(function (x) { return x.pid === p.id; })[0], at = pend && pend.at != null ? pend.at : st.season;
+    pc.offers = []; pc.moving = { to: c.id, season: at };
+    var when = C.moveText(st, at);
+    news(st, at > st.season ? 'Vorvertrag unterschrieben' : 'Wechsel zur neuen Saison', W.playerName(p) + ' wechselt ' + when + ' zu ' + c.name + (o.fee ? ' (Ablöse ' + R.fmtMoney(o.fee) + ')' : ' (ablösefrei)') + '.');
+    return { ok: true, msg: 'Wechsel zu ' + c.short + ' ' + when + ' vereinbart.' + (o.signOn ? ' Handgeld ' + R.fmtMoney(o.signOn) + ' bei Ankunft.' : '') };
   };
   C.declineOffer = function (st, id) { st.pc.offers = st.pc.offers.filter(function (x) { return x.id !== id; }); };
 
@@ -199,11 +311,12 @@
     if (e === 'ad') { var m = Math.max(5000 * K, Math.round(p.wage * 0.15 * (1 + pc.fame / 25) / 1000) * 1000); C.pay(st, m, 'Werbung'); pc.fame = clamp(pc.fame + 3, 0, 100); return 'Kampagne läuft: ' + R.fmtMoney(m) + ' für dich.'; }
     if (e === 'accept') { pc.trust = clamp(pc.trust + 6, 0, 100); pc.focus = 'extra'; return 'Du gibst Gas – Fokus auf Extraschichten.'; }
     if (e === 'argue') { if (R.chance(0.4)) { pc.trust = clamp(pc.trust + 4, 0, 100); return 'Der Trainer respektiert deine Meinung.'; } pc.trust = clamp(pc.trust - 10, 0, 100); return 'Das kam gar nicht gut an.'; }
-    if (e === 'away') { pc.trust = clamp(pc.trust - 15, 0, 100); pc.offerSeason = null; C.makeOffers(st); return 'Dein Wechselwunsch ist öffentlich. Andere Vereine melden sich.'; }
+    if (e === 'away') { pc.trust = clamp(pc.trust - 15, 0, 100); C.makeOffers(st); return 'Dein Wechselwunsch ist öffentlich. Andere Vereine melden sich.'; }
     if (e === 'mentor') { ['tec', 'pas', 'sho', 'def'].forEach(function (k) { if (p.attr[k] != null && p.pos !== 'TW') p.attr[k] = Math.min(99, p.attr[k] + 0.8); }); if (p.pos === 'TW') p.attr.gk = Math.min(99, p.attr.gk + 1.5); W.recalc(p); return 'Die Extraeinheiten zahlen sich aus.'; }
     if (e === 'charity') { pc.fame = clamp(pc.fame + 2, 0, 100); p.morale = clamp(p.morale + 6, 0, 100); return 'Ein bewegender Tag.'; }
     if (e === 'shitstorm') { pc.fame = clamp(pc.fame + 1, 0, 100); pc.trust = clamp(pc.trust - 6, 0, 100); p.morale = clamp(p.morale - 6, 0, 100); return 'Shitstorm – der Verein bittet um Zurückhaltung.'; }
     if (e === 'retire') { C.retire(st); return 'Du beendest deine Karriere.'; }
+    if (e === 'leadYes' || e === 'leadNo' || e === 'leadWait') return C.leadAnswer(st, e, a.v);
     if (e === 'goon') { pc.retireAsked = st.season; return 'Noch eine Saison!'; }
     return null;
   };
@@ -222,7 +335,7 @@
   C.newSeason = function (st) { // nach st.season++
     var pc = st.pc, p = C.player(st); if (!pc || pc.retired) return;
     if (!p) { pc.retired = true; return; }
-    pc.offers = []; pc.moving = null; C.checkClub(st, p);
+    pc.offers = []; pc.leads = []; if (!(pc.moving && pc.moving.season >= st.season && T.isPending(st, p))) pc.moving = null; C.checkClub(st, p); // Vorvertrag für eine spätere Saison bleibt bestehen
     if (!p.clubId && !(R.life && R.life.onClubless)) { // vereinslos ohne Lebenssimulation: nimmt das beste Angebot an (sonst kommen laufend Angebote)
       var cands = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && W.squad(st, c.id).length < 27; })
         .sort(function (a, b) { return Math.abs(M_avg(st, a, p) - p.ovr) - Math.abs(M_avg(st, b, p) - p.ovr); });

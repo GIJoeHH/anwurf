@@ -303,14 +303,11 @@
   L.marketOffers = function (st, n, role) { // hängt Angebote anderer Vereine an (ohne bestehende zu löschen)
     var pc = st.pc, p = C.player(st); if (!p || n <= 0) return 0;
     var free = !p.clubId, want = p.ovr + (pc.agent ? 2 : 0) + pc.fame / 25, fair = W.fairWage(p) * (1 + pc.fame / 250) * (pc.agent ? 1.12 : 1);
-    var all = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && c.id !== p.clubId && !pc.offers.some(function (o) { return o.clubId === c.id; }); })
-      .map(function (c) { return { c: c, gap: want - posAvg(st, c, p) }; });
-    var cands = all.filter(function (x) { return x.gap > (free ? -9 : -6); }).sort(function (a, b) { return (a.c.league - b.c.league) || (b.gap - a.gap); });
-    if (!cands.length) cands = all.sort(function (a, b) { return (b.c.league - a.c.league) || (b.gap - a.gap); }); // notfalls tiefere Ligen
+    var cands = C.pickClubs(st, n, { fallback: true }); // attraktive Vereine, starke Spieler ohne Abstieg in tiefere Ligen
     var k = 0;
-    cands.slice(0, 12).sort(function () { return R.rand() - 0.5; }).slice(0, n).forEach(function (x) {
+    cands.forEach(function (x) {
       var o = { id: 'm' + tick(st) + '_' + (k++), clubId: x.c.id, wage: rnd(fair * (free ? R.randRange(0.8, 1.0) : R.randRange(1.0, 1.15)), 1000), years: free ? R.randInt(1, 3) : R.randInt(2, 4), fee: !free && p.contract > 1 ? rnd(p.value, 50000) : 0, role: role || (x.gap > 3 ? 'Stammspieler' : x.gap > -1 ? 'Rotation' : 'Herausforderer'), now: free };
-      pc.offers.push(o); if (R.ag) R.ag.enrich(st, o);
+      C.offerTerms(st, o); pc.offers.push(o); if (R.ag) R.ag.enrich(st, o);
     });
     return k;
   };
@@ -343,7 +340,7 @@
     if (p.contract > 2) return { ok: false, msg: 'Die Sportdirektion winkt ab: „Dein Vertrag läuft noch ' + p.contract + ' Saisons. Darüber reden wir später.“' };
     if (st.week - cs.asked < 6 && cs.asked >= 0) return { ok: false, msg: 'Du hast erst vor Kurzem gefragt. Die Sportdirektion meldet sich.' };
     cs.asked = st.week;
-    if (p.contract <= 1) { var d = L.decideRenewal(st, true); return d === 'renew' ? { ok: true, oid: cs.own.id, fresh: true } : { ok: false, no: true, msg: '„Wir müssen ehrlich sein: Wir planen ohne dich. Dein Vertrag wird nicht verlängert.“ Du hast bis zum Sommer Zeit – ' + (pc.agent ? 'dein Berater sucht bereits.' : 'ein Spielerberater kann bei der Suche helfen.') + ' Erste Angebote liegen schon vor.' }; }
+    if (p.contract <= 1) { var d = L.decideRenewal(st, true); return d === 'renew' ? { ok: true, oid: cs.own.id, fresh: true } : { ok: false, no: true, msg: '„Wir müssen ehrlich sein: Wir planen ohne dich. Dein Vertrag wird nicht verlängert.“ Du hast bis zum Sommer Zeit – ' + (pc.agent ? (R.ag && R.ag.g ? R.ag.g(st, 'dein Berater') : 'dein Berater') + ' sucht bereits.' : 'ein Spielerberater kann bei der Suche helfen.') + ' Erste Angebote liegen schon vor.' }; }
     if (L.renewScore(st) > 6) { cs.dec = 'renew'; var o = cs.own = ownOffer(st); return { ok: true, oid: o.id, fresh: true }; }
     return { ok: false, msg: '„Wir sind zufrieden, aber für eine vorzeitige Verlängerung ist es noch zu früh. Zeig dich weiter, dann reden wir.“' };
   };
@@ -401,7 +398,7 @@
     { id: 'c_norenew', cat: 'vertrag', ic: '📭', cd: 1, when: function () { return false; }, ti: 'Gespräch mit der Sportdirektion',
       t: function (c, d) { var cl = c.st.clubs[d.club]; return '„Wir wollen offen zu dir sein: ' + (cl ? cl.short : 'Der Verein') + ' wird deinen Vertrag nach dieser Saison nicht verlängern.“ Bis zum Sommer bleibt dir Zeit, einen neuen Verein zu finden – erste Angebote liegen schon vor.'; },
       o: [{ l: 'Verstanden – ich schaue mich um', fx: function (st) { return L.eff(st, { stress: 2 }); } },
-        { l: 'Berater mit der Suche beauftragen', req: function (c) { return !!c.st.pc.agent; }, fx: function (st) { L.marketOffers(st, 1, 'über Berater'); return 'Dein Berater legt los – ein weiteres Angebot ist schon da.'; } },
+        { l: 'Berater mit der Suche beauftragen', req: function (c) { return !!c.st.pc.agent; }, fx: function (st) { L.marketOffers(st, 1, 'über Berater'); return (R.ag && R.ag.g ? R.ag.g(st, 'Dein Berater') : 'Dein Berater') + ' legt los – ein weiteres Angebot ist schon da.'; } },
         { l: 'Um eine zweite Chance kämpfen', hint: 'Entscheidung kann sich ändern', fx: function (st) { var cs = L.cstat(st); if (chance(0.3)) { cs.dec = null; st.pc.trust = clamp(st.pc.trust + 6, 0, 100); return 'Die Sportdirektion will deine nächsten Wochen abwarten.'; } return 'Die Entscheidung bleibt. ' + L.eff(st, { stress: 3 }); } }] }
   ]);
   C.on.weekly.push(L.onContract);

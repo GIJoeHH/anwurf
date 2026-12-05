@@ -119,7 +119,7 @@
     pc.offers.forEach(function (o) { AG.enrich(st, o); });
   };
   AG.enrich = function (st, o) {
-    var p = C.player(st), a = AG.current(st), pc = st.pc; if (!p || o.info) return o;
+    var p = C.player(st), a = AG.current(st), pc = st.pc; if (C.offerTerms) C.offerTerms(st, o); if (!p || o.info) return o;
     var rank = o.renew ? C.squadRank(st, p) : AG.trueRank(st, p, o.clubId);
     o.info = { rank: rank, chance: AG.chanceText(rank, p.pos) };
     // Verhandlungsgeschick (ersetzt den pauschalen Beraterbonus des Grundmoduls)
@@ -262,8 +262,29 @@
   // ---------- Berater- und Transferereignisse ----------
   function A(ctx) { return ctx.ag; }
   function an(ctx) { return ctx.ag ? ctx.ag.n : 'Dein Berater'; }
+  // Beraterinnen: Texte über den aktuellen Berater in die weibliche Form bringen (Vorname entscheidet, a.f überschreibt)
+  var FEMN = { Sandra: 1, Petra: 1, Julia: 1, Anja: 1, Ines: 1, Sabine: 1, Claudia: 1, Katrin: 1, Nicole: 1, Miriam: 1, Lena: 1, Kerstin: 1, Silke: 1, Melanie: 1, Tanja: 1, Nina: 1, Laura: 1, Lea: 1, Maria: 1, Christina: 1, Birgit: 1, Susanne: 1, Andrea: 1, Monika: 1, Heike: 1, Katja: 1, Jana: 1, Lisa: 1, Anna: 1, Sarah: 1 };
+  AG.fem = function (a) { if (!a) return false; if (a.f != null) return !!a.f; return !!FEMN[String(a.n || '').split(' ')[0]]; };
+  var GW = [[/\bNeuer Berater\b/g, 'Neue Beraterin'], [/\bDein früherer Berater\b/g, 'Deine frühere Beraterin'], [/\bDer Ex-Berater\b/g, 'Die Ex-Beraterin'], [/\bdem Berater\b/g, 'der Beraterin'], [/\bDein Berater\b/g, 'Deine Beraterin'], [/\bdein Berater\b/g, 'deine Beraterin'], [/\bdeinen Berater\b/g, 'deine Beraterin'], [/\bdeinem Berater\b/g, 'deiner Beraterin'], [/\bdeines Beraters\b/g, 'deiner Beraterin'], [/\bMein Berater\b/g, 'Meine Beraterin'], [/\bmein Berater\b/g, 'meine Beraterin'], [/\bmeinen Berater\b/g, 'meine Beraterin'], [/\bmeinem Berater\b/g, 'meiner Beraterin']];
+  var GP = [[/\bEr\b/g, 'Sie'], [/\ber\b/g, 'sie'], [/\bihn\b/g, 'sie'], [/\bihm\b/g, 'ihr'], [/\bSeine\b/g, 'Ihre'], [/\bseine\b/g, 'ihre'], [/\bseinen\b/g, 'ihren'], [/\bseinem\b/g, 'ihrem'], [/\bseiner\b/g, 'ihrer'], [/\bseines\b/g, 'ihres'], [/\bsein\b/g, 'ihr']];
+  AG.g = function (st, s, pron, fem) { if (!s || typeof s !== 'string' || !(fem != null ? fem : AG.fem(AG.current(st)))) return s; GW.forEach(function (r) { s = s.replace(r[0], r[1]); }); if (pron) GP.forEach(function (r) { s = s.replace(r[0], r[1]); }); return s; };
+  // Ereignisse rund um den Berater (ag_…): Titel, Text, Antworten und Chronik passend zum Geschlecht
+  var baseFire = X.fire, baseRes = X.resolve, baseChron = X.chron;
+  X.chron = function (st, cat, ic, ti, x, imp, img) { return baseChron(st, cat, ic, AG.g(st, ti), AG.g(st, x), imp, img); };
+  X.fire = function (st, id, data, fi) {
+    var it = baseFire(st, id, data, fi); if (!it || !AG.fem(AG.current(st))) return it;
+    var pr = /^ag_/.test(id); it.txt = AG.g(st, it.txt, pr); it.ti = AG.g(st, it.ti, pr);
+    var pe = st.pendingEvent && st.pendingEvent.custom; if (pe && pe.cx === it.uid) { pe.t = AG.g(st, pe.t, pr); (pe.o || []).forEach(function (o) { o.l = AG.g(st, o.l, pr); }); }
+    return it;
+  };
+  X.resolve = function (st, uid, i) {
+    var it = (X.ensure(st).inbox || []).filter(function (x) { return x.uid === uid; })[0], fem = AG.fem(AG.current(st)), pr = !!it && /^ag_/.test(it.id), n0 = (X.ensure(st).chron || []).length;
+    var m = baseRes(st, uid, i); if (!fem) return m;
+    var ch = X.ensure(st).chron; if (pr && ch && ch.length > n0 && ch[0]) { ch[0].x = AG.g(st, ch[0].x, true, true); ch[0].ti = AG.g(st, ch[0].ti, true, true); }
+    return AG.g(st, m, pr, true);
+  };
   function clubOf(st, d) { return d && d.club && st.clubs[d.club]; }
-  function randClub(st, p, better) { var cs = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && c.id !== p.clubId && (!better || c.league <= (C.club(st) ? C.club(st).league : 3)); }); return cs.length ? R.pick(cs) : null; }
+  function randClub(st, p, better) { var pk = C.pickClubs && C.pickClubs(st, 1, better && C.club(st) ? { maxLeague: C.club(st).league } : null); if (pk && pk.length) return pk[0].c; var cs = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league && c.id !== p.clubId && (!better || c.league <= (C.club(st) ? C.club(st).league : 3)); }); return cs.length ? R.pick(cs) : null; }
   function offerFrom(st, c, f) { var p = C.player(st), o = { id: 'x' + tick(st) + c.id, clubId: c.id, wage: Math.round(W.fairWage(p) * f / 1000) * 1000, years: R.randInt(2, 4), fee: p.contract > 1 ? Math.round(p.value / 50000) * 50000 : 0, role: 'Anfrage', viaAgent: true }; st.pc.offers.push(o); AG.enrich(st, o); return o; }
   X.add('berater', [
     { id: 'ag_first', cat: 'berater', ic: '💼', w: 1.4, once: true, when: function (c) { return !c.ag && c.pc.fame >= 6 && c.age >= 16; }, ti: 'Erste Beraterinteressenten', t: function (c) { return 'Nach deinen ersten Auftritten melden sich Spielerberater bei dir' + (c.age < 18 ? ' und deinen Eltern' : '') + '. Unter „Berater & Verträge“ kannst du Agenturen vergleichen.'; },
@@ -279,7 +300,7 @@
       o: [{ l: 'Angebot anfordern', fx: function (st, c, d) { var cl = clubOf(st, d); if (!cl) return ''; offerFrom(st, cl, R.randRange(1, 1.2)); return 'Angebot liegt vor.'; } }, { l: 'Zweite Meinung (Scout) einholen', fx: function (st, c, d) { var cost = Math.round(Math.max(800 * K, c.p.wage * 0.005) / 100) * 100; if (R.pf) R.pf.book(st, -cost, 'Beratungskosten'); var a = A(c); if (a && d.claim < d.rank) { AG.know(st, a.id, 'hon', 2); AG.trust(st, -7, 'Einsatzchancen schöngeredet'); return 'Der Scout sieht dich dort nur als Nr. ' + d.rank + '. Dein Berater hat übertrieben.'; } if (a) AG.know(st, a.id, 'hon', 1); return 'Der Scout bestätigt: Nr. ' + d.rank + '.'; } }, { l: 'Kein Interesse', fx: function () { return 'Abgehakt.'; } }] },
     { id: 'ag_push', cat: 'berater', ic: '💸', follow: true, inbox: true, exp: 3, cd: 20, ti: 'Dein Berater drängt', t: function (c, d) { var cl = clubOf(c.st, d) || randClub(c.st, c.p, true); if (cl) d.club = cl.id; return '„Du bist Stammspieler, klar – aber ' + (cl ? cl.name : 'ein Verein') + ' würde deutlich mehr zahlen. Jetzt ist dein Marktwert am höchsten. Wir sollten wechseln!“'; },
       o: [{ l: 'Wechsel anbahnen lassen', fx: function (st, c, d) { var cl = clubOf(st, d) || randClub(st, c.p, true); if (!cl) return ''; offerFrom(st, cl, R.randRange(1.15, 1.45)); X.eff(st, { coach: -3, board: -3 }); X.mem(st, 'pushed', 1); return 'Angebot von ' + cl.short + ' liegt vor. Im Verein spricht sich das herum.'; } },
-        { l: 'Nach seiner Provision fragen', fx: function (st, c) { var a = A(c); if (!a) return ''; AG.know(st, a.id, 'comm', 1); if (a.a.hon >= 55) { AG.trust(st, 2, 'Offen über Provision gesprochen'); return 'Er nennt offen seine Provision. Immerhin ehrlich.'; } AG.trust(st, -3, 'Weicht bei Provision aus'); return 'Er weicht aus. Das gibt dir zu denken.'; } },
+        { l: 'Nach der Provision fragen', fx: function (st, c) { var a = A(c); if (!a) return ''; AG.know(st, a.id, 'comm', 1); if (a.a.hon >= 55) { AG.trust(st, 2, 'Offen über Provision gesprochen'); return 'Er nennt offen seine Provision. Immerhin ehrlich.'; } AG.trust(st, -3, 'Weicht bei Provision aus'); return 'Er weicht aus. Das gibt dir zu denken.'; } },
         { l: 'Ich bleibe – Thema erledigt', fx: function (st, c) { var a = A(c); if (a && a.a.loy < 45) { AG.trust(st, -3); return 'Er ist verstimmt.'; } return X.eff(st, { coach: 1, board: 2 }); } }] },
     { id: 'ag_fake', cat: 'berater', ic: '🌍', follow: true, inbox: true, exp: 3, cd: 60, ti: 'Angeblicher Spitzenverein', t: function (c) { return an(c) + ': „Ganz vertraulich: Ein europäischer Topclub ist konkret an dir interessiert. Unterschreib auf keinen Fall die Verlängerung, da kommt etwas viel Größeres!“'; },
       o: [{ l: 'Ihm vertrauen – Verlängerung liegen lassen', fx: function (st, c) { var ag = AG.ensure(st); ag.fakeOn = { t: tick(st), real: c.ag ? R.chance(c.ag.a.hon / 140) : false }; X.setFlag(st, 'fakeRelied', 1); X.later(st, R.randInt(4, 8), 'ag_fake_reveal', {}); return 'Du wartest auf das große Angebot.'; } },
@@ -328,7 +349,7 @@
     { id: 'ag_rival_client', cat: 'berater', ic: '🔀', cd: 80, when: function (c) { return !!c.ag && !!c.rival && c.ag.a.comm > 50; }, ti: 'Gleicher Berater wie dein Rivale', t: function (c) { return 'Überraschung: ' + c.rival.name + ', dein Konkurrent im Kader, hat jetzt denselben Berater wie du.'; },
       o: [{ l: 'Kein Problem', fx: function (st, c) { c.ag.cl.push({ name: c.rival.name, pos: c.p.pos, clubId: c.p.clubId }); return 'Abwarten.'; } }, { l: 'Exklusivität verlangen', fx: function (st, c) { if (c.ag.a.loy > 55) { AG.trust(st, 4, 'Hat dich bevorzugt'); return 'Er gibt den Rivalen an einen Kollegen ab.'; } AG.trust(st, -6, 'Verweigert Exklusivität'); c.ag.cl.push({ name: c.rival.name, pos: c.p.pos, clubId: c.p.clubId }); return 'Er lehnt ab.'; } }] },
     { id: 'ag_scandal', cat: 'berater', ic: '🚨', cd: 200, w: 0.4, when: function (c) { return !!c.ag && c.ag.a.hon < 40; }, ti: 'Ermittlungen gegen deinen Berater', t: function (c) { return 'Gegen ' + an(c) + ' wird wegen fragwürdiger Provisionszahlungen ermittelt. Die Presse fragt dich nach deiner Meinung.'; },
-      o: [{ l: 'Trennung verkünden', fx: function (st) { AG.fire(st, true); return X.eff(st, { press: 4, board: 3 }); } }, { l: 'Hinter ihm stehen', fx: function (st, c) { AG.know(st, c.ag.id, 'hon', 2); return X.eff(st, { press: -6 }); } }] },
+      o: [{ l: 'Trennung verkünden', fx: function (st) { AG.fire(st, true); return X.eff(st, { press: 4, board: 3 }); } }, { l: 'Rückendeckung geben', fx: function (st, c) { AG.know(st, c.ag.id, 'hon', 2); return X.eff(st, { press: -6 }); } }] },
     { id: 'ag_self_neg', cat: 'vertrag', ic: '🧑‍💼', cd: 60, when: function (c) { return !c.ag && c.pro && c.p.contract <= 1 && c.st.week > 12; }, ti: 'Ohne Berater verhandeln', t: function () { return 'Der Verein bittet dich direkt zum Vertragsgespräch – ganz ohne Berater.'; },
       o: [{ l: 'Selbstbewusst verhandeln', fx: function (st, c) { var pS = 0.3 + c.cx.per.conf / 200; var f = W.fairWage(c.p) * (R.rand() < pS ? 1.05 : 0.88); var o = { id: 'own' + tick(st), clubId: c.p.clubId, renew: true, wage: Math.round(f / 1000) * 1000, years: R.randInt(2, 3) }; st.pc.offers.push(o); AG.enrich(st, o); return 'Angebot liegt vor: ' + R.fmtMoney(o.wage) + '/Jahr.'; } }, { l: 'Doch einen Berater suchen', fx: function (st) { X.setFlag(st, 'agMarket', 1); return 'Der Beratermarkt steht dir offen.'; } }] },
     { id: 'ag_two_advisors', cat: 'berater', ic: '🤼', cd: 70, when: function (c) { return !!c.ag && !!c.fa && c.pc.offers.some(function (o) { return !o.renew && o.rec && o.rec.r === 'accept'; }) && c.sec <= 3; }, ti: 'Zwei Berater, zwei Meinungen', t: function (c) { return an(c) + ' drängt auf den lukrativen Wechsel. ' + c.fa.n + ', dein Finanzberater, hält dagegen: „Finanziell hast du das gar nicht nötig – und du verlierst dein Umfeld.“'; },

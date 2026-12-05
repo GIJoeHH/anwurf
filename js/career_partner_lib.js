@@ -165,7 +165,7 @@
       coach: { img: 'thought', s: '„Hast du schon mit {coach} gesprochen? Vielleicht weißt du dann besser, woran du bist.“', o: [
         ['Ich werde morgen mit ihm reden.', '„Gut. Erzähl mir danach, wie es war.“', { partner: 2, conf: 1 }, null, function (st) { P.open(st, 'coachp'); P.todo(st, 'coachp', 'Mit dem Trainer über deine Rolle sprechen (gegenüber {n} angekündigt)'.replace('{n}', P.partner(st).name.split(' ')[0]), 'coach'); }],
         ['Ich weiß nicht, ob das etwas bringt.', { c_offen: '„Nicht fragen bringt sicher nichts.“', def: '„Denk drüber nach.“' }, {}],
-        ['Mein Berater kümmert sich bereits darum.', '„Dann bin ich gespannt, was {ag} herausfindet.“', {}, null, function (st) { P.open(st, 'agentp'); P.todo(st, 'agentp', 'Mit dem Berater über deine Situation sprechen', 'agent'); }, function (c) { return !!c.ag; }]] },
+        ['{agMein} kümmert sich bereits darum.', '„Dann bin ich gespannt, was {ag} herausfindet.“', {}, null, function (st) { P.open(st, 'agentp'); P.todo(st, 'agentp', 'Mit dem Berater über deine Situation sprechen', 'agent'); }, function (c) { return !!c.ag; }]] },
       other: { img: 'thought', s: function (c, p) { return P.isOpen(p, 'quarrel') ? '„Ist es wegen unseres Streits neulich?“' : P.isOpen(p, 'workstress') ? '„Machst du dir Sorgen, weil ich gerade so viel arbeite?“' : (c.cx.per.stress > 60 ? '„Ist es einfach alles zusammen? Du hast viel um die Ohren.“' : '„Du kannst es mir sagen, wenn du so weit bist.“'); }, o: [
         ['Ja – lass uns darüber reden.', function (c, p) { return P.isOpen(p, 'quarrel') ? '„Ich war auch nicht fair.“ Ihr räumt den Streit aus.' : '„Danke, dass du offen bist.“'; }, { partner: 3, stress: -2 }, null, function (st) { P.close(st, 'quarrel', 'geklärt'); }],
         ['Es ist nichts Konkretes.', '„Okay. Ich frage nicht weiter.“', {}]] } } },
@@ -262,9 +262,9 @@
         ['Mehr Zeit mit dir und der Familie.', '„Darauf freue ich mich jetzt schon.“', { partner: 3 }],
         ['Keine Ahnung.', '„Dann finden wir es zusammen heraus.“', { partner: 1 }]] } } },
     { id: 's30', cat: 'sport', len: 'kurz', cd: 50, when: function (c) { return c.ag && c.st.phase === 'season'; }, nodes: { start: { img: 'relaxed', s: '{n}: „Was sagt eigentlich {ag} zu deiner Situation im Verein?“', o: [
-      ['Er ist zufrieden.', '„Dann bin ich es auch.“', {}],
-      ['Ich sollte ihn mal wieder anrufen.', '„Mach das. Und erzähl mir dann.“', {}, null, function (st) { P.open(st, 'agentp'); P.todo(st, 'agentp', 'Mit dem Berater über die Lage sprechen', 'agent'); }],
-      ['Ich vertraue ihm nicht ganz.', { c_offen: '„Dann sprich das an. Oder such dir jemand anderen.“', def: '„Das klingt nicht gut.“' }, {}]] } } }
+      ['{agEr} ist zufrieden.', '„Dann bin ich es auch.“', {}],
+      ['Ich sollte {agihn} mal wieder anrufen.', '„Mach das. Und erzähl mir dann.“', {}, null, function (st) { P.open(st, 'agentp'); P.todo(st, 'agentp', 'Mit dem Berater über die Lage sprechen', 'agent'); }],
+      ['Ich vertraue {agihm} nicht ganz.', { c_offen: '„Dann sprich das an. Oder such dir jemand anderen.“', def: '„Das klingt nicht gut.“' }, {}]] } } }
   );
   P.add(A);
 })(RFM);

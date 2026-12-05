@@ -111,11 +111,11 @@
     // Angebote
     if (!R.cx) {
     h += '<div class="panel" style="margin-top:14px"><h2>Verträge & Angebote</h2>';
-    if (pc.moving) { var to = st.clubs[pc.moving.to]; h += '<p>' + U.lc('arrow-left-right', 15) + ' Wechsel zu <b>' + esc(to.name) + '</b> zur neuen Saison ist vereinbart.</p>'; }
+    if (pc.moving) { var to = st.clubs[pc.moving.to]; h += '<p>' + U.lc('arrow-left-right', 15) + ' Wechsel zu <b>' + esc(to.name) + '</b> ' + esc(R.pc.moveText(st, pc.moving.season)) + ' ist vereinbart.' + (pc.signOnDue ? ' Handgeld bei Ankunft: ' + money(pc.signOnDue.amt) + '.' : '') + '</p>'; }
     else if (!pc.offers.length) h += '<p class="muted small">Zurzeit keine Angebote. Ab der Rückrunde melden sich Vereine – öfter mit Berater, guter Form und hoher Bekanntheit.</p>';
     else h += '<div class="scroll"><table class="t"><tr><th>Verein</th><th>Rolle</th><th class="num">Gehalt/Jahr</th><th class="num">Laufzeit</th><th class="num">Ablöse</th><th></th></tr>' + pc.offers.map(function (o) {
       var oc = st.clubs[o.clubId];
-      return '<tr><td>' + U.clubLink(oc, true) + ' <span class="muted small">' + D.leagueNames[oc.league] + '</span></td><td>' + (o.renew ? 'Verlängerung' : esc(o.role)) + '</td><td class="num">' + money(o.wage) + '</td><td class="num">' + o.years + ' J.</td><td class="num">' + (o.renew ? '–' : o.fee ? money(o.fee) : 'ablösefrei') + '</td><td class="num"><button class="sm primary" data-act="pcAccept" data-id="' + o.id + '">Annehmen</button> <button class="sm" data-act="pcDecline" data-id="' + o.id + '">Ablehnen</button></td></tr>';
+      return '<tr><td>' + U.clubLink(oc, true) + ' <span class="muted small">' + D.leagueNames[oc.league] + '</span></td><td>' + (o.renew ? 'Verlängerung' : esc(o.role)) + '</td><td class="num">' + money(o.wage) + '</td><td class="num">' + o.years + ' J.</td><td class="num">' + (o.renew ? '–' : o.fee ? money(o.fee) : 'ablösefrei') + (o.signOn ? '<br><span class="small">Handgeld ' + money(o.signOn) + '</span>' : '') + (o.pre && o.at > st.season ? '<br><span class="small">Vorvertrag ab ' + R.transfers.joinLabel(o.at) + '</span>' : '') + '</td><td class="num"><button class="sm primary" data-act="pcAccept" data-id="' + o.id + '">Annehmen</button> <button class="sm" data-act="pcDecline" data-id="' + o.id + '">Ablehnen</button></td></tr>';
     }).join('') + '</table></div>';
     h += '</div>';
     }

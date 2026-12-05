@@ -122,7 +122,7 @@
         case 'club': return c.c ? c.c.short : 'dem Verein'; case 'coach': return c.coachN; case 'opp': return c.sp.opp || 'dem Gegner'; case 'res': return c.sp.res || '';
         case 'city': return c.city || 'der Stadt'; case 'home': return p.city || 'hier'; case 'kid': return c.kid ? c.kid.name.split(' ')[0] : ''; case 'me': return c.first || '';
         case 'mem': return m ? m.ref : 'unser erstes Treffen'; case 'sw': return c.sw; case 'place': return p.place || 'Arbeit'; case 'goal': return p.goal || 'eigene Ziele';
-        case 'yrs': return String(Math.max(1, c.st.season - (p.sinceS || c.st.season))); case 'ag': return c.ag ? c.ag.n.split(' ')[0] : 'dein Berater';
+        case 'yrs': return String(Math.max(1, c.st.season - (p.sinceS || c.st.season))); case 'ag': return c.ag ? c.ag.n.split(' ')[0] : 'dein Berater'; case 'agEr': return R.ag && R.ag.fem(c.ag) ? 'Sie' : 'Er'; case 'agihn': return R.ag && R.ag.fem(c.ag) ? 'sie' : 'ihn'; case 'agihm': return R.ag && R.ag.fem(c.ag) ? 'ihr' : 'ihm'; case 'agMein': return R.ag && R.ag.fem(c.ag) ? 'Meine Beraterin' : 'Mein Berater';
         case 'to': return c.pc.moving && c.st.clubs[c.pc.moving.to] ? c.st.clubs[c.pc.moving.to].short : (c.offers[0] && c.st.clubs[c.offers[0].clubId] ? c.st.clubs[c.offers[0].clubId].short : 'dem neuen Verein');
         case 'tocity': var to = c.pc.moving ? c.st.clubs[c.pc.moving.to] : c.offers[0] ? c.st.clubs[c.offers[0].clubId] : null; return to ? to.city : 'der neuen Stadt';
         default: return a;

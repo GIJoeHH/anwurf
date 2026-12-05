@@ -932,7 +932,7 @@
   add('life_partner_talk', function (st, c) {
     var lf = st.mx.life, pt = lf.partner; if (!pt) return null; var n = fnm(pt), t = tick(st), j = MX.ptJrn(st), next = pt.stage + 1, stepOk = pt.stage >= 2 && pt.stage < 5 && t - (pt.stageT || pt.since || 0) >= 12;
     var stepL = { 3: 'Zusammenziehen vorschlagen', 4: 'Einen Heiratsantrag machen', 5: 'Die Hochzeit planen' }[next];
-    function step() { pt.stage = next; pt.stageT = t; lf.status = next >= 5 ? 'verheiratet' : next === 4 ? 'verlobt' : 'partner'; MX.chron(st, next === 5 ? '💒' : next === 4 ? '💍' : '🏡', MX.LSTAGE[next], 'Mit ' + pt.name + '.', next >= 4 ? 3 : 2); }
+    function step() { pt.stage = next; pt.stageT = t; lf.status = next >= 5 ? 'verheiratet' : next === 4 ? 'verlobt' : 'partner'; if (next === 5) lf.wedQ = t + 1; MX.chron(st, next === 5 ? '💒' : next === 4 ? '💍' : '🏡', MX.LSTAGE[next], 'Mit ' + pt.name + '.', next >= 4 ? 3 : 2); }
     var crisisOpts = [
       O('Zuhören und feste freie Abende versprechen', function () { MX.say(st, 'life_promise', 'Freie Abende versprochen'); lf.promiseT = t; pt.crisis = 0; return end('Ihr redet bis spät in die Nacht. „Ich nehme dich beim Wort.“', fx(st, { partner: 8, stress: -2 })); }, { def: true }),
       O('Einen Kurzurlaub vorschlagen', function () { pt.crisis = 0; return end('Zwei Tage ' + (HB ? 'Ostsee' : 'Nordsee') + ' – nur ihr beide, das Diensthandy bleibt im Hotelsafe.', fx(st, { partner: 10, stress: -8, cash: [-(D.MONEY ? 80 : 800), 'Privat'] })); }),
@@ -1002,8 +1002,27 @@
     var lf = st.mx.life, pt = lf.partner; if (!pt) return null; var next = pt.stage + 1, lbl = { 3: 'Zusammenziehen', 4: 'Heiratsantrag', 5: 'Hochzeit' }[next];
     return { title: lbl + '?', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '💍', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
       nodes: { start: { say: next === 3 ? '„Wollen wir zusammenziehen?“' : next === 4 ? 'Du denkst über einen Heiratsantrag nach. Der Ring liegt schon in der Schublade.' : 'Die Hochzeit steht an – mitten in der Saison?', opts: [
-        O('Ja!', function () { pt.stage = next; lf.status = next >= 5 ? 'verheiratet' : next === 4 ? 'verlobt' : 'partner'; MX.chron(st, next === 5 ? '💒' : next === 4 ? '💍' : '🏡', MX.LSTAGE[next], 'Mit ' + pt.name + '.', next >= 4 ? 3 : 2); return end('Ein großer Schritt.', fx(st, { partner: 10, stress: -5 })); }, { def: true }),
+        O('Ja!', function () { pt.stage = next; lf.status = next >= 5 ? 'verheiratet' : next === 4 ? 'verlobt' : 'partner'; if (next === 5) lf.wedQ = tick(st) + 1; MX.chron(st, next === 5 ? '💒' : next === 4 ? '💍' : '🏡', MX.LSTAGE[next], 'Mit ' + pt.name + '.', next >= 4 ? 3 : 2); return end('Ein großer Schritt.', fx(st, { partner: 10, stress: -5 })); }, { def: true }),
         O('Noch nicht', function () { return end('„Okay … dann eben später.“', fx(st, { partner: -6 })); })
+      ] } } };
+  });
+  // Nach der Hochzeit: gemeinsamer Name? Bei einer Sportjournalistin als Partnerin eine strategische Frage
+  MX.myLast = function (st) { var p = String((st.manager && st.manager.name) || '').trim().split(/\s+/); return p.length > 1 ? p[p.length - 1] : ''; };
+  MX.ptRename = function (st, last) { var pt = st.mx.life.partner; if (!pt || !last) return; var j = MX.ptJrn(st), old = pt.name, nm = old.split(' ')[0] + ' ' + last; if (nm === old) return; pt.oldName = pt.oldName || old; pt.name = nm; if (j) j.name = nm; MX.chron(st, '🪪', 'Neuer Name', old + ' heißt jetzt ' + nm + '.', 1); };
+  add('life_wedname', function (st, c) {
+    var lf = st.mx.life, pt = lf.partner, my = MX.myLast(st); if (!pt || pt.stage < 5 || !my) return null; var n = fnm(pt), j = MX.ptJrn(st), parts = pt.name.split(' '), own = parts.slice(1).join(' ');
+    if (!own || own === my || own.indexOf(my) >= 0) return null;
+    var fem = MX.CFEM.indexOf(parts[0]) >= 0, jr = fem ? 'Journalistin' : 'Journalist', rp = fem ? 'Reporterin' : 'Reporter';
+    var say = j ? n + ' dreht den Ring am Finger. „Wie heißen wir jetzt eigentlich? Wenn bei ' + j.outlet + ' plötzlich ‚' + n + ' ' + my + '‘ über deinem Verein steht, weiß jeder sofort Bescheid.“'
+      : n + ' sitzt mit den Unterlagen vom Standesamt am Küchentisch. „Wir müssen uns noch entscheiden: Wie heißen wir in Zukunft?“';
+    return { title: 'Ein gemeinsamer Name?', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '🪪', who: { pt: 1, n: pt.name, role: 'Verheiratet · ' + pt.job, ic: '❤️' },
+      nodes: { start: { say: say, opts: [
+        O('Gemeinsam deinen Nachnamen tragen (' + my + ')', function () { MX.ptRename(st, my); if (j) return end(n + ' ' + my + ' strahlt – und schreibt ab jetzt unter deinem Namen. In der Redaktion gilt ' + (fem ? 'sie' : 'er') + ' als befangen, die Konkurrenz spottet über die „Hofberichterstattung“.', fx(st, { partner: 3, media: -3, jrn: [j.id, -1] }));
+          return end('„' + n + ' ' + my + '. Klingt gut.“ Die Glückwunschkarten kommen schon mit dem neuen Namen.', fx(st, { partner: 3, stress: -1 })); }, { def: !j }),
+        O('Jeder behält den eigenen Namen', function () { if (j) return end('Strategisch klug: Als ' + rp + ' bleibt ' + n + ' unabhängig, und euer Privatleben bleibt aus den Schlagzeilen. „So kann ich weiter ehrlich über den Verein schreiben.“', fx(st, { partner: 3, media: 1 }));
+          return end('„Ich bleibe ' + pt.name + ', du bleibst du.“ Für euch beide passt das.', fx(st, { partner: 1 })); }, { def: !!j, hint: j ? 'Als ' + jr + ' bleibt ' + (fem ? 'sie' : 'er') + ' unabhängig' : '' }),
+        O('Einen Doppelnamen wählen (' + own + '-' + my + ')', function () { MX.ptRename(st, own + '-' + my); if (j) return end('Der Doppelname steht ab jetzt unter jedem Artikel. Kollegen ziehen ' + n + ' damit auf, ganz neutral wirkt es nicht mehr.', fx(st, { partner: 2, media: -1 }));
+          return end('„' + own + '-' + my + '. Ein bisschen lang, aber es sind wir beide.“', fx(st, { partner: 2 })); })
       ] } } };
   });
   add('life_move', function (st, c) {

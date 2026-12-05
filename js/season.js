@@ -722,8 +722,20 @@
       }
       W.recalc(p);
     }
+    S.devTrack(st, club);
   };
 
+  // Entwicklungsverlauf des eigenen Vereins: Stand zum Saisonstart je Spieler und Ø-Stärke pro Woche (für die Trainingsansicht)
+  S.devTrack = function (st, club) {
+    if (!club || !club.userControlled) return;
+    var sq = W.squad(st, club.id); if (!sq.length) return;
+    var dv = club.devH = club.devH || { h: [] }, t = st.tick || 0;
+    if (dv.s !== st.season) { dv.s = st.season; dv.p0 = {}; dv.h0 = dv.h.length ? dv.h[dv.h.length - 1][1] : null; dv.past = dv.past || []; if (dv.last) dv.past.push(dv.last); if (dv.past.length > 25) dv.past.shift(); }
+    var vals = sq.map(function (p) { var v = Math.round(W.overallFor(p, p.pos) * 100) / 100; if (dv.p0[p.id] == null) dv.p0[p.id] = v; return v; }).sort(function (x, y) { return y - x; });
+    var top = vals.slice(0, Math.max(1, Math.ceil(vals.length / 2))), avg = Math.round(top.reduce(function (x, y) { return x + y; }, 0) / top.length * 100) / 100;
+    if (!dv.h.length || dv.h[dv.h.length - 1][0] !== t) { dv.h.push([t, avg]); if (dv.h.length > 260) dv.h.shift(); } else dv.h[dv.h.length - 1][1] = avg;
+    dv.last = { s: st.season, v: avg };
+  };
   S.applyCamp = function (st, club, campId) {
     var c = D.camps.filter(function (x) { return x.id === campId; })[0], winter = st.phase === 'winter';
     if (!c || (winter ? st.winterCampDone : st.campDone)) return { ok: false, why: 'Trainingslager bereits absolviert' };

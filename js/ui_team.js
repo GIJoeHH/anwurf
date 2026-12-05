@@ -519,6 +519,7 @@
         '<div class="fx-list">' + plus.join('') + minus.join('') + '</div></div>';
     });
     h += '</div>';
+    if (U.trainDevPanel) h += U.trainDevPanel(st, c);
     h += '<div class="sec-h">Trainingslager <span style="margin-left:auto">je Pause ein Lager, dauert eine Woche</span></div><div class="camp-cards">';
     var weeks = S.planWeeks(st), canPlan = S.planOwnerIsUser(st) && U.can('business') || st.manager.role === 'manager', plan = st.plan || {};
     var free = weeks.filter(function (w) { return !w.past && !w.cup && !plan[w.k]; })[0];

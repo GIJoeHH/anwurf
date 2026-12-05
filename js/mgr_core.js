@@ -459,6 +459,7 @@
     if (pt) { pt.v = clamp(pt.v - (lf.stress > 70 ? 0.8 : 0.25) + (tick(st) - lf.lastDate <= 2 ? 0.4 : 0) - MX.affs(st).length * 0.3, 0, 100); if (pt.v < 12 && pt.stage < 5) MX.breakup(st, 'Zu wenig gemeinsame Zeit.'); }
     // Kontakte: lose Bekanntschaften verblassen, heimliche Beziehungen wollen gepflegt werden und belasten
     var t = tick(st);
+    if (lf.wedQ && t >= lf.wedQ) { lf.wedQ = 0; if (pt && pt.stage >= 5) MX.start(st, 'life_wedname', {}, { prio: 6 }); }
     (lf.cands || []).slice().forEach(function (y) {
       if (y.aff) { y.v = clamp(y.v - (t - (y.lastD || t) > 3 ? 2.5 : 0.8), 0, 100); lf.stress = clamp(lf.stress + 0.8, 0, 100); if (y.v < 35) MX.candEnd(st, y.id, y.name + ' hat genug vom Versteckspiel und meldet sich nicht mehr.'); }
       else { y.v = clamp(y.v - ((y.stage || 0) ? 0.4 : 1), 0, 100); if (y.v < 30 || (!(y.stage || 0) && t - (y.met || t) > 14)) lf.cands.splice(lf.cands.indexOf(y), 1); }

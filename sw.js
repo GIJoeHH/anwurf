@@ -1,5 +1,5 @@
 /* ANWURF! – Service Worker für den Offline-Betrieb (automatisch erzeugt von web/deploy.sh, nicht von Hand ändern) */
-const VERSION = 'f0578471c7';
+const VERSION = 'df632c30cf';
 const CACHE = 'anwurf-' + VERSION;
 const CORE = [
   './',

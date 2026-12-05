@@ -463,6 +463,7 @@
     if (pt && lf.kidPlan && !lf.preg && pt.stage >= 4 && MX.ptFem && MX.ptFem(pt) && (lf.newborn == null || t - lf.newborn >= 40)) { lf.kidTry = (lf.kidTry || 0) + 1; if (hr('kidtry' + t + (st.seed || 0), 22) < Math.min(0.2, 0.035 + 0.003 * lf.kidTry)) { lf.kidTry = 0; lf.preg = { due: t + 32 + Math.floor(hr('kiddue' + t, 23) * 7), g: hr('kidg' + t + (st.seed || 0), 24) < 0.5 ? 'a' : 'b', t: t }; MX.chron(st, '🤰', 'Ihr erwartet ein Kind', pt.name + ' ist schwanger.', 3); MX.start(st, 'life_preg', {}, { prio: 7 }); } }
     if (lf.preg && !lf.preg.name && !lf.preg.asked && lf.preg.due - t <= 10) { lf.preg.asked = 1; MX.start(st, 'life_kidname', {}, { prio: 5 }); }
     if (lf.preg && t >= lf.preg.due && MX.birth) { var nk = MX.birth(st); if (nk) MX.start(st, 'life_birth', { kid: nk.id }, { prio: 8 }); }
+    if (MX.kidWeek) MX.kidWeek(st);
     if (lf.newborn != null && t - lf.newborn < 8) lf.stress = clamp(lf.stress + 0.4, 0, 100);
     if (lf.wedQ && t >= lf.wedQ) { lf.wedQ = 0; if (pt && pt.stage >= 5) MX.start(st, 'life_wedname', {}, { prio: 6 }); }
     (lf.cands || []).slice().forEach(function (y) {

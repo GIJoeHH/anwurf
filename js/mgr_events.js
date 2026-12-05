@@ -1037,7 +1037,7 @@
   MX.setKidName = function (st, kidId, first) { first = String(first || '').replace(/[<>"]/g, '').trim().slice(0, 24); if (!first) return false; var lf = st.mx.life;
     if (!kidId) { if (!lf.preg) return false; lf.preg.name = first; return true; }
     var k = (lf.kids || []).filter(function (y) { return y.id === kidId; })[0]; if (!k || k.renamed) return false; // nachträglich nur einmal
-    var old = k.name, rest = String(k.name).split(' ').slice(1).join(' '); k.name = (first + ' ' + rest).trim(); if (old !== k.name) { k.renamed = true; MX.chron(st, '📝', 'Neuer Name', old + ' heißt jetzt ' + k.name + '.', 1); } return true; };
+    var old = k.name, rest = String(k.name).split(' ').slice(1).join(' '); k.name = (first + ' ' + rest).trim(); if (old !== k.name) { k.renamed = true; var kp = k.pid && st.players[k.pid]; if (kp) kp.first = first; MX.chron(st, '📝', 'Neuer Name', old + ' heißt jetzt ' + k.name + '.', 1); } return true; };
   MX.birth = function (st) { var lf = st.mx.life, pr = lf.preg; if (!pr) return null; var g = pr.g || 'b', last = MX.kidLast(st), t = tick(st);
     var k = { id: 'mk' + t + '_' + ((lf.kids || []).length + 1), name: (pr.name || MX.kidNames(st, g, 'b' + t, 1)[0]) + (last ? ' ' + last : ''), g: g, born: st.season, bornT: t };
     lf.kids = (lf.kids || []).concat([k]); lf.preg = null; lf.newborn = t; if (lf.partner && lf.kids.length >= (MX.kidWish(lf.partner) >= 75 ? 3 : 2)) lf.kidPlan = false;
@@ -1077,6 +1077,83 @@
         O('Zwei Wochen Elternzeit – der Co-Trainer übernimmt', function () { return end('Zwei Wochen Windeln, Nächte auf dem Sofa und ganz viel Nähe. Der Vorstand murrt kurz, die Fans finden es sympathisch.', fx(st, { partner: 10, stress: -4, board: -2, fans: 1 })); }, { def: true }),
         O('Ein paar Tage frei, dann zurück', function () { return end('Drei Tage nur für euch, dann wieder auf den Platz. Ein guter Kompromiss.', fx(st, { partner: 4, stress: -1 })); }),
         O('Direkt zurück an die Seitenlinie', function () { return end('Du stehst am Samstag an der Linie. ' + (n ? n + ' sagt nichts – aber das sagt genug.' : 'Zu Hause wartet ein kleines Bündel.'), fx(st, { partner: -6, stress: 3, board: 1 })); })
+      ] } } };
+  });
+  // ---------- Kinder werden älter: Meilensteine, Sohn im eigenen Nachwuchs, Weg zu den Profis ----------
+  var SPORT = HB ? 'Handball' : 'Fußball';
+  MX.kidAge = function (st, k) { return Math.max(0, st.season - k.born); };
+  MX.kidFoot = function (k) { if (k.foot == null) k.foot = Math.round(hash('kfoot' + k.id + k.name) % 100); return k.foot; };
+  MX.kidFirst = function (k) { return String(k.name).split(' ')[0]; };
+  MX.kidPlayer = function (st, k) { return k.pid ? st.players[k.pid] || null : null; };
+  MX.kidToYouth = function (st, k, bonus) {
+    var club = S.userClub(st); if (!club || k.pid) return null; var q = (E.level(club, 'jugend').q || 1) + 1, y = W.genYouth(st, club, q), parts = String(k.name).split(' ');
+    y.first = parts[0]; y.last = parts.slice(1).join(' ') || MX.kidLast(st) || y.last; y.age = MX.kidAge(st, k);
+    y.pot = clamp(Math.round(y.ovr + 8 + MX.kidFoot(k) * 0.25 + (bonus || 0)), y.ovr + 5, 94); y.mgrKid = k.id; W.recalc(y); k.pid = y.id; k.yAsk = 1;
+    MX.chron(st, '🎽', 'Im eigenen Nachwuchs', k.name + ' spielt jetzt im Leistungszentrum von ' + club.name + '.', 3); return y; };
+  MX.kidYear = function (st) {
+    var lf = st.mx.life, club = S.userClub(st);
+    (lf.kids || []).forEach(function (k) {
+      var a = MX.kidAge(st, k), son = k.g !== 'a', f = MX.kidFirst(k), ft = MX.kidFoot(k), seen = k.ms = k.ms || {};
+      function ms(age, ic, ti, x) { if (a === age && !seen[age]) { seen[age] = 1; MX.chron(st, ic, ti, x, 1); } }
+      ms(1, '👣', 'Erste Schritte', f + ' läuft – und zwar überallhin.');
+      ms(3, '🧸', 'Kita', f + ' geht jetzt in die Kita.');
+      if (son && ft >= 40) ms(5, '👟', 'Erstes Training', f + ' trainiert zum ersten Mal in einem ' + SPORT + 'verein. Talent? Vielleicht.');
+      else ms(5, '🎨', 'Neues Hobby', f + ' hat ' + (son ? 'Schlagzeug' : 'Reiten') + ' für sich entdeckt.');
+      if (a === 6 && !seen[6]) { seen[6] = 1; MX.start(st, 'life_kid_school', { kid: k.id }, { prio: 5 }); }
+      ms(10, '🎒', 'Weiterführende Schule', f + ' wechselt auf die weiterführende Schule.');
+      if (son && ft >= 55) ms(13, '🔭', 'Scouts schauen hin', 'Bei Jugendturnieren tauchen die ersten Scouts auf, um ' + f + ' zu sehen.');
+      ms(18, '🎂', 'Volljährig', f + ' ist volljährig.');
+      ms(19, '🎓', 'Schulabschluss', f + ' hat den Abschluss in der Tasche.');
+      if (son && club && !k.pid && !k.yAsk && a >= 14 && a <= 17 && ft >= 50 && st.season >= (k.ySeason || 0)) MX.start(st, 'life_kid_youth', { kid: k.id }, { prio: 6 });
+    });
+  };
+  MX.kidWeek = function (st) {
+    var lf = st.mx.life, club = S.userClub(st); if (lf.kidS !== st.season) { lf.kidS = st.season; MX.kidYear(st); }
+    (lf.kids || []).forEach(function (k) { var p = MX.kidPlayer(st, k); if (!p) return;
+      if (club && p.clubId === club.id && !p.youth && !p.trial && !k.pro) { k.pro = 1; MX.chron(st, '⭐', 'Profivertrag', k.name + ' gehört jetzt zum Profikader von ' + club.name + '.', 3); MX.start(st, 'life_kid_pro', { kid: k.id }, { prio: 7 }); }
+      if (p.clubId && (!club || p.clubId !== club.id) && !k.away && !p.youth) { k.away = p.clubId; var oc = st.clubs[p.clubId]; MX.chron(st, '🧳', 'Neuer Verein', k.name + ' spielt jetzt ' + (oc ? 'für ' + oc.name : 'woanders') + '.', 2); }
+      if (club && p.clubId === club.id) k.away = null;
+      if (club && p.clubId === club.id && p.youth && !p.trial && !k.promAsk && p.age >= 17) { var sq = W.squad(st, club.id).filter(function (x) { return !x.youth; }).map(function (x) { return x.ovr; }).sort(function (x, y) { return x - y; }); var low = sq.length ? sq[Math.floor(sq.length / 3)] : 99; if (p.ovr >= low - 2) { k.promAsk = st.season; MX.start(st, 'life_kid_promote', { kid: k.id }, { prio: 6 }); } }
+      if (k.promAsk && k.promAsk < st.season - 1 && p.youth) k.promAsk = 0; });
+  };
+  function kidOf(st, c) { return (st.mx.life.kids || []).filter(function (y) { return y.id === c.kid; })[0] || null; }
+  add('life_kid_school', function (st, c) {
+    var k = kidOf(st, c); if (!k) return null; var pt = st.mx.life.partner, f = MX.kidFirst(k), n = pt ? fnm(pt) : '';
+    return { title: 'Einschulung', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '🎒', who: { pt: 1, n: k.name, role: '6 Jahre', ic: '🎒' },
+      nodes: { start: { say: f + ' wird eingeschult – ausgerechnet am Samstagvormittag, wenn das Abschlusstraining ansteht. Die Schultüte ist größer als ' + f + '.', opts: [
+        O('Zur Einschulung gehen – der Co-Trainer leitet das Training', function () { return end('Du sitzt in der dritten Reihe der Turnhalle und filmst alles. ' + f + ' winkt dir von der Bühne zu.', fx(st, { partner: 5, stress: -2, board: -1 })); }, { def: true }),
+        O('Nach dem Training hinhetzen', function () { return end('Du kommst zur Hälfte, verschwitzt, aber rechtzeitig für das Foto mit der Schultüte.', fx(st, { partner: 2 })); }),
+        O('Das Training geht vor', function () { return end((n ? n + ' schickt dir Fotos. ' : '') + f + ' fragt abends, warum du nicht da warst.', fx(st, { partner: -5, stress: 2 })); })
+      ] } } };
+  });
+  add('life_kid_youth', function (st, c) {
+    var k = kidOf(st, c), club = cl(st); if (!k || k.pid || !club) return null; var f = MX.kidFirst(k), a = MX.kidAge(st, k), ft = MX.kidFoot(k);
+    var tal = ft >= 85 ? 'ein echtes Ausnahmetalent' : ft >= 70 ? 'richtig gut' : 'solide, mit Luft nach oben';
+    var o = [
+      O('Aufnehmen – ohne Sonderbehandlung', function () { var y = MX.kidToYouth(st, k, 0); return end(f + ' bekommt einen Platz im Leistungszentrum wie jeder andere. Die Jugendtrainer haben das letzte Wort. (' + y.pos + ', Stärke ' + y.ovr + ', Potenzial ' + y.pot + ')', fx(st, { staff: ['jugend', 3], kab: 1, partner: 2 })); }, { def: true }),
+      O('Aufnehmen und persönlich fördern', function () { var y = MX.kidToYouth(st, k, 4); return end('Du nimmst ' + f + ' unter deine Fittiche: Extraeinheiten, Videoanalyse am Küchentisch. In der Kabine fällt das Wort „Papasöhnchen“. (Potenzial ' + y.pot + ')', fx(st, { staff: ['jugend', -2], kab: -2, media: -1, partner: 3 })); }, { hint: 'Mehr Potenzial – aber Gerede im Verein' }),
+      O('Lieber bei einem anderen Verein anfangen lassen', function () { k.yAsk = 1; k.elsewhere = 1; MX.chron(st, '🧭', 'Eigener Weg', k.name + ' geht seinen Weg bei einem anderen Verein – ohne den Namen des Vaters im Rücken.', 1); return end('„Er soll sich nicht fragen müssen, ob er nur wegen dir spielt.“ ' + f + ' ist erst enttäuscht, dann einverstanden.', fx(st, { partner: 1, media: 1 })); })
+    ];
+    if (a < 17) o.push(O('Erst einmal die Schule im Blick behalten', function () { k.ySeason = st.season + 1; return end('„Nächstes Jahr reden wir wieder.“ ' + f + ' trainiert weiter im Heimatverein.', fx(st, { partner: 1 })); }));
+    return { title: 'Dein Sohn im Leistungszentrum?', cat: 'nachwuchs', imp: 'wichtig', img: 'talent', max: 1, ic: '🎽', who: staffWho(st, 'jugend'),
+      nodes: { start: { say: '„Trainer, ich muss mit Ihnen über ' + f + ' reden. ' + a + ' Jahre, und ehrlich: ' + tal + '. Wir würden ihn gern in unser Nachwuchsleistungszentrum holen. Aber Sie sind der Vater – Ihre Entscheidung.“', opts: o } } };
+  });
+  add('life_kid_promote', function (st, c) {
+    var k = kidOf(st, c), p = k && MX.kidPlayer(st, k), club = cl(st); if (!p || !p.youth || !club || p.clubId !== club.id) return null; var f = MX.kidFirst(k), T_ = R.transfers;
+    return { title: f + ' klopft bei den Profis an', cat: 'nachwuchs', imp: 'wichtig', img: 'talent', max: 1, ic: '⬆️', who: staffWho(st, 'jugend'),
+      nodes: { start: { say: '„' + f + ' ist so weit. Stärke ' + p.ovr + ', Potenzial ' + p.pot + ' – im Training hält er mit den Profis längst mit. Ich würde ihn hochziehen. Aber das entscheiden Sie.“', opts: [
+        O('Zur Probe bei den Profis mittrainieren lassen', function () { var r = T_ && T_.youthTrial ? T_.youthTrial(st, p) : { ok: false }; return end(r.ok ? f + ' trainiert ' + T_.TRIAL_WEEKS + ' Wochen bei den Profis mit. Danach entscheidest du über einen Vertrag.' : 'Gerade geht das nicht: ' + (r.why || 'keine Probezeit möglich') + '.', fx(st, { staff: ['jugend', 2], mor: [p.id, 4] })); }, { def: true }),
+        O('Sofort einen Profivertrag geben', function () { var r = T_ && T_.youthPro ? T_.youthPro(st, p, 3, T_.youthProWage(p)) : { ok: false }; return end(r.ok ? 'Unterschrift mit zitternden Händen – ' + f + ' ist Profi. Ein paar Spieler fragen sich, ob das ohne den Nachnamen auch so schnell gegangen wäre.' : 'Das klappt gerade nicht: ' + (r.why || '') + '.', r.ok ? fx(st, { mor: [p.id, 8], kab: -1, partner: 2 }) : []); }),
+        O('Noch ein Jahr in der Jugend reifen lassen', function () { return end('„Kein Druck. Wenn er so weitermacht, kommt sein Moment.“ ' + f + ' nickt tapfer.', fx(st, { mor: [p.id, -3], staff: ['jugend', 1] })); })
+      ] } } };
+  });
+  add('life_kid_pro', function (st, c) {
+    var k = kidOf(st, c), p = k && MX.kidPlayer(st, k); if (!p) return null; var f = MX.kidFirst(k);
+    return { title: 'Vater und Sohn im Profikader', cat: 'medien', imp: 'highlight', img: 'presse', max: 1, ic: '⭐', who: { n: 'Pressekonferenz', role: 'Profivertrag für ' + k.name, ic: '🎙️' },
+      nodes: { start: { say: '„Herr Trainer, Ihr eigener Sohn steht jetzt in Ihrem Profikader. Wie wollen Sie da fair bleiben?“ Die Kameras sind auf dich gerichtet.', opts: [
+        O('„Er hat es sich verdient – wie jeder andere hier.“', function () { return end('Sachlich, klar. Die Fragen werden schnell wieder sportlich.', fx(st, { media: 1, kab: 1 })); }, { def: true }),
+        O('„Hier bin ich sein Trainer, nicht sein Vater.“', function () { return end('In der Kabine kommt das gut an. ' + f + ' grinst nur.', fx(st, { kab: 2, mor: [p.id, 2] })); }),
+        O('Ehrlich: „Ich bin unglaublich stolz.“', function () { return end('Ein emotionaler Moment – die Fans lieben es, ein paar Spieler verdrehen die Augen.', fx(st, { fans: 2, media: 1, kab: -1, mor: [p.id, 4] })); })
       ] } } };
   });
   add('life_move', function (st, c) {

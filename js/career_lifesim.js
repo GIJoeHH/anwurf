@@ -67,13 +67,13 @@
     // Medizin: Diagnostik und Abteilung beschleunigen Heilung mit Wahrscheinlichkeit (keine Garantie)
     var ml = c.c && c.c.fac ? (c.c.fac.medizin || 1) : 1;
     if (p.inj && p.inj.weeks > 1 && chance(0.04 * Math.max(0, ml - 2) + (lf.med.dx > t ? 0.08 : 0))) p.inj.weeks--;
-    if (!p.inj && lf.relapse > t && chance(0.05)) { p.inj = { type: 'Rückfall nach zu früher Rückkehr', weeks: R.randInt(2, 4), total: 3 }; lf.relapse = 0; X.chron(st, 'verletzung', '🩹', 'Rückfall', 'Die zu frühe Rückkehr rächt sich.', 2, 'medizin'); }
+    if (!p.inj && lf.relapse > t && chance(0.05 + 0.03 * L.relapseCount(st))) { var rw = L.relapseInj(st, p, 2, 4, 'Rückfall nach zu früher Rückkehr'); lf.relapse = 0; X.chron(st, 'verletzung', '🩹', 'Rückfall', 'Die zu frühe Rückkehr rächt sich: ' + p.inj.type + ', ' + rw + ' Wochen Pause.', 2, 'medizin'); }
     // ---- Partnerschaft ----
     var pt = lf.partner;
     if (pt) {
       var care = (a.partner || 0) * 1.6 + (a.private || 0) * 0.6, need = (pt.time - 40) / 60;
       pt.v = clamp(pt.v - 0.5 - need * 0.6 + care - Math.max(0, cx.per.stress - 65) / 40, 0, 100);
-      if (pc.moving && !lf.moveAsked && !L.pt) { lf.moveAsked = true; var mc = st.clubs[pc.moving.to], asked = lf.offerTalk && lf.offerTalk[pc.moving.to] != null; if (!mc) { /* nichts */ } else if (!asked && pt.stage >= 3) { if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'signed', club: pc.moving.to }); } else if (asked) X.chron(st, 'familie', '🤝', 'Gemeinsam entschieden', fn(pt) + ' wusste Bescheid – ihr hattet den Wechsel vorher besprochen.', 1); }
+      if (pc.moving && !lf.moveAsked && !L.pt) { lf.moveAsked = true; var mc = st.clubs[pc.moving.to], PT0 = L.pt, asked = (lf.offerTalk && lf.offerTalk[pc.moving.to] != null) || !!(PT0 && PT0.has && (PT0.has(pt, 'offer_s' + st.season) || PT0.has(pt, 'move_together'))) || !!(pt.th && pt.th.offer && pt.th.offer.d && pt.th.offer.d.told); if (!mc) { /* nichts */ } else if (!asked && pt.stage >= 3) { if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'signed', club: pc.moving.to }); } else if (asked) X.chron(st, 'familie', '🤝', 'Gemeinsam entschieden', fn(pt) + ' wusste Bescheid – ihr hattet den Wechsel vorher besprochen.', 1); }
       if (!L.pt && pt.v < 38 && !pt.crisis && chance(0.12)) { pt.crisis = 1; X.chron(st, 'familie', '⛈️', 'Beziehungskrise', fn(pt) + ' fühlt sich vernachlässigt.', 2); if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'crisis' }); }
       if (pt.v < 14 && chance(0.25)) L.breakup(st, fn(pt) + ' hat die Beziehung beendet');
       else if (pt.stage < 3 && t - (pt.stageT || 0) > 20) pt.stage = 3;
@@ -191,8 +191,12 @@
   L.BLD = {
     training: { n: 'Trainingszentrum', ic: '🏋️', acts: [
       { k: 'tech', n: 'Techniktraining', d: 'Zusatzeinheit Technik', ap: 1, fx: function (st, c) { return L.xTrain(st, c, 'tec') + L.eff(st, { fit: -3, coach: 0.5 }); } },
-      { k: 'ath', n: 'Athletiktraining', d: 'Kraft & Ausdauer', ap: 1, fx: function (st, c) { return L.xTrain(st, c, c.p.attr.sta != null ? 'sta' : 'spd') + L.eff(st, { fit: -4, disc: 1 }); } },
-      { k: 'video', n: 'Videoanalyse mit dem Trainer', d: 'Taktik & Fehleranalyse', ap: 1, fx: function (st, c) { return L.eff(st, { coach: 2 + q(c.c, 'training') * 0.4 }); } },
+      { k: 'ath', n: 'Athletiktraining', d: 'Kraft & Ausdauer (' + D.attrNames.sta + ')', ap: 1, fx: function (st, c) { return L.xTrain(st, c, 'sta') + L.eff(st, { fit: -4, disc: 1 }); } },
+      { k: 'xspd', n: 'Sprint- und Schnelligkeitstraining', d: 'Antritt und ' + D.attrNames.spd, ap: 1, req: function (c) { return c.p && c.p.pos !== 'TW'; }, fx: function (st, c) { return L.xTrain(st, c, 'spd') + L.eff(st, { fit: -4 }); } },
+      { k: 'xsho', n: 'Einzeltraining ' + D.attrNames.sho, d: 'Zusatzschicht ' + D.attrNames.sho, ap: 1, req: function (c) { return c.p && c.p.pos !== 'TW'; }, fx: function (st, c) { return L.xTrain(st, c, 'sho') + L.eff(st, { fit: -3 }); } },
+      { k: 'xdef', n: 'Einzeltraining ' + D.attrNames.def, d: 'Zweikampf, Stellungsspiel', ap: 1, req: function (c) { return c.p && c.p.pos !== 'TW'; }, fx: function (st, c) { return L.xTrain(st, c, 'def') + L.eff(st, { fit: -3, coach: 0.5 }); } },
+      { k: 'xgk', n: 'Torwart-Spezialtraining', d: 'Reflexe & Stellungsspiel', ap: 1, req: function (c) { return c.p && c.p.pos === 'TW'; }, fx: function (st, c) { return L.xTrain(st, c, 'gk') + L.eff(st, { fit: -3 }); } },
+      { k: 'video', n: 'Videoanalyse mit dem Trainer', d: 'Taktik & Fehleranalyse – stärkt ' + D.attrNames.pas, ap: 1, fx: function (st, c) { return L.xTrain(st, c, 'pas') + L.eff(st, { coach: 2 + q(c.c, 'training') * 0.4 }); } },
       { k: 'talk', n: 'Gespräch mit dem Trainer', d: 'Mehrstufiges Gespräch', ap: 0, dlg: 'coach' },
       { k: 'regen', n: 'Regenerationseinheit', d: 'Frische zurückholen', ap: 1, fx: function (st, c) { return L.eff(st, { fit: 5 + q(c.c, 'training'), stress: -2 }); } }] },
     jugend: { n: 'Nachwuchszentrum', ic: '🧢', acts: [
@@ -410,4 +414,52 @@
   C.on.offers.push(L.onOffers);
   C.on.start.push(function (st) { L.ensure(st); });
   C.on.retire.push(function (st) { var cx = L.ensure(st); if (cx) cx.phase = 9; });
+
+  // ---------- Verschleppte Verletzungen ----------
+  // Jeder Rückfall innerhalb eines Jahres wird schlimmer; ab dem dritten werden die Beschwerden chronisch und kosten dauerhaft Tempo/Athletik.
+  L.relapseCount = function (st) { var lf = L.life(st), t = tick(st); return ((lf && lf.relT) || []).filter(function (x) { return t - x < 52; }).length; };
+  L.relapseInj = function (st, p, w0, w1, type) {
+    if (!p || p.inj) return 0;
+    var lf = L.life(st), t = tick(st), n = L.relapseCount(st); lf.relT = ((lf.relT || []).filter(function (x) { return t - x < 52; })).concat([t]);
+    var wks = Math.round(R.randInt(w0, w1) * (1 + n * 0.8)), chronic = n >= 2;
+    p.inj = { type: chronic ? 'Chronische Beschwerden – ' + type : n === 1 ? type + ' (erneut, schwerer als zuvor)' : type, weeks: wks, total: wks };
+    X.mem(st, 'relapses', 1);
+    if (chronic) { ['spd', 'sta'].forEach(function (k) { if (p.attr[k] != null) p.attr[k] = Math.max(10, p.attr[k] - R.randRange(0.8, 1.8)); }); W.recalc(p); X.chron(st, 'verletzung', '⚠️', 'Chronische Verletzung', 'Die immer wieder verschleppte Verletzung ist chronisch geworden. ' + wks + ' Wochen Pause – und Tempo und Athletik leiden dauerhaft.', 3, 'medizin'); }
+    return wks;
+  };
+
+  // ---------- Presse beim Vereinswechsel ----------
+  // Überregionale Medien (sachlich, Boulevard) begleiten dich weiter; regionale (Lokalzeitung, Vereinsmedium) gehören zum Verein und wechseln.
+  var LOCAL = { krit: function (c) { return R.pick(['Tageblatt', 'Rundschau', 'Allgemeine', 'Nachrichten']) + ' ' + (c.city || c.short); }, nah: function (c) { return (R.chance(0.5) ? 'Vereinsecho ' : (X.HB ? 'Hallenradio ' : 'Stadionradio ')) + c.short; } };
+  L.localPress = function (st, club) {
+    var lf = L.life(st); if (!lf || !lf.jrn || !club) return;
+    var gone = [];
+    lf.jrn.forEach(function (j) { if (!LOCAL[j.type]) return; gone.push(j.name + ' (' + j.outlet + ')'); j.name = L.name(); j.outlet = LOCAL[j.type](club); j.v = j.type === 'nah' ? 60 : 45; j.quotes = []; j.local = club.id; });
+    if (gone.length) X.chron(st, 'medien', '📰', 'Neue Ansprechpartner in der Presse', 'In ' + (club.city || club.short) + ' berichten jetzt ' + lf.jrn.filter(function (j) { return j.local === club.id; }).map(function (j) { return j.name + ' (' + j.outlet + ')'; }).join(' und ') + '. Die überregionalen Reporter bleiben dir erhalten.', 1);
+  };
+  var baseCheck2 = C.checkClub;
+  C.checkClub = function (st, p) { var old = st.pc && st.pc.club; var r = baseCheck2.apply(this, arguments); if (old && p.clubId && p.clubId !== old && st.pc.cx) L.localPress(st, st.clubs[p.clubId]); return r; };
+
+  // ---------- Saisonziel des Vereins: Soll/Ist bestimmt die Stimmung ----------
+  L.seasonGoal = function (st) {
+    var pc = st.pc, c = C.club(st), p = C.player(st); if (!c || !p || p.youth || !c.league || !S.targetFor) return null;
+    var g = pc.goal;
+    if (!g || g.s !== st.season || g.club !== c.id) {
+      var t = S.targetFor(c), over = R.chance(0.35) && t.pos > 1, pos = t.pos, txt = t.text;
+      if (over) { pos = Math.max(1, Math.round(t.pos / 2)); txt = pos <= 2 ? (c.league === 1 ? 'Meisterschaft' : 'Aufstieg') : pos <= 6 ? (c.league === 1 ? 'Europapokalplatz' : 'Aufstiegskampf') : 'Obere Tabellenhälfte'; }
+      g = pc.goal = { s: st.season, club: c.id, pos: pos, txt: txt, over: over, real: t.pos, mood: 0, wk: 0 };
+      X.chron(st, 'sport', '🎯', 'Saisonziel: ' + txt, c.name + ' gibt als Ziel Platz ' + pos + ' oder besser aus' + (over ? '. In der Kabine halten viele das für zu hoch gegriffen – realistisch wäre eher Platz ' + t.pos + '.' : '.'), 2);
+      if (S.news) S.news(st, 'Saisonziel: ' + txt, c.name + ' peilt Platz ' + pos + ' an.', 'karriere');
+    }
+    return g;
+  };
+  C.on.weekly.push(function (st) {
+    var pc = st.pc, p = C.player(st); if (!pc || pc.retired || !p || !pc.cx) return;
+    if (st.phase !== 'season' && st.phase !== 'preseason') return;
+    var g = L.seasonGoal(st), c = C.club(st); if (!g || st.phase !== 'season' || st.week < 6 || st.week - (g.wk || 0) < 3 || !R.econ || !R.econ.leaguePos) return;
+    g.wk = st.week; var pos = R.econ.leaguePos(st, c), d = g.pos - pos, e = Math.max(-5, Math.min(5, d)) * 0.6;
+    g.mood = Math.round(e * 10) / 10; g.cur = pos;
+    L.eff(st, { f_club: e, f_fam: e * 0.6, f_krit: -e * 0.8, j_krit: e * 0.6, j_boul: e * 0.4, board: e * 0.3 });
+    if (st.week % 6 === 0) X.chron(st, 'sport', d >= 0 ? '📈' : '📉', 'Soll/Ist: Platz ' + pos + ' (Ziel ' + g.pos + ')', d >= 2 ? 'Der Verein liegt über dem Soll – Fans und Medien sind euphorisch.' : d >= 0 ? 'Im Soll. Die Stimmung ist ruhig und zufrieden.' : d >= -3 ? 'Knapp unter dem Ziel. In Foren und Zeitungen wird erste Kritik laut.' : 'Weit hinter dem Saisonziel. Die Stimmung kippt – Fans und Presse werden ungeduldig.' + (g.over ? ' Manche erinnern daran, dass das Ziel ohnehin überzogen war.' : ''), d < -3 ? 2 : 1);
+  });
 })(RFM);

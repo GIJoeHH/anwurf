@@ -140,7 +140,11 @@
       var sq = W.squad(st, c.id).filter(function (x) { return x.pos === p.pos && x.id !== p.id; }).sort(function (a, b) { return b.ovr - a.ovr; }), top = sq.slice(0, Math.max(1, Math.ceil(sq.length / 2)));
       return { c: c, gap: want - (top.length ? R.avg(top, function (x) { return x.ovr; }) : 50) };
     });
+    var sg = pc.stigma && st.season <= pc.stigma.until ? pc.stigma.minL : 0; // nach Sperre (Wettskandal/Doping): Neustart in tieferer Liga
+    if (sg) all = all.filter(function (x) { return x.c.league >= sg; });
     var fit = all.filter(function (x) { return x.gap > (free ? -9 : -6); });
+    if (pc.wish === 'top' && !sg) { var reps = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) { return !c.foreign && c.league === 1; }).map(function (c) { return c.reputation || 0; }).sort(function (a, b) { return b - a; }), thr = reps[Math.min(5, reps.length - 1)] || 0, tf = fit.filter(function (x) { return x.c.league === 1 && (x.c.reputation || 0) >= thr; }); if (tf.length) fit = tf; else if (!opt.fallback) return []; }
+    if (pc.wish === 'play') { var pf = fit.filter(function (x) { return x.gap > 3; }); if (pf.length) fit = pf; }
     if (own && !p.youth) { var up = fit.filter(function (x) { return x.c.league <= own.league; }); if (up.length >= Math.min(3, n)) fit = up; } // kein Abstieg in tiefere Ligen
     if (!fit.length) { if (!opt.fallback) return []; fit = all.sort(function (a, b) { return b.gap - a.gap; }).slice(0, n * 2); }
     fit.forEach(function (x) { x.sc = (x.c.reputation || 50) + (3 - x.c.league) * 10 - Math.max(0, x.gap - 12) * 1.5 + R.rand() * 14; });
@@ -199,6 +203,21 @@
     news(st, 'Winterwechsel: ' + W.playerName(p) + ' zu ' + c.short, W.playerName(p) + ' wechselt ab sofort zu ' + c.name + (w.fee ? ' (Ablöse ' + R.fmtMoney(w.fee) + ')' : '') + ' und unterschreibt bis ' + (st.season + w.years) + '.');
     return { ok: true, msg: 'Winterwechsel perfekt: Du spielst ab sofort für ' + c.short + '.' + (w.signOn ? ' Handgeld ' + R.fmtMoney(w.signOn) + '.' : '') };
   };
+  // Sperre nach Wettskandal oder Doping: Spielsperre, fristlose Kündigung, Bekanntheit sinkt, Neustart nur in einer tieferen Liga
+  C.ban = function (st, kind, matches) {
+    var pc = st.pc, p = C.player(st); if (!p) return '';
+    var c = C.club(st), lg = c ? c.league : 1, maxL = Math.max.apply(null, Object.keys(st.clubs).map(function (k) { var x = st.clubs[k]; return !x.foreign && x.league ? x.league : 1; }));
+    var what = kind === 'doping' ? 'Dopingvergehens' : 'Spielmanipulation';
+    p.susp = Math.max(p.susp || 0, matches); pc.fame = clamp(pc.fame - 12, 0, 100); pc.trust = 30;
+    pc.stigma = { minL: Math.min(maxL, lg + 1), until: st.season + 1, kind: kind };
+    if (pc.dopeBoost && kind === 'doping') { Object.keys(pc.dopeBoost).forEach(function (k) { if (p.attr[k] != null) p.attr[k] = Math.max(10, p.attr[k] - pc.dopeBoost[k]); }); W.recalc(p); }
+    pc.dopeBoost = null;
+    if (c) { if (T.cancelPending) T.cancelPending(st, p.id); pc.moving = null; pc.winterDeal = null; pc.offers = []; pc.leads = []; T.release(st, p); }
+    if (R.cx && R.cx.eff && pc.cx) R.cx.eff(st, { press: -15, fans: -18, board: -20 });
+    news(st, 'Gesperrt: ' + W.playerName(p), W.playerName(p) + ' wird wegen ' + what + ' für ' + matches + ' Pflichtspiele gesperrt.' + (c ? ' ' + c.name + ' löst den Vertrag fristlos auf.' : ''));
+    if (R.cx && R.cx.chron && pc.cx) R.cx.chron(st, 'krise', '⛔', 'Gesperrt wegen ' + what, matches + ' Spiele Sperre.' + (c ? ' ' + c.short + ' kündigt dir fristlos.' : '') + ' Ein Neustart ist vorerst nur in einer tieferen Liga möglich.', 3);
+    return 'Gesperrt für ' + matches + ' Spiele' + (c ? ', der Vertrag bei ' + c.short + ' ist aufgelöst' : '') + '. Neustart nur in einer tieferen Liga.';
+  };
   C.moveText = function (st, at, winter) { if (winter || (st.pc && st.pc.moving && st.pc.moving.winter && at === st.season)) return 'in der Winterpause'; return at != null && at > st.season ? 'zur Saison ' + T.joinLabel(at) + ' (Vorvertrag, ablösefrei)' : 'zur neuen Saison'; };
   // ---------- Wechselanbahnung ----------
   // Angebote fallen nicht vom Himmel: Ein Verein fragt zuerst beim Berater (oder im Umfeld) an, dann meldet sich der Trainer
@@ -213,6 +232,7 @@
     var pre = p.contract >= 1 && p.contract <= (CFG.preYears || 1);
     var r = 0.035 + C.starLevel(st) * 0.07 + (pc.agent ? 0.04 : 0) + pc.fame / 1500 + (pre ? 0.06 : 0) + (p.contract <= 1 ? 0.04 : 0);
     if (!pre && p.contract > 1) r *= 0.55; // langer Vertrag: nur mit Ablöse, entsprechend seltener
+    if (pc.wish === 'top' && C.starLevel(st) === 0) r *= 0.4; // Berater soll nur Topclubs ansprechen – die melden sich selten
     return Math.min(0.4, r);
   };
   C.ownRenew = function (st) {
@@ -220,7 +240,7 @@
     if (!own || p.youth || p.contract > 2 || pc.trust < 30 || lc.dec === 'no' || pc.moving || pc.offers.some(function (o) { return o.renew; })) return;
     pc.offers.push({ id: 'own', clubId: own.id, renew: true, wage: Math.round(C.offerFair(st) * (0.9 + pc.trust / 500) / 1000) * 1000, years: p.age >= 31 ? 1 : R.randInt(2, 4) });
     pc.offerSeason = st.season + ':own'; fire('offers', st);
-    news(st, 'Verlängerungsangebot', own.name + ' möchte mit dir verlängern – siehe „Mein Spieler“.');
+    news(st, 'Verlängerungsangebot', own.name + ' möchte mit dir verlängern – siehe ' + (R.cx ? '„Berater & Verträge“' : '„Mein Spieler“') + '.');
   };
   C.offerTick = function (st) {
     var pc = st.pc, p = C.player(st); if (!p || (st.phase !== 'season' && st.phase !== 'winter')) return;
@@ -263,7 +283,7 @@
     }
     drop(); var o = C.offerFrom(st, c, l.gap, l.keen ? 1.05 : 1);
     chron(st, '📄', 'Vertragsangebot von ' + c.short, c.name + ' legt ein konkretes Angebot vor: ' + R.fmtMoney(o.wage) + '/Jahr, ' + o.years + ' Jahre' + (o.pre ? ', Vorvertrag zur Saison ' + T.joinLabel(o.at) : o.fee ? ', Ablöse ' + R.fmtMoney(o.fee) : ', ablösefrei') + (o.signOn ? ', Handgeld ' + R.fmtMoney(o.signOn) : '') + '.', 3);
-    news(st, 'Vertragsangebot von ' + c.short, c.name + ' bietet dir einen Vertrag an – siehe „Mein Spieler“.');
+    news(st, 'Vertragsangebot von ' + c.short, c.name + ' bietet dir einen Vertrag an – siehe ' + (R.cx ? '„Berater & Verträge“' : '„Mein Spieler“') + '.');
   };
   C.leadAnswer = function (st, e, cid) {
     var pc = st.pc, l = (pc.leads || []).filter(function (x) { return x.c === cid; })[0], c = st.clubs[cid]; if (!l || !c) return 'Okay.';

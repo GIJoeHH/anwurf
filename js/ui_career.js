@@ -47,8 +47,8 @@
   U.navItems = function () {
     var st = U.st; if (!on(st)) return baseNav();
     var cx = X.ensure(st), open = cx.inbox.length;
-    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'],
-      ['pbez', 'users', 'Beziehungen', 0, 'Umfeld'], ['pleben', 'heart-pulse', 'Mein Leben', 0, 'Umfeld'], ['pverein', 'building-2', 'Vereinsgelände', 0, 'Umfeld'], ['pmedien', 'megaphone', 'Fans & Medien', 0, 'Umfeld'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.offers.length, 'Umfeld'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Umfeld'], ['pchronik', 'bookmark', 'Karriere-Chronik', 0, 'Umfeld'],
+    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.offers.length, 'Karriere'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Karriere'],
+      ['pbez', 'users', 'Beziehungen', 0, 'Umfeld'], ['pleben', 'heart-pulse', 'Mein Leben', 0, 'Umfeld'], ['pverein', 'building-2', 'Vereinsgelände', 0, 'Umfeld'], ['pmedien', 'megaphone', 'Fans & Medien', 0, 'Umfeld'], ['pchronik', 'bookmark', 'Karriere-Chronik', 0, 'Umfeld'],
       ['liga', 'chart-column', 'Liga & Statistiken', 0, 'Wettbewerb'], ['europa', 'globe', 'Europapokal', 0, 'Wettbewerb'], ['einstellungen', 'settings', 'Einstellungen', 0, 'System']].map(function (it, i, all) { if (i && all[i - 1][4] === it[4]) { it = it.slice(); it[4] = ''; } return it; });
   };
   var baseTop = U.renderTop;
@@ -59,7 +59,7 @@
     var fx = (st.phase === 'season' || st.phase === 'preseason') && CM.fixture(st), sub = st.phase === 'seasonEnd' ? 'Neue Saison' : fx ? (CM.mode(st) === 'aus' ? 'Spieltag' : 'Zum Spiel') : 'Nächste Woche';
     if (U.pcm) sub = 'Zurück zum Spiel';
     el.innerHTML = '<div class="tb-club">' + (c ? U.crest(c, 40) : '') + '<div><div class="name">' + esc(W.playerName(p)) + '</div><div class="sub">' + esc(X.PHASES[pc.cx.phase] || '') + ' · ' + (c ? esc(c.short) : 'vereinslos') + ' · Saison ' + st.season + '/' + String(st.season + 1).slice(2) + '</div></div></div>' +
-      chip('trophy', 'Tabellenplatz', c && !p.youth && st.week > 0 && R.econ.leaguePos ? R.econ.leaguePos(st, c) + '. · ' + esc(D.leagueNames[c.league] || '') : '–') + // eigener Verein: Platz in der Liga
+      chip('trophy', 'Tabellenplatz', c && !p.youth && st.week > 0 && R.econ.leaguePos ? R.econ.leaguePos(st, c) + '.' + (pc.goal && pc.goal.s === st.season && pc.goal.club === c.id ? ' · Ziel ' + pc.goal.pos + '.' : ' · ' + esc(D.leagueNames[c.league] || '')) : '–') + // eigener Verein: Platz in der Liga
       chip('gauge', 'Stärke', p.ovr) + chip('calendar-days', S.isBreak(st) ? 'Woche' : 'Spieltag', S.calText(st, true)) + chip('handshake', 'Trainer', Math.round(pc.trust)) +
       '<div class="tb-chip tb-con" data-act="nav" data-s="pberater" style="cursor:pointer" title="Mein Vertrag – Details unter Berater & Verträge">' + U.lc('pen-line', 18) + '<div><span>Vertrag</span><b' + (!p.youth && (p.contract || 1) <= 1 ? ' class="neg"' : '') + '>' + conShort(st, p) + '</b></div></div>' +
       chip('activity', 'Form', (p.form || 6).toFixed(1).replace('.', ','), true) + chip('wallet', 'Nettovermögen', money(Math.round(PF.netWorth(st))), true) +
@@ -121,10 +121,10 @@
     var h = '<h1>Karriere-Zentrale</h1>';
     h += '<div class="cx-hero">' + (c ? U.crest(c, 76) : '') + '<div style="flex:1;min-width:220px"><div class="muted small">Kapitel ' + (cx.phase + 1) + ' von ' + X.PHASES.length + '</div><h2 style="margin:2px 0">' + esc(X.PHASES[cx.phase]) + '</h2><div class="small">' + esc(X.PHASE_TXT[cx.phase]) + '</div>' + phaseTrack(cx) + '</div>' +
       '<div class="grid g2" style="min-width:240px;gap:8px">' + U.kpi('Stärke', U.ovrBadge(p.ovr)) + U.kpi('Form', (p.form || 6).toFixed(1).replace('.', ',')) + U.kpi('Frische', Math.round(p.fitness)) + U.kpi('Trainer', Math.round(pc.trust)) + '</div></div>';
-    // Eigener Vertrag – kompakt direkt unter dem Kopf
+    // Eigener Vertrag – kompakt in der rechten Spalte (Entscheidungen und Woche stehen oben)
     var cEnd = conEnd(st, p), cY = Math.max(1, p.contract || 1), cNet = PF.monthly(st).inc['Nettogehalt'] || 0;
-    h += '<div class="panel" style="margin-top:14px;cursor:pointer" data-act="nav" data-s="pberater" title="Details unter Berater & Verträge"><div class="panel-h"><h2>' + U.lc('pen-line', 17) + ' Mein Vertrag' + (c ? ' bei ' + esc(c.short) : '') + '</h2>' + (p.youth ? '<span class="pill">Jugendvertrag</span>' : cY <= 1 ? '<span class="pill warn">läuft zum Saisonende aus</span>' : '<span class="pill ok">noch ' + cY + ' Saisons</span>') + '</div>' +
-      '<div class="grid g4">' + U.kpi('Gehalt brutto / Jahr', money(p.wage)) + U.kpi('Netto / Monat', money(cNet)) + U.kpi('Vertrag bis', 'Sommer ' + cEnd) + U.kpi('Restlaufzeit', cY <= 1 ? 'diese Saison' : cY + ' Saisons') + '</div>' + (function () { // Vertragsstatus: Verlängerung, Absage, Gespräch möglich
+    var con = '<div class="panel" style="cursor:pointer" data-act="nav" data-s="pberater" title="Details unter Berater & Verträge"><div class="panel-h"><h2>' + U.lc('pen-line', 17) + ' Mein Vertrag' + (c ? ' bei ' + esc(c.short) : '') + '</h2>' + (p.youth ? '<span class="pill">Jugendvertrag</span>' : cY <= 1 ? '<span class="pill warn">läuft zum Saisonende aus</span>' : '<span class="pill ok">noch ' + cY + ' Saisons</span>') + '</div>' +
+      '<div class="grid g2">' + U.kpi('Gehalt brutto / Jahr', money(p.wage)) + U.kpi('Netto / Monat', money(cNet)) + U.kpi('Vertrag bis', 'Sommer ' + cEnd) + U.kpi('Restlaufzeit', cY <= 1 ? 'diese Saison' : cY + ' Saisons') + '</div>' + (function () { // Vertragsstatus: Verlängerung, Absage, Gespräch möglich
       var cs = R.life && R.life.cstat ? R.life.cstat(st) : {}, own = st.pc.offers.filter(function (o) { return o.renew; })[0];
       if (!c || p.youth || st.pc.moving) return '';
       if (own) return '<p class="small pos" style="margin:8px 0 0">' + esc(c.short) + ' bietet dir eine Verlängerung an – jetzt verhandeln.</p>';
@@ -139,12 +139,12 @@
     else if (fx) { var o = st.clubs[fx.h === p.clubId ? fx.a : fx.h]; nextTxt = compName(fx) + ': ' + (fx.h === p.clubId ? 'Heimspiel gegen ' : 'Auswärts bei ') + '<b>' + esc(o.name) + '</b>. ' + (p.inj ? 'Du bist verletzt.' : p.susp > 0 ? 'Du bist gesperrt.' : 'Kaderplatz: ' + C.squadRank(st, p) + '. auf deiner Position.'); }
     else nextTxt = 'Keine Partie in dieser Woche.';
     h += '<div class="grid g21" style="margin-top:14px"><div>';
-    h += '<div class="panel"><h2>' + U.lc('calendar-days', 17) + ' Diese Woche</h2><p>' + nextTxt + '</p>' +
+    var items = X.openItems(st), inboxH = '<div class="panel"' + (items.length ? ' style="border-color:var(--amber)"' : ' style="margin-top:14px"') + '><h2>' + U.lc('mail', 17) + ' Offene Entscheidungen' + (items.length ? ' (' + items.length + ')' : '') + '</h2>' + (items.length ? items.map(function (it) { return inboxCard(st, it); }).join('') : '<p class="muted small">Nichts offen. Neue Nachrichten von Berater, Verein und Umfeld erscheinen hier – ohne Antwort gilt nach Ablauf der Frist die zurückhaltendste Option.</p>') + '</div>';
+    if (items.length) h += inboxH;
+    h += '<div class="panel"' + (items.length ? ' style="margin-top:14px"' : '') + '><h2>' + U.lc('calendar-days', 17) + ' Diese Woche</h2><p>' + nextTxt + '</p>' +
       '<div class="row" style="gap:8px;align-items:center"><span class="muted small">Spielsituationen:</span><div class="seg">' + Object.keys(CM.MODES).map(function (k) { return '<button class="' + (CM.mode(st) === k ? 'on' : '') + '" data-act="cxMode" data-k="' + k + '" title="' + esc(CM.MODES[k].d) + '">' + esc(CM.MODES[k].n) + '</button>'; }).join('') + '</div></div>' +
       '<p class="muted small" style="margin-top:6px">' + esc(CM.MODES[CM.mode(st)].d) + ' Wochenplan: <b>' + esc(cx.plan.preset ? X.PRESETS[cx.plan.preset].n : 'Eigener Plan') + '</b> · <a href="#" data-act="nav" data-s="pwoche">ändern</a></p></div>';
-    // Offene Entscheidungen
-    var items = X.openItems(st);
-    h += '<div class="panel" style="margin-top:14px"><h2>' + U.lc('mail', 17) + ' Offene Entscheidungen' + (items.length ? ' (' + items.length + ')' : '') + '</h2>' + (items.length ? items.map(function (it) { return inboxCard(st, it); }).join('') : '<p class="muted small">Nichts offen. Neue Nachrichten von Berater, Verein und Umfeld erscheinen hier – ohne Antwort gilt nach Ablauf der Frist die zurückhaltendste Option.</p>') + '</div>';
+    if (!items.length) h += inboxH;
     // Letztes Spiel
     var lm = cx.lastMatch;
     if (lm) {
@@ -152,8 +152,9 @@
         (lm.decisions.length ? '<table class="t small">' + lm.decisions.map(function (d) { return '<tr><td class="num">' + d.min + '.</td><td>' + esc(d.l) + '</td><td>' + esc(CM.RESULT_TXT[d.r] || d.r) + (d.p != null ? ' <span class="muted">(' + d.p + ' %)</span>' : '') + '</td><td class="num">' + d.score[0] + ':' + d.score[1] + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
     }
     h += '</div><div>';
+    h += con;
     // Ziele
-    h += '<div class="panel"><h2>' + U.lc('target', 17) + ' Persönliche Ziele</h2>' + cx.prof.goals.map(function (k) { var g = X.GOALS[k], ok = cx.goalsDone[k] || (g && g.ok(st, p, pc)); return '<div class="row" style="gap:8px;margin-bottom:6px">' + (ok ? U.lc('circle-check', 16, 'ok') : U.lc('circle-dot', 16)) + '<span class="small">' + esc(g ? g.n : k) + '</span></div>'; }).join('') + '</div>';
+    h += '<div class="panel" style="margin-top:14px"><h2>' + U.lc('target', 17) + ' Persönliche Ziele</h2>' + cx.prof.goals.map(function (k) { var g = X.GOALS[k], ok = cx.goalsDone[k] || (g && g.ok(st, p, pc)); return '<div class="row" style="gap:8px;margin-bottom:6px">' + (ok ? U.lc('circle-check', 16, 'ok') : U.lc('circle-dot', 16)) + '<span class="small">' + esc(g ? g.n : k) + '</span></div>'; }).join('') + '</div>';
     // Finanzen kurz
     var sec = PF.security(st);
     h += '<div class="panel" style="margin-top:14px"><h2>' + U.lc('wallet', 17) + ' Finanzen</h2><div class="grid g2">' + U.kpi('Nettovermögen', money(Math.round(sec.nw))) + U.kpi('Monatl. Saldo', sgn(sec.cf)) + '</div><div style="margin-top:8px">' + levelBar(sec.lvl) + '<div class="small" style="margin-top:4px"><b>' + esc(PF.LEVELS[sec.lvl]) + '</b> · Reserve ' + num(sec.months, 1) + ' Monate</div></div><div class="row" style="margin-top:8px"><button class="sm" data-act="nav" data-s="pfin">Zu meinen Finanzen</button></div></div>';
@@ -171,7 +172,7 @@
   // ---------- Wochenplan ----------
   U.screens.pwoche = function () {
     var st = U.st, cx = X.ensure(st), a = cx.plan.a, used = X.planCost(a), p = C.player(st), f = X.planFx(st);
-    var h = '<h1>Wochenplan</h1><p class="muted">Jede Woche hast du ' + X.BUDGET + ' Zeiteinheiten. Der Plan gilt, bis du ihn änderst – gewöhnliche Wochen laufen damit automatisch durch.</p>';
+    var h = '<h1>Wochenplan</h1><p class="muted">Jede Woche hast du ' + X.BUDGET + ' Zeiteinheiten. Der Plan ist deine <b>Routine</b>: Er gilt, bis du ihn änderst – gewöhnliche Wochen laufen damit automatisch durch. Einmalige Aktionen (Extraschicht, Treffen, Ausflüge) planst du zusätzlich mit deinen <b>freien Terminen</b> in der Karriere-Zentrale und unter „Mein Leben“.</p>';
     h += '<div class="panel"><h2>Vorlagen</h2><div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(X.PRESETS).map(function (k) { return '<button class="' + (cx.plan.preset === k ? 'primary' : '') + '" data-act="cxPreset" data-k="' + k + '">' + esc(X.PRESETS[k].n) + '</button>'; }).join('') + '</div></div>';
     h += '<div class="grid g21" style="margin-top:14px"><div class="panel"><h2>Aktivitäten <span class="muted small">' + used + ' / ' + X.BUDGET + ' Einheiten</span></h2>' + U.bar(used, X.BUDGET, used >= X.BUDGET ? 'var(--amber)' : '') +
       '<table class="t cx-plan" style="margin-top:10px">' + Object.keys(X.ACTS).map(function (k) {

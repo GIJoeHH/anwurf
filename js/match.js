@@ -436,6 +436,8 @@
     }
   };
 
+  // eigener Karrierespieler (auch in reinen Simulationen ohne interaktive Szenen)
+  function ownPc(m) { var st = m.st; return m.pc ? m.pc.pid : st && st.pc && !st.pc.retired ? st.pc.pid : null; }
   function aiCoach(m, s) {
     var st = m.st;
     // Team-Timeout bei einem Lauf des Gegners
@@ -447,10 +449,37 @@
       if (alt) { M.substitute(m, s, gk.id, alt.id); m.gkSwapped = true; }
     }
     // Rotation: müde Feldspieler gegen frische Kräfte
-    if (m.minute >= 8 && m.minute <= m.maxMinute - 2 && R.chance(0.22)) {
+    if (m.minute >= 8 && m.minute <= m.maxMinute - 2 && R.chance(0.3)) {
       var tired = m.onPitch[s].filter(Boolean).map(function (pid) { return st.players[pid]; })
         .filter(function (p) { return p.pos !== 'TW'; }).sort(function (a, b) { return m.fit[a.id] - m.fit[b.id]; })[0];
-      if (tired && m.fit[tired.id] < 80) autoReplace(m, s, tired.id, false, 8);
+      if (tired && m.fit[tired.id] < (ownPc(m) === tired.id ? 76 : 84)) autoReplace(m, s, tired.id, false, 8); // eigener Karrierespieler: Trainerentscheidung zur Aufstellung respektieren
+    }
+    // Geplante Rotation (fliegende Wechsel): Stammkräfte bekommen Pausen, Bankspieler Einsatzminuten – kaum jemand spielt 60 Minuten durch
+    var close = Math.abs(m.score[0] - m.score[1]) <= 2 && m.minute >= m.maxMinute - 6;
+    if (!close && m.minute >= 10 && m.minute <= m.maxMinute - 4 && R.chance(0.13)) {
+      var field = m.onPitch[s].map(function (pid, i) { return { p: st.players[pid], i: i }; }).filter(function (x) { return x.p && slotRole(m, s, x.i) !== 'TW'; });
+      var fk = function (p) { return m.fit[p.id] - (ownPc(m) === p.id ? 8 : 0); }, out = field.sort(function (a, b) { return fk(a.p) - fk(b.p); })[0];
+      if (out) {
+        var role = slotRole(m, s, out.i), cand = m.bench[s].map(function (id) { return st.players[id]; }).filter(function (p) { return p && p.pos !== 'TW' && !m.sentOff[p.id] && !m.injured[p.id] && W.roleRating(p, role) >= W.roleRating(out.p, role) - 22; })
+          .sort(function (a, b) { return (W.roleRating(b, role) + (m.played[b.id] == null ? 12 : 0)) - (W.roleRating(a, role) + (m.played[a.id] == null ? 12 : 0)); })[0];
+        if (cand && M.substitute(m, s, out.p.id, cand.id, true)) { m.rot = m.rot || [[], []]; m.rot[s].push({ o: out.p.id, i: cand.id, back: m.minute + R.randInt(4, 9) }); }
+      }
+    }
+    // Verschnaufpause vorbei: der ausgewechselte Stammspieler kommt für seinen Vertreter zurück
+    if (m.rot && m.rot[s].length) m.rot[s] = m.rot[s].filter(function (r) {
+      if (m.minute < r.back) return true;
+      if (m.onPitch[s].indexOf(r.i) >= 0 && m.bench[s].indexOf(r.o) >= 0 && !m.injured[r.o] && !m.sentOff[r.o]) M.substitute(m, s, r.i, r.o, true);
+      return false;
+    });
+    // Rückwechsel: ausgeruhte Leistungsträger kommen zurück, wenn sie deutlich besser sind
+    if (m.minute >= 12 && R.chance(0.18)) {
+      var bestB = m.bench[s].map(function (id) { return st.players[id]; }).filter(function (p) { return p && p.pos !== 'TW' && !m.sentOff[p.id] && !m.injured[p.id] && m.fit[p.id] != null; });
+      bestB.forEach(function (bp) {
+        var slot = m.onPitch[s].map(function (pid, i) { return { p: st.players[pid], i: i }; }).filter(function (x) { return x.p && slotRole(m, s, x.i) !== 'TW' && ownPc(m) !== x.p.id; })
+          .map(function (x) { return { x: x, gain: W.roleRating(bp, slotRole(m, s, x.i)) * m.fit[bp.id] - W.roleRating(x.p, slotRole(m, s, x.i)) * m.fit[x.p.id] }; })
+          .sort(function (a, b) { return b.gain - a.gain; })[0];
+        if (slot && slot.gain > W.roleRating(slot.x.p, slotRole(m, s, slot.x.i)) * 10 && m.onPitch[s].indexOf(slot.x.p.id) >= 0 && m.bench[s].indexOf(bp.id) >= 0) M.substitute(m, s, slot.x.p.id, bp.id, true);
+      });
     }
   }
 

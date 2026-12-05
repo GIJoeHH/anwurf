@@ -33,7 +33,8 @@
 
   SV.meta = function (st, slot) {
     var c = st.manager && !st.manager.unemployed ? st.clubs[st.manager.clubId] : null;
-    return { slot: slot, manager: st.manager.name, club: c ? c.name : 'Vereinslos', season: st.season, week: st.week, phase: st.phase, saved: new Date().toISOString(), cheat: !!st.cheatUsed, version: st.version };
+    var pcl = st.pc && !st.pc.retired && st.pc.pid && st.players[st.pc.pid] ? st.clubs[st.players[st.pc.pid].clubId] : null; if (st.pc && !st.pc.retired) c = pcl; // Spielerkarriere: Verein des eigenen Spielers
+    return { slot: slot, manager: st.pc && !st.pc.retired && st.pc.pid && st.players[st.pc.pid] ? st.players[st.pc.pid].first + ' ' + st.players[st.pc.pid].last : st.manager.name, club: c ? c.name : 'Vereinslos', season: st.season, week: st.week, phase: st.phase, saved: new Date().toISOString(), cheat: !!st.cheatUsed, version: st.version };
   };
 
   SV.save = function (st, slot) {

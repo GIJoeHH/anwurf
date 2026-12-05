@@ -170,7 +170,7 @@
         who: function (c0) { var p = P.partner(c0.st); return { n: p ? p.name : '?', role: p ? (p.job + ' · ' + P.PHASES[P.phase(c0.st, p)]) : '', ic: '💞', kind: 'partner', look: p ? p.look : null }; },
         init: function (st, c0, d, s) {
           var p = P.partner(st); if (!p || (t.th && !(p.th && p.th[t.th]))) { s.done = true; return; } // ohne Partnerperson bzw. ohne zugehörige Geschichte nicht startbar
-          var lf = L.life(st); p.used[t.id] = tick(st); p.lastT = tick(st); lf.ptRecent = [t.id].concat((lf.ptRecent || []).filter(function (x) { return x !== t.id; })).slice(0, 12);
+          var lf = L.life(st); p.used[t.id] = tick(st); p.lastT = tick(st); lf.ptRecent = [t.id].concat((lf.ptRecent || []).filter(function (x) { return x !== t.id; })).slice(0, 16);
           lf.ptLog = lf.ptLog || []; lf.ptLog.push(t.id); if (lf.ptLog.length > 400) lf.ptLog.shift();
           d.img = t.nodes.start.img || 'relaxed';
           if (t.onStart) { try { t.onStart(st, P.ctx(st), p, d); } catch (er) { s.done = true; } }
@@ -187,7 +187,7 @@
   P.cd = function (t) { return t.cd != null ? t.cd : CD[t.len]; };
   P.candidates = function (st, o) {
     o = o || {}; var c = P.ctx(st), p = c.pt; if (!p) return [];
-    var lf = L.life(st), recent = (lf.ptRecent || []).slice(0, o.recentN != null ? o.recentN : 10);
+    var lf = L.life(st), recent = (lf.ptRecent || []).slice(0, o.recentN != null ? o.recentN : 14);
     return P.LIB.filter(function (t) {
       if (o.ids && o.ids.indexOf(t.id) < 0) return false;
       if (o.cats && o.cats.indexOf(t.cat) < 0) return false;
@@ -292,7 +292,7 @@
     // Sport-Anlässe vormerken (Verletzung, Transfer, Vertragsende, Rückkehr)
     if (pl && pl.inj && !P.isOpen(p, 'inj')) { P.open(st, 'inj', { w0: pl.inj.weeks, type: pl.inj.type, stage: 0 }); }
     if (pl && P.isOpen(p, 'inj') && !pl.inj) { p.th.inj.d.back = t; P.close(st, 'inj', 'zurück'); P.open(st, 'injback'); }
-    if ((c.offers.length || c.moving) && !P.has(p, 'offer_s' + st.season) && !P.isOpen(p, 'offer')) P.open(st, 'offer', { told: false });
+    if (c.offers.length && !c.moving && !P.has(p, 'offer_s' + st.season) && !P.isOpen(p, 'offer')) P.open(st, 'offer', { told: false }); // nach der Unterschrift übernimmt das Gespräch „signed“ (bzw. keins, wenn vorher besprochen)
     if (c.moving && !P.isOpen(p, 'move') && !P.closed(p, 'move_' + st.season) && !p.moveTo) P.open(st, 'move', { to: pc.moving.to });
     if (p.moveTo && pl && pl.clubId === p.moveTo.club) { // Wechsel vollzogen: jetzt erst Umzug bzw. Fernbeziehung
       var mt = p.moveTo; delete p.moveTo;

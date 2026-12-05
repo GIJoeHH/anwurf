@@ -79,7 +79,7 @@
       C.start(U.st, U.pcStartOpts ? U.pcStartOpts(o, w.clubId) : { first: o.first, last: o.last, pos: o.pos, clubId: w.clubId, talent: o.talent, youth: o.youth });
       U.wiz = null; U.autosave(); U.go('pkarriere');
       var c = C.club(U.st);
-      U.modal('Willkommen, ' + esc(o.first) + '!', '<div class="row" style="gap:16px;flex-wrap:nowrap">' + U.crest(c, 80) + '<div><h3>' + esc(c.name) + '</h3><p>Deine Karriere beginnt ' + (o.youth ? 'in der Jugend' : 'im Profikader') + '. Plane deine Woche, triff Entscheidungen auf und neben dem Platz, sammle Vertrauen beim Trainer und arbeite dich nach oben.</p><p class="muted small">Mit „Weiter“ geht es Woche für Woche voran. Angebote und Entscheidungen findest du unter „Mein Spieler“.</p></div></div>', '<button class="primary" data-act="closeModal">Los geht’s</button>');
+      U.modal('Willkommen, ' + esc(o.first) + '!', '<div class="row" style="gap:16px;flex-wrap:nowrap">' + U.crest(c, 80) + '<div><h3>' + esc(c.name) + '</h3><p>Deine Karriere beginnt ' + (o.youth ? 'in der Jugend' : 'im Profikader') + '. Plane deine Woche, triff Entscheidungen auf und neben dem Platz, sammle Vertrauen beim Trainer und arbeite dich nach oben.</p><p class="muted small">Mit „Weiter“ (oben rechts) geht es Woche für Woche voran. ' + (R.cx ? 'Offene Entscheidungen und deine Woche siehst du in der <b>Karriere-Zentrale</b>, Vertragsangebote unter <b>Berater &amp; Verträge</b>.' : 'Angebote und Entscheidungen findest du unter „Mein Spieler“.') + '</p></div></div>', '<button class="primary" data-act="closeModal">Los geht’s</button>');
     }, 30);
   };
 

@@ -91,7 +91,7 @@
       t: function (c) { var pg = preg(c); pg.opts = pg.opts || names(pg.g, 4); return 'Ihr wisst jetzt: Es wird ' + (pg.g === 'a' ? 'ein Mädchen' : 'ein Junge') + '. Seit Tagen geht es nur noch um den Namen. ' + ptn(c) + ' mag ' + pg.opts[0] + ', du eher ' + pg.opts[1] + '. Und die Familie hat auch eine Meinung.'; },
       o: [{ l: 'Den Namen von deiner Partnerin nehmen', fx: function (st) { var pg = L.life(st).preg; pg.name = (pg.opts || names(pg.g, 4))[0]; return 'Es wird ' + pg.name + '. ' + eff(st, { partner: 6 }); } },
         { l: 'Für deinen Favoriten kämpfen', fx: function (st) { var pg = L.life(st).preg; pg.name = (pg.opts || names(pg.g, 4))[1]; return 'Es wird ' + pg.name + ' – nach zähen Verhandlungen. ' + eff(st, { partner: -4, conf: 2, stress: 2 }); } },
-        { l: 'Ein Abend mit Namensbuch und Kompromiss', hint: 'kostet einen Termin', fx: function (st) { var pg = L.life(st).preg; pg.name = (pg.opts || names(pg.g, 4))[2]; return 'Um Mitternacht steht es fest: ' + pg.name + '. ' + eff(st, { partner: 4, stress: -2, ap: -1 }); } },
+        { l: 'Gemeinsam mit dem Namensbuch aussuchen', hint: 'ihr wählt aus mehreren Vorschlägen', fx: function (st) { var pg = L.life(st).preg; if (!L.active(st) && L.start(st, 'kidname', {})) return 'Ihr setzt euch mit dem Namensbuch zusammen. ' + eff(st, { partner: 4, stress: -2 }); pg.name = (pg.opts || names(pg.g, 4))[2]; return 'Um Mitternacht steht es fest: ' + pg.name + '. ' + eff(st, { partner: 4, stress: -2 }); } },
         { l: 'Die Familie mitentscheiden lassen', fx: function (st) { var pg = L.life(st).preg; pg.name = (pg.opts || names(pg.g, 4))[3]; return 'Die Großeltern sind begeistert von ' + pg.name + '. ' + eff(st, { family: 5, partner: -2 }); } }] },
     { id: 'fam_room', cat: 'familie', ic: '🧸', follow: true, prio: 1, when: function (c) { return !!preg(c); }, ti: 'Das Kinderzimmer',
       t: function (c) { return 'Noch etwa ' + Math.max(1, preg(c).due - tick(c.st)) + ' Wochen. Das Kinderzimmer ist noch eine Abstellkammer: Wickelkommode, Bett, Farbe – ' + ptn(c) + ' wird langsam nervös.'; },
@@ -358,4 +358,28 @@
     var baseCWk = S.completeWeek;
     S.completeWeek = function (st) { var r = baseCWk.apply(this, arguments); try { if (st.pc && st.pc.retired && st.manager && !st.manager.unemployed) mgrFamWeek(st); } catch (e) {} return r; };
   }
+  // Namen gemeinsam aussuchen (vor der Geburt) oder später ändern: Auswahl aus Vorschlägen, beliebig oft neue Vorschläge
+  F.setKidName = function (st, kidId, first) {
+    first = String(first || '').replace(/[<>"]/g, '').trim().slice(0, 24); if (!first) return false;
+    var lf = L.life(st); if (!lf) return false;
+    if (!kidId) { if (!lf.preg) return false; lf.preg.name = first; return true; }
+    var k = kidById(st, kidId); if (!k) return false;
+    var old = k.name; k.name = first + ' ' + String(k.name).split(' ').slice(1).join(' '); k.name = k.name.trim();
+    if (R.cx && R.cx.chron && old !== k.name) R.cx.chron(st, 'familie', '📝', 'Neuer Name', old + ' heißt jetzt ' + k.name + '.', 1);
+    return true;
+  };
+  L.addDlg([{
+    id: 'kidname', cat: 'familie', ic: '📝', scene: 'partner', max: 8,
+    title: function (c, d) { var k = d.kid && kidById(c.st, d.kid); return k ? 'Ein neuer Name für ' + fn(k) : 'Den Namen aussuchen'; },
+    who: function (c) { var p = pt(c); return { n: p ? p.name : 'Namensbuch', role: 'Namenssuche', ic: '📝', kind: 'partner', pt: 1 }; },
+    init: function (st, c, d, s) { var lf = L.life(st), k = d.kid && kidById(st, d.kid); if (d.kid ? !k : !lf.preg) { s.done = true; return; } d.g = k ? k.g : (lf.preg.g || (R.rand() < 0.5 ? 'a' : 'b')); if (!k && !lf.preg.g) lf.preg.g = d.g; d.list = d.list || names(d.g, 6); },
+    nodes: { start: {
+      say: function (c, d) { var k = d.kid && kidById(c.st, d.kid); return k ? 'Ihr überlegt, wie ' + fn(k) + ' künftig heißen soll. Welcher Name gefällt euch?' : 'Ihr blättert gemeinsam durch das Namensbuch' + (pt(c) ? ' – ' + ptn(c) + ' hat schon ein paar Seiten markiert' : '') + '. Welcher Name soll es werden?'; },
+      opts: function (c, d) {
+        var o = (d.list || []).map(function (n) { return { l: n, fx: function (st) { F.setKidName(st, d.kid, n); return { r: 'Abgemacht: ' + n + '!', e: { partner: 2 }, end: true }; } }; });
+        o.push({ l: 'Andere Vorschläge', fx: function () { d.list = names(d.g, 6); return { r: 'Ihr blättert weiter.', next: 'start' }; } });
+        if (d.kid) o.push({ l: 'Doch beim alten Namen bleiben', fx: function () { return { r: 'Alles bleibt, wie es ist.', end: true }; } });
+        return o;
+      } } }
+  }]);
 })(RFM);

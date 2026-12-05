@@ -89,6 +89,7 @@
     if (s.done) { var v = L.view(st); L.close(st); U.render(); U.showResult('Privatleben', (v && v.sum) || 'Gerade nicht möglich.'); return; }
     U.autosave(); U.showDlg();
   };
+  U.acts.kidSetName = function (d) { var el = document.getElementById('kn_' + d.kid), v = el ? el.value : ''; if (!R.fam || !R.fam.setKidName(U.st, d.kid, v)) { if (U.toast) U.toast('Bitte einen Vornamen eingeben.'); return; } U.autosave(); U.render(); };
   U.acts.dlgPick = function (d) { L.pick(U.st, +d.i); U.autosave(); U.showDlg(); };
   U.acts.dlgClose = function () { L.close(U.st); U.closeModal ? U.closeModal() : document.getElementById('modal').classList.add('hidden'); U.autosave(); U.render(); if (U.dlgPending(U.st)) setTimeout(U.showDlg, 300); };
   U.acts.dlgResume = function () { U.showDlg(); };
@@ -156,7 +157,7 @@
     h += '</div></div>';
     // Familie & Kinder
     h += '<div class="grid g2" style="margin-top:14px"><div class="panel"><h2>' + U.lc('house', 17) + ' Familie</h2>' + lf.fam.map(function (f, i) { return '<div class="cx-row" style="margin-bottom:8px;align-items:center"><span class="cx-tile" style="--c:#14b8a6">🏡</span><div style="flex:1"><b>' + esc(f.name) + '</b> <span class="muted small">' + esc(f.rel) + '</span>' + bar(f.v) + '</div>' + btn('Melden', 'family', { i: i }) + '</div>'; }).join('');
-    h += lf.kids.length ? '<h3 style="margin-top:12px">Kinder</h3>' + lf.kids.map(function (k) { var a = L.kidAge(st, k); return '<div class="cx-row" style="margin-bottom:6px"><span class="cx-tile" style="--c:#14b8a6">' + (a < 3 ? '👶' : a < 12 ? '🧒' : '🧑') + '</span><div><b>' + esc(k.name) + '</b><div class="muted small">' + a + ' Jahre' + (a >= 6 && a < 18 ? ' · Schulkind' : '') + '</div></div></div>'; }).join('') : (pt && pt.stage >= 4 ? '<p class="muted small">' + (lf.planKids ? 'Ihr wünscht euch Kinder.' : 'Familienplanung besprecht ihr im Gespräch mit ' + esc(fn(pt)) + '.') + '</p>' : '');
+    h += lf.kids.length ? '<h3 style="margin-top:12px">Kinder</h3>' + lf.kids.map(function (k) { var a = L.kidAge(st, k); return '<div class="cx-row" style="margin-bottom:6px"><span class="cx-tile" style="--c:#14b8a6">' + (a < 3 ? '👶' : a < 12 ? '🧒' : '🧑') + '</span><div style="flex:1"><b>' + esc(k.name) + '</b> <button class="sm ghost" data-act="dlgStart" data-dlg="kidname" data-kid="' + esc(k.id) + '">Namen ändern</button><div class="row" style="gap:4px;margin:4px 0"><input type="text" id="kn_' + esc(k.id) + '" maxlength="24" placeholder="eigener Vorname" class="cx-field" style="width:140px"><button class="sm" data-act="kidSetName" data-kid="' + esc(k.id) + '">Übernehmen</button></div><div class="muted small">' + a + ' Jahre' + (a >= 6 && a < 18 ? ' · Schulkind' : '') + '</div></div></div>'; }).join('') : (pt && pt.stage >= 4 ? '<p class="muted small">' + (lf.planKids ? 'Ihr wünscht euch Kinder.' : 'Familienplanung besprecht ihr im Gespräch mit ' + esc(fn(pt)) + '.') + '</p>' : '');
     h += '</div>';
     // Freunde
     h += '<div class="panel"><h2>' + U.lc('users', 17) + ' Freunde</h2>' + (lf.friends.length ? lf.friends.map(function (f) { return '<div class="cx-row" style="margin-bottom:8px;align-items:center"><span class="cx-tile" style="--c:#a855f7">🤝</span><div style="flex:1"><b>' + esc(f.name) + '</b> <span class="muted small">' + esc(L.FRK[f.kind] || '') + '</span>' + bar(f.v) + '<div class="muted small">' + esc(f.note || '') + (f.v < 30 ? ' Ihr habt euch auseinandergelebt.' : '') + '</div></div>' + btn('Treffen', 'friend', { friend: f.id }) + '</div>'; }).join('') : '<p class="muted small">Noch keine engen Freunde.</p>') + '</div></div>';
@@ -177,7 +178,7 @@
   // Extratraining direkt erreichbar (ohne Umweg über das Trainingsgebäude)
   function trainBtns(st) {
     var c = C.club(st); if (!c || !L.BLD.training) return '';
-    return '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small"><b>' + U.lc('dumbbell', 14) + ' Extratraining:</b></span>' + L.BLD.training.acts.filter(function (a) { return a.ap && !a.dlg; }).map(function (a) { return '<button class="sm" data-act="pcBldAct" data-b="training" data-k="' + a.k + '" title="' + esc(a.d) + ' (1 Termin)">' + esc(a.n) + '</button>'; }).join('') + '</div>';
+    return '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small"><b>' + U.lc('dumbbell', 14) + ' Extraschicht diese Woche:</b> <span class="muted">je 1 freier Termin, zusätzlich zum Wochenplan</span></span>' + L.BLD.training.acts.filter(function (a) { if (!a.ap || a.dlg) return false; try { return !a.req || a.req(L.ctx(st)); } catch (er) { return true; } }).map(function (a) { return '<button class="sm" data-act="pcBldAct" data-b="training" data-k="' + a.k + '" title="' + esc(a.d) + ' (1 Termin)">' + esc(a.n) + '</button>'; }).join('') + '</div>';
   }
   U.trainBtns = trainBtns;
   // ---------- Vereinsgelände (vorhandene Einrichtungen, keine eigene Infrastruktur-Datenbank) ----------

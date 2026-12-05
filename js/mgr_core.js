@@ -459,6 +459,11 @@
     if (pt) { pt.v = clamp(pt.v - (lf.stress > 70 ? 0.8 : 0.25) + (tick(st) - lf.lastDate <= 2 ? 0.4 : 0) - MX.affs(st).length * 0.3, 0, 100); if (pt.v < 12 && pt.stage < 5) MX.breakup(st, 'Zu wenig gemeinsame Zeit.'); }
     // Kontakte: lose Bekanntschaften verblassen, heimliche Beziehungen wollen gepflegt werden und belasten
     var t = tick(st);
+    if (pt && pt.stage >= 4 && MX.ptFem && MX.ptFem(pt) && !lf.kidPlan && !lf.preg && (lf.kids || []).length < 3 && t >= (lf.kidAskT || 0) && t - (pt.stageT || pt.since || 0) >= 20 && MX.kidWish && MX.kidWish(pt) >= 40 && hr('kidask' + t + (st.seed || 0), 21) < 0.02) { lf.kidAskT = t + 30; MX.start(st, 'life_kidwish', {}, { prio: 6 }); }
+    if (pt && lf.kidPlan && !lf.preg && pt.stage >= 4 && MX.ptFem && MX.ptFem(pt) && (lf.newborn == null || t - lf.newborn >= 40)) { lf.kidTry = (lf.kidTry || 0) + 1; if (hr('kidtry' + t + (st.seed || 0), 22) < Math.min(0.2, 0.035 + 0.003 * lf.kidTry)) { lf.kidTry = 0; lf.preg = { due: t + 32 + Math.floor(hr('kiddue' + t, 23) * 7), g: hr('kidg' + t + (st.seed || 0), 24) < 0.5 ? 'a' : 'b', t: t }; MX.chron(st, '🤰', 'Ihr erwartet ein Kind', pt.name + ' ist schwanger.', 3); MX.start(st, 'life_preg', {}, { prio: 7 }); } }
+    if (lf.preg && !lf.preg.name && !lf.preg.asked && lf.preg.due - t <= 10) { lf.preg.asked = 1; MX.start(st, 'life_kidname', {}, { prio: 5 }); }
+    if (lf.preg && t >= lf.preg.due && MX.birth) { var nk = MX.birth(st); if (nk) MX.start(st, 'life_birth', { kid: nk.id }, { prio: 8 }); }
+    if (lf.newborn != null && t - lf.newborn < 8) lf.stress = clamp(lf.stress + 0.4, 0, 100);
     if (lf.wedQ && t >= lf.wedQ) { lf.wedQ = 0; if (pt && pt.stage >= 5) MX.start(st, 'life_wedname', {}, { prio: 6 }); }
     (lf.cands || []).slice().forEach(function (y) {
       if (y.aff) { y.v = clamp(y.v - (t - (y.lastD || t) > 3 ? 2.5 : 0.8), 0, 100); lf.stress = clamp(lf.stress + 0.8, 0, 100); if (y.v < 35) MX.candEnd(st, y.id, y.name + ' hat genug vom Versteckspiel und meldet sich nicht mehr.'); }

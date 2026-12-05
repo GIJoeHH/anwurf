@@ -955,6 +955,9 @@
     if (stepOk) fut.unshift(O(stepL, function () { if (hr('ptstep' + t + (st.seed || 0), 4) < clamp(0.35 + (pt.v - 55) / 45, 0.1, 0.95)) { step(); return end(next === 3 ? n + ' fällt dir um den Hals. Ihr sucht eine gemeinsame Wohnung.' : next === 4 ? 'Ja! Unter Tränen und Lachen.' : 'Die Hochzeit wird ein unvergesslicher Tag – die halbe Mannschaft tanzt bis morgens.', fx(st, { partner: 8, stress: -4, kab: next === 5 ? 1 : 0, cash: next >= 4 ? [-(D.MONEY ? (next === 5 ? 250 : 40) : (next === 5 ? 2500 : 400)), 'Privat'] : null })); }
       return end(n + ': „Ich liebe dich – aber dafür ist es noch zu früh.“', fx(st, { partner: -2 })); }));
     else if (pt.stage < 5) fut.push(O('Fragen, was ' + n + ' sich wünscht', function () { return end(n + ' wünscht sich ' + (pt.v >= 60 ? 'vor allem mehr gemeinsame Zeit – auch mal ein ganzes Wochenende ohne Verein.' : 'Verlässlichkeit. „Wenn du etwas versprichst, halte es auch.“'), fx(st, { partner: 2 })); }));
+    if (pt.stage >= 4 && MX.ptFem(pt) && !lf.preg && (lf.kids || []).length < 3) fut.splice(fut.length - 1, 0, lf.kidPlan ? O('Die Familienplanung erst einmal pausieren', function () { lf.kidPlan = false; return end(n + ' nickt langsam. „Okay. Aber wir reden wieder darüber.“', fx(st, { partner: -2, stress: -1 })); })
+      : O('Über Kinder reden', function () { var w = MX.kidWish(pt), has = (lf.kids || []).length; if (w >= 35 || has === 0 && w >= 25) { lf.kidPlan = true; return end(n + ' strahlt. „' + (has ? 'Noch eins? Ja – unbedingt!' : 'Ich hab gehofft, dass du das fragst.') + '“ Ihr wollt es versuchen.', fx(st, { partner: 6, stress: -1 })); }
+        return end(n + ' zögert. „Ich weiß nicht … ' + (has ? 'Wir haben doch schon alle Hände voll zu tun.' : 'gerade passt es bei mir beruflich nicht.') + '“', fx(st, { partner: -1 })); }));
     fut.push(O('Ausweichen: „Lass uns das nach der Saison besprechen.“', function () { return end('„Nach der Saison ist vor der Saison.“ ' + n + ' wirkt enttäuscht.', fx(st, { partner: -3 })); }));
     var jo = j ? [
       O('„Beruf und Privat trennen wir strikt.“', function () { pt.jrnDeal = 'strikt'; return end(n + ' ist erleichtert. „Dann schreibt ein Kollege über euch. Gut so.“', fx(st, { partner: 4, jrn: [j.id, -2] })); }, { def: true }),
@@ -1023,6 +1026,57 @@
           return end('„Ich bleibe ' + pt.name + ', du bleibst du.“ Für euch beide passt das.', fx(st, { partner: 1 })); }, { def: !!j, hint: j ? 'Als ' + jr + ' bleibt ' + (fem ? 'sie' : 'er') + ' unabhängig' : '' }),
         O('Einen Doppelnamen wählen (' + own + '-' + my + ')', function () { MX.ptRename(st, own + '-' + my); if (j) return end('Der Doppelname steht ab jetzt unter jedem Artikel. Kollegen ziehen ' + n + ' damit auf, ganz neutral wirkt es nicht mehr.', fx(st, { partner: 2, media: -1 }));
           return end('„' + own + '-' + my + '. Ein bisschen lang, aber es sind wir beide.“', fx(st, { partner: 2 })); })
+      ] } } };
+  });
+  // ---------- Kinder: Wunsch, Schwangerschaft, Namenswahl, Geburt (analog Spielerkarriere) ----------
+  MX.ptFem = function (pt) { return !!pt && (pt.g ? pt.g === 'a' : MX.CFEM.indexOf(String(pt.name).split(' ')[0]) >= 0); };
+  MX.kidWish = function (pt) { if (pt.kidw == null) pt.kidw = Math.round(hash('kidw' + pt.name) % 100); return pt.kidw; };
+  var KN = { b: ['Paul', 'Ben', 'Leon', 'Finn', 'Noah', 'Elias', 'Felix', 'Jonas', 'Luis', 'Emil', 'Anton', 'Theo', 'Henry', 'Matteo', 'Oskar', 'Karl', 'Jakob', 'Moritz'], a: ['Emma', 'Mia', 'Hannah', 'Lina', 'Ella', 'Clara', 'Lea', 'Marie', 'Ida', 'Frieda', 'Mila', 'Lotta', 'Greta', 'Sophie', 'Nele', 'Ronja', 'Paula', 'Johanna'] };
+  MX.kidNames = function (st, g, salt, n) { var L0 = R.life && R.life.first, a = [], i = 0; while (a.length < (n || 4) && i < 60) { var x = L0 && i % 2 ? L0(g) : KN[g === 'a' ? 'a' : 'b'][hash('kn' + salt + i + (st.seed || 0)) % 18]; if (x && a.indexOf(x) < 0) a.push(x); i++; } return a; };
+  MX.kidLast = function (st) { return String((st.manager && st.manager.name) || '').trim().split(/\s+/).slice(1).join(' '); };
+  MX.setKidName = function (st, kidId, first) { first = String(first || '').replace(/[<>"]/g, '').trim().slice(0, 24); if (!first) return false; var lf = st.mx.life;
+    if (!kidId) { if (!lf.preg) return false; lf.preg.name = first; return true; }
+    var k = (lf.kids || []).filter(function (y) { return y.id === kidId; })[0]; if (!k || k.renamed) return false; // nachträglich nur einmal
+    var old = k.name, rest = String(k.name).split(' ').slice(1).join(' '); k.name = (first + ' ' + rest).trim(); if (old !== k.name) { k.renamed = true; MX.chron(st, '📝', 'Neuer Name', old + ' heißt jetzt ' + k.name + '.', 1); } return true; };
+  MX.birth = function (st) { var lf = st.mx.life, pr = lf.preg; if (!pr) return null; var g = pr.g || 'b', last = MX.kidLast(st), t = tick(st);
+    var k = { id: 'mk' + t + '_' + ((lf.kids || []).length + 1), name: (pr.name || MX.kidNames(st, g, 'b' + t, 1)[0]) + (last ? ' ' + last : ''), g: g, born: st.season, bornT: t };
+    lf.kids = (lf.kids || []).concat([k]); lf.preg = null; lf.newborn = t; if (lf.partner && lf.kids.length >= (MX.kidWish(lf.partner) >= 75 ? 3 : 2)) lf.kidPlan = false;
+    MX.chron(st, '👶', 'Geburt', k.name + ' ist auf der Welt. Willkommen!', 3); if (S && S.news) S.news(st, 'Nachwuchs beim Trainer', (st.manager.name || 'Der Trainer') + ' ist Vater geworden: ' + k.name + '.', 'verein'); return k; };
+  add('life_kidwish', function (st, c) {
+    var lf = st.mx.life, pt = lf.partner; if (!pt || pt.stage < 4 || !MX.ptFem(pt) || lf.kidPlan || lf.preg) return null; var n = fnm(pt), has = (lf.kids || []).length;
+    return { title: n + ' hat etwas auf dem Herzen', cat: 'privat', imp: 'wichtig', img: 'familie', max: 1, ic: '🍼', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
+      nodes: { start: { say: n + ' legt das Handy weg. „' + (has ? 'Ich hab nachgedacht … wollen wir noch ein Kind?' : 'Ich wünsche mir ein Kind. Mit dir. Was meinst du?') + '“', opts: [
+        O('„Ja. Lass es uns versuchen.“', function () { lf.kidPlan = true; return end(n + ' fällt dir um den Hals.', fx(st, { partner: 8, stress: -2 })); }, { def: true }),
+        O('„Gern – aber nach der Saison.“', function () { lf.kidAskT = tick(st) + 20; return end('„Nach der Saison. Versprochen?“ ' + n + ' lächelt, aber ein bisschen enttäuscht.', fx(st, { partner: -1 })); }),
+        O('„Ich glaube, ich will keine ' + (has ? 'weiteren ' : '') + 'Kinder.“', function () { lf.kidAskT = tick(st) + 60; if (MX.kidWish(pt) >= 75 && !has && hr('kidno' + tick(st), 3) < 0.3) { MX.breakup(st, 'Ihr wolltet nicht dasselbe vom Leben.'); return end('Lange Stille. Dann: „Dann wollen wir nicht dasselbe.“ Ein paar Wochen später zieht ' + n + ' aus.', fx(st, { stress: 10 })); }
+          return end(n + ' schluckt. „Das muss ich erst verdauen.“', fx(st, { partner: -8, stress: 3 })); })
+      ] } } };
+  });
+  add('life_preg', function (st, c) {
+    var lf = st.mx.life, pt = lf.partner; if (!pt || !lf.preg) return null; var n = fnm(pt), wk = Math.max(1, lf.preg.due - tick(st));
+    return { title: 'Ihr bekommt ein Kind!', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '🤰', who: { pt: 1, n: pt.name, role: MX.LSTAGE[pt.stage], ic: '❤️' },
+      nodes: { start: { say: n + ' hält dir wortlos einen Schwangerschaftstest hin. Zwei Striche. In etwa ' + Math.round(wk / 4.3) + ' Monaten ' + ((lf.kids || []).length ? 'kommt euer ' + ((lf.kids || []).length + 1) + '. Kind.' : 'seid ihr zu dritt.'), opts: [
+        O('Vor Freude laut jubeln', function () { return end('Du hebst ' + n + ' hoch und drehst dich mit ihr im Kreis. Die Nachbarn klopfen.', fx(st, { partner: 6, stress: -2 })); }, { def: true }),
+        O('Erst einmal schlucken – dann umarmen', function () { return end('„Wow. Wir werden Eltern.“ Ihr sitzt lange zusammen auf dem Sofa.', fx(st, { partner: 3 })); }),
+        O('Es am nächsten Tag der Mannschaft erzählen', function () { return end('In der Kabine gibt es Applaus und die ersten Windelwitze. ' + n + ' findet es süß – und ein bisschen voreilig.', fx(st, { partner: 1, kab: 2 })); })
+      ] } } };
+  });
+  add('life_kidname', function (st, c) {
+    var lf = st.mx.life, pt = lf.partner, pr = lf.preg; if (!pr || pr.name) return null; var n = pt ? fnm(pt) : '', g = pr.g || 'b';
+    if (!c.list) c.list = MX.kidNames(st, g, 'n' + tick(st) + (c.r || 0), 4);
+    var opts = c.list.map(function (x) { return O(x, function () { MX.setKidName(st, null, x); return end('Abgemacht: ' + x + '!' + (n ? ' ' + n + ' lächelt.' : ''), fx(st, { partner: 2 })); }); });
+    opts.push(O('Andere Vorschläge', function () { c.r = (c.r || 0) + 1; c.list = MX.kidNames(st, g, 'n' + tick(st) + c.r, 4); return { r: 'Ihr blättert weiter im Namensbuch.', e: [], next: 'start' }; }));
+    opts.push(O('Erst nach der Geburt entscheiden', function () { return end('„Wir sehen ' + (g === 'a' ? 'sie' : 'ihn') + ' an – dann wissen wir es.“', []); }));
+    return { title: 'Den Namen aussuchen', cat: 'privat', imp: 'normal', img: 'familie', max: 4, ic: '📝', who: { pt: 1, n: pt ? pt.name : 'Namensbuch', role: 'Es wird ' + (g === 'a' ? 'ein Mädchen' : 'ein Junge'), ic: '📝' },
+      nodes: { start: { say: 'Es wird ' + (g === 'a' ? 'ein Mädchen' : 'ein Junge') + '! ' + (n ? n + ' hat im Namensbuch schon ein paar Seiten markiert.' : '') + ' Welcher Name soll es werden?', opts: opts } } };
+  });
+  add('life_birth', function (st, c) {
+    var lf = st.mx.life, k = (lf.kids || []).filter(function (y) { return y.id === c.kid; })[0]; if (!k) return null; var pt = lf.partner, n = pt ? fnm(pt) : '', kn = k.name.split(' ')[0];
+    return { title: 'Willkommen, ' + kn + '!', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '👶', who: { pt: 1, n: k.name, role: 'Neugeboren', ic: '👶' },
+      nodes: { start: { say: kn + ' ist da – gesund und laut.' + (n ? ' ' + n + ' ist erschöpft und überglücklich.' : '') + ' Am Wochenende ist das nächste Spiel. Wie viel Zeit nimmst du dir?', opts: [
+        O('Zwei Wochen Elternzeit – der Co-Trainer übernimmt', function () { return end('Zwei Wochen Windeln, Nächte auf dem Sofa und ganz viel Nähe. Der Vorstand murrt kurz, die Fans finden es sympathisch.', fx(st, { partner: 10, stress: -4, board: -2, fans: 1 })); }, { def: true }),
+        O('Ein paar Tage frei, dann zurück', function () { return end('Drei Tage nur für euch, dann wieder auf den Platz. Ein guter Kompromiss.', fx(st, { partner: 4, stress: -1 })); }),
+        O('Direkt zurück an die Seitenlinie', function () { return end('Du stehst am Samstag an der Linie. ' + (n ? n + ' sagt nichts – aber das sagt genug.' : 'Zu Hause wartet ein kleines Bündel.'), fx(st, { partner: -6, stress: 3, board: 1 })); })
       ] } } };
   });
   add('life_move', function (st, c) {

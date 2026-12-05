@@ -182,11 +182,20 @@
     }
     return null;
   };
+  C.hasPartner = function (st) { var lf = R.life && R.life.life ? R.life.life(st) : null; return !!(lf && lf.partner && (lf.partner.stage || 0) >= 3); };
+  C.windowLeft = function (st) { // verbleibende Wochen im Wintertransferfenster (inkl. der laufenden)
+    if (st.phase === 'winter') return S.WINTER_WEEKS - (st.winter || 1) + 1;
+    if (st.phase === 'season' && st.week > S.WINTER_AFTER) return 0;
+    if (st.phase === 'season' && st.week >= S.WINTER_AFTER - 2) return S.WINTER_WEEKS + 1 + (S.WINTER_AFTER - st.week);
+    return 99;
+  };
   C.doWinterMove = function (st) { // vereinbarten Winterwechsel jetzt vollziehen
     var pc = st.pc, p = C.player(st), w = pc.winterDeal, c = w && st.clubs[w.to]; pc.winterDeal = null; if (pc.moving && pc.moving.winter) pc.moving = null;
     if (!p || !c || p.clubId === c.id) return { ok: false, why: 'Der Wechsel ist geplatzt.' };
     pc.signOnDue = w.signOn ? { to: c.id, amt: w.signOn } : null;
     T.executeTransfer(st, p, c, w.fee, w.wage, w.years, { signOn: w.signOn }); C.checkClub(st, p); pc.leads = [];
+    var lf = R.life && R.life.life ? R.life.life(st) : null, pt = lf && lf.partner; // Partnerin: wie geht es nach dem schnellen Wechsel weiter?
+    if (pt && (pt.stage || 0) >= 3 && !pt.moveTo && !pt.ld && R.life.start) { if (R.life.active(st)) lf.quickMove = { c: c.id, s: !!w.sched }; else R.life.start(st, 'partner_talk', { topic: 'quickmove', club: c.id, sched: w.sched ? 1 : 0 }); }
     news(st, 'Winterwechsel: ' + W.playerName(p) + ' zu ' + c.short, W.playerName(p) + ' wechselt ab sofort zu ' + c.name + (w.fee ? ' (Ablöse ' + R.fmtMoney(w.fee) + ')' : '') + ' und unterschreibt bis ' + (st.season + w.years) + '.');
     return { ok: true, msg: 'Winterwechsel perfekt: Du spielst ab sofort für ' + c.short + '.' + (w.signOn ? ' Handgeld ' + R.fmtMoney(w.signOn) + '.' : '') };
   };
@@ -216,7 +225,7 @@
   C.offerTick = function (st) {
     var pc = st.pc, p = C.player(st); if (!p || (st.phase !== 'season' && st.phase !== 'winter')) return;
     pc.offers = pc.offers || [];
-    if (pc.winterDeal && T.windowOpen(st)) C.doWinterMove(st);
+    if (pc.winterDeal && T.windowOpen(st)) { if ((pc.winterDeal.wait || 0) > 0 && C.windowLeft(st) > 1) pc.winterDeal.wait--; else C.doWinterMove(st); }
     if (!T.windowOpen(st) && st.phase === 'season' && st.week > S.WINTER_AFTER) pc.offers = pc.offers.filter(function (o) { return !o.winter; }); // Fenster zu: Winterangebote verfallen
     if (st.week >= S.WINTER_AFTER + 3 && pc.renewSeason !== st.season && pc.offerSeason !== st.season) { pc.renewSeason = st.season; C.ownRenew(st); }
     if (pc.moving || p.youth || p.loan) { pc.leads = []; return; }
@@ -288,7 +297,14 @@
     if (o.winter) {
       if (!T.windowOpen(st) && !C.winterTime(st)) { pc.offers = pc.offers.filter(function (x) { return x !== o; }); return { ok: false, why: 'Das Transferfenster ist geschlossen – das Winterangebot ist verfallen.' }; }
       pc.winterDeal = { to: c.id, fee: o.fee || 0, wage: o.wage, years: o.years, signOn: o.signOn || 0 }; pc.offers = [];
-      if (T.windowOpen(st)) return C.doWinterMove(st);
+      if (T.windowOpen(st)) {
+        if (C.windowLeft(st) >= 3 && C.hasPartner(st)) { // noch Zeit im Fenster: erst in zwei Wochen wechseln, vorher mit der Partnerin klären
+          pc.winterDeal.wait = 2; pc.winterDeal.sched = true; pc.moving = { to: c.id, season: st.season, winter: true };
+          news(st, 'Winterwechsel vereinbart', W.playerName(p) + ' wechselt in zwei Wochen zu ' + c.name + (o.fee ? ' (Ablöse ' + R.fmtMoney(o.fee) + ')' : '') + '.');
+          return { ok: true, msg: 'Wechsel zu ' + c.short + ' in zwei Wochen vereinbart – Zeit, alles Private zu klären.' + (o.signOn ? ' Handgeld ' + R.fmtMoney(o.signOn) + ' bei Ankunft.' : '') };
+        }
+        return C.doWinterMove(st);
+      }
       pc.moving = { to: c.id, season: st.season, winter: true };
       news(st, 'Winterwechsel vereinbart', W.playerName(p) + ' wechselt in der Winterpause zu ' + c.name + (o.fee ? ' (Ablöse ' + R.fmtMoney(o.fee) + ')' : '') + '.');
       return { ok: true, msg: 'Wechsel zu ' + c.short + ' in der Winterpause vereinbart.' + (o.signOn ? ' Handgeld ' + R.fmtMoney(o.signOn) + ' bei Ankunft.' : '') };

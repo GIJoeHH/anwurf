@@ -73,7 +73,7 @@
     if (pt) {
       var care = (a.partner || 0) * 1.6 + (a.private || 0) * 0.6, need = (pt.time - 40) / 60;
       pt.v = clamp(pt.v - 0.5 - need * 0.6 + care - Math.max(0, cx.per.stress - 65) / 40, 0, 100);
-      if (pc.moving && !lf.moveAsked && !L.pt) { lf.moveAsked = true; var mc = st.clubs[pc.moving.to], asked = lf.offerTalk && lf.offerTalk[pc.moving.to] != null; if (mc && mc.foreign && !asked) { if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'abroad' }); } else if (!asked && pt.stage >= 3) { if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'signed', club: pc.moving.to }); } else if (asked) X.chron(st, 'familie', '🤝', 'Gemeinsam entschieden', fn(pt) + ' wusste Bescheid – ihr hattet den Wechsel vorher besprochen.', 1); }
+      if (pc.moving && !lf.moveAsked && !L.pt) { lf.moveAsked = true; var mc = st.clubs[pc.moving.to], asked = lf.offerTalk && lf.offerTalk[pc.moving.to] != null; if (!mc) { /* nichts */ } else if (!asked && pt.stage >= 3) { if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'signed', club: pc.moving.to }); } else if (asked) X.chron(st, 'familie', '🤝', 'Gemeinsam entschieden', fn(pt) + ' wusste Bescheid – ihr hattet den Wechsel vorher besprochen.', 1); }
       if (!L.pt && pt.v < 38 && !pt.crisis && chance(0.12)) { pt.crisis = 1; X.chron(st, 'familie', '⛈️', 'Beziehungskrise', fn(pt) + ' fühlt sich vernachlässigt.', 2); if (!L.active(st)) L.start(st, 'partner_talk', { topic: 'crisis' }); }
       if (pt.v < 14 && chance(0.25)) L.breakup(st, fn(pt) + ' hat die Beziehung beendet');
       else if (pt.stage < 3 && t - (pt.stageT || 0) > 20) pt.stage = 3;

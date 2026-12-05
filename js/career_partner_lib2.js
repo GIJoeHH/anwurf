@@ -261,7 +261,7 @@
     { id: 't14', cat: 'transfer', cd: 120, when: function (c) { return c.moving && c.pt.stage <= 3; }, nodes: { start: { img: 'farewell', s: '{n}: „Du ziehst also weg. Wir sind noch nicht so lange zusammen … Was machen wir?“', o: [
       ['Wir versuchen es aus der Ferne.', '„Okay. Ich will dich nicht verlieren.“', { partner: 2 }, null, function (st, c, p) { p.ld = true; }],
       ['Ich weiß es ehrlich nicht.', '{n} schweigt lange.', { partner: -3 }]] } } },
-    { id: 't15', cat: 'transfer', cd: 200, when: function (c) { return c.pt.stage >= 4 && c.lg <= 1 && c.pc.fame >= 50; }, nodes: { start: { img: 'thought', s: '{n}: „Was wäre, wenn ein Angebot aus dem Ausland käme? Ich habe darüber nachgedacht.“', o: [
+    { id: 't15', cat: 'transfer', cd: 200, when: function () { return false; } /* keine Auslandsligen im Spiel */, nodes: { start: { img: 'thought', s: '{n}: „Was wäre, wenn ein Angebot aus dem Ausland käme? Ich habe darüber nachgedacht.“', o: [
       ['Würdest du mitkommen?', function (c, p) { return p.move >= 60 ? '„Ja. Ich wollte immer mal woanders leben.“' : p.move >= 40 ? '„Vielleicht – für eine gewisse Zeit.“' : '„Ehrlich: Das wäre für mich sehr schwer.“'; }, { partner: 1 }, null, function (st, c, p) { P.mem(st, 'abroad_talk', 'Gespräch über das Ausland', 'unser Gespräch über einen Wechsel ins Ausland'); }],
       ['Ausland kommt für mich nur gemeinsam infrage.', '„Danke. Das wollte ich hören.“', { partner: 3 }]] } } }
   );

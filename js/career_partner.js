@@ -299,6 +299,8 @@
       if (mt.ld) { p.ld = true; P.open(st, 'ldlife'); X.chron(st, 'familie', '🚉', 'Fernbeziehung beginnt', fn(p) + ' bleibt in der alten Heimat. Der Abschied am Bahnhof fällt schwer.', 2); }
       else { p.ld = false; p.city = mt.city || p.city; P.open(st, 'settle'); if (mt.job) { p.inc = Math.round(p.inc * 0.85 / 1000) * 1000; P.open(st, 'newjob'); } X.chron(st, 'familie', '📦', 'Umzug nach ' + p.city, 'Gemeinsam mit ' + fn(p) + ' ziehst du in die neue Stadt.', 2); }
     } else if (p.moveTo && !c.moving) delete p.moveTo; // Wechsel geplatzt
+    if (p.moveLater && --p.moveLater.w <= 0) { var ml = p.moveLater; delete p.moveLater; p.ld = false; p.city = ml.city || p.city; P.open(st, 'settle'); if (!p.self) { p.inc = Math.round(p.inc * 0.85 / 1000) * 1000; P.open(st, 'newjob'); } X.chron(st, 'familie', '📦', fn(p) + ' zieht nach', fn(p) + ' kommt nach ' + p.city + ' – endlich wieder unter einem Dach.', 2); }
+    if (lf.quickMove && !L.active(st)) { var qm = lf.quickMove; lf.quickMove = null; L.start(st, 'partner_talk', { topic: 'quickmove', club: qm.c || qm, sched: qm.s ? 1 : 0 }); }
     if (c.noRenew && !P.isOpen(p, 'norenew') && !P.closed(p, 'norenew')) P.open(st, 'norenew');
     // Takt und Auswahl eines Gesprächs aus eigenem Antrieb
     var mode = lf.ptMode || 'normal', gap = t - (lf.ptLastAuto || -99), hot = c.late || (st.phase === 'season' && c.sp.fresh && c.cx.per.stress > 70);

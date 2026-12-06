@@ -182,7 +182,7 @@
 
   // ======================= T. WECHSEL & UMZUG =======================
   function moveDecide(st, c, p, mode) { // Entscheidung nach Entfernung, Job, Kindern, Selbstständigkeit
-    var willing = p.move + (mode === 'ask' ? 10 : 0) - (p.self ? 25 : 0) - (c.kid ? 10 : 0) + (p.v - 60) / 2 + (p.stage >= 5 ? 10 : 0) - (p.stud ? 15 : 0);
+    var willing = p.move + (mode === 'ask' ? 10 : mode === 'promised' ? 22 : 0) - (p.self ? 25 : 0) - (c.kid ? 10 : 0) + (p.v - 60) / 2 + (p.stage >= 5 ? 10 : 0) - (p.stud ? 15 : 0);
     P.close(st, 'move', 'besprochen'); P.open(st, 'move_' + st.season); P.close(st, 'move_' + st.season, 'ok');
     var to = c.pc.moving ? c.pc.moving.to : null; // Umzug/Fernbeziehung beginnen erst, wenn der Wechsel vollzogen ist (siehe P.arrival)
     if (mode === 'ld' || willing < 45) { P.mem(st, 'ld_start', 'Beginn der Fernbeziehung', 'als du zu ' + P.fill('{to}', c) + ' gewechselt bist'); if (to) p.moveTo = { club: to, ld: true }; else { p.ld = true; P.open(st, 'ldlife'); } return false; }
@@ -210,7 +210,12 @@
     { id: 't04', cat: 'transfer', trig: 'offer2', cd: 30, when: function (c) { return !!c.ag; }, onStart: function (st) { P.close(st, 'offer', 'besprochen'); P.mem(st, 'offer_s' + st.season, 'Wechselgespräch', 'unser Gespräch über den möglichen Wechsel'); }, nodes: { start: { img: 'thought', s: '{n}: „Was sagt {ag} zu den Angeboten? Ich traue Beratern nicht ganz.“', o: [
       ['Er denkt an meine Karriere.', '„Und wer denkt an uns?“', { partner: -1 }],
       ['Ich bespreche es erst mit dir, dann mit ihm.', '„So gefällt mir das.“', { partner: 3 }]] } } },
-    { id: 't05', cat: 'transfer', trig: 'move', cd: 0, len: 'gross', ph: [4, 10], nodes: {
+    // Schon vor der Unterschrift besprochen: kein „Wie geht es mit uns weiter?“, sondern Umzugsplanung wie verabredet
+    { id: 't05b', cat: 'transfer', trig: 'move', cd: 0, ph: [4, 10], when: function (c) { var m = c.pt.th && c.pt.th.move; return !!(m && m.d && m.d.asked); }, nodes: {
+      start: { img: 'thought', s: '{n}: „Jetzt ist es offiziell – {to}. Wir hatten ja vorher darüber gesprochen. Lass uns überlegen, wie wir den Umzug angehen.“', o: [
+        ['Dann suchen wir uns dort gemeinsam eine Wohnung.', '{n} holt das Tablet: „Ich habe schon ein bisschen geschaut …“', { partner: 2 }, null, function (st, c, p) { var ok = moveDecide(st, c, p, 'promised'); return ok ? { r: '{n}: „Ich komme mit, wenn es so weit ist. So hatten wir es abgemacht.“', img: 'reconcile', e: { partner: 4, well: 3 } } : { r: '{n} zögert: „Ich habe wirklich darüber nachgedacht – aber hier kann ich noch nicht weg. Lass es uns erst aus der Ferne versuchen, bis ich nachkommen kann.“', img: 'thought', e: { partner: -1 } }; }],
+        ['Wenn du erst einmal hierbleiben willst, ist das auch okay.', function (c, p) { return p.move >= 55 ? '„Lieb von dir. Aber ich will bei dir sein.“' : '„Danke. Dann lass es uns erst aus der Ferne versuchen.“'; }, { partner: 2 }, null, function (st, c, p) { var ok = p.move >= 55 && moveDecide(st, c, p, 'promised'); if (!ok) moveDecide(st, c, p, 'ld'); return ok ? { r: 'Ihr plant den Umzug gemeinsam.', img: 'reconcile' } : { r: 'Ihr startet mit einer Fernbeziehung, sobald du zum neuen Verein gehst.', img: 'thought' }; }]] } } },
+    { id: 't05', cat: 'transfer', trig: 'move', cd: 0, len: 'gross', ph: [4, 10], when: function (c) { var m = c.pt.th && c.pt.th.move; return !(m && m.d && m.d.asked); }, nodes: {
       start: { img: 'thought', s: '{n}: „Es ist also fix – du wechselst zu {to}. Jetzt müssen wir entscheiden, wie es mit uns weitergeht.“', o: [
         ['Ich möchte, dass du mitkommst.', function (c, p) { return p.self ? '„Mein Geschäft ist hier. Das kann ich nicht einfach mitnehmen.“' : c.kid ? '„Mit {kid} wäre das ein großer Schritt. Kita, Freunde …“' : '„Ich muss überlegen, was das für meinen Job heißt.“'; }, { partner: 1 }, 'b'],
         ['Wir könnten eine Fernbeziehung probieren.', '„Das wäre hart. Aber vielleicht ehrlicher.“', {}, 'c']] },
@@ -347,6 +352,12 @@
         ['Im leeren Stadion nach dem Training.', function (c, p) { return p.sport >= 55 ? '{n} ist überwältigt.' : '{n} schaut sich irritiert um – bis sie den Ring sieht.'.replace('sie', '{n}'); }, {}, 'b']] },
       b: { img: 'romantic', s: '„Willst du mich heiraten?“', o: [
         ['(Auf die Antwort warten)', '…', {}, null, function (st, c, p) { book(st, -4000); if (ch(0.45 + (p.v - 60) / 40 + (P.has(p, 'future') ? 0.1 : 0))) { p.stage = 5; p.stageT = tk(st); X.chron(st, 'familie', '💍', 'Verlobt', 'Mit ' + p.name + '.', 3); P.mem(st, 'proposal', 'Verlobung', 'dein Heiratsantrag', 'romantic'); return { r: '„Ja! Ja, natürlich!“ Unter Tränen und Lachen.', e: { partner: 8, well: 8, conf: 2 }, img: 'success' }; } return { r: '{n}: „Ich liebe dich – aber ich bin noch nicht so weit.“', e: { partner: -3, conf: -2 }, img: 'thought' }; }]] } } },
+    // Die Partnerin bringt das Thema selbst auf – vor allem, wenn ihr schon Kinder habt oder lange zusammenlebt
+    { id: 'l02b', cat: 'leben', len: 'gross', cd: 50, ph: [5, 10], when: function (c, p) { var k = (c.life.kids || []).length; return (p.stage === 4 || (p.stage === 3 && k > 0)) && !p.crisis && p.v >= 50 && c.t - (p.stageT || 0) >= (k ? 20 : 80); }, nodes: {
+      start: { img: 'thought', s: function (c, p) { var k = (c.life.kids || []).length; return k ? '{n} räumt die Spielsachen weg und hält inne: „Wir haben ' + (k === 1 ? 'ein Kind' : k + ' Kinder') + ', ein gemeinsames Leben … Hast du eigentlich mal ans Heiraten gedacht?“' : '{n}: „Wir wohnen jetzt so lange zusammen. Hast du eigentlich mal ans Heiraten gedacht?“'; }, o: [
+        ['Ehrlich gesagt: ja. Willst du mich heiraten?', '{n} schaut dich mit großen Augen an.', {}, null, function (st, c, p) { var k = (c.life.kids || []).length; if (ch(0.6 + (p.v - 60) / 40 + (k ? 0.1 : 0))) { book(st, -4000); p.stage = 5; p.stageT = tk(st); X.chron(st, 'familie', '💍', 'Verlobt', 'Mit ' + p.name + '.', 3); P.mem(st, 'proposal', 'Verlobung', 'dein spontaner Heiratsantrag', 'romantic'); return { r: '„Ja! Natürlich!“ Am nächsten Tag sucht ihr gemeinsam die Ringe aus (4.000 €).', e: { partner: 8, well: 8 }, img: 'success' }; } return { r: '{n} lacht verlegen: „So spontan? Frag mich nochmal richtig – mit Ring.“', e: { partner: 1 }, img: 'thought' }; }],
+        ['Lass uns das nach der Saison in Ruhe angehen.', '„Okay. Ich nehme dich beim Wort.“', { partner: 1 }, null, function (st) { P.mem(st, 'future', 'Gemeinsame Zukunft', 'unser Gespräch übers Heiraten'); }],
+        ['Heiraten ist mir nicht so wichtig.', '{n} nickt langsam: „Mir schon. Ein bisschen.“', { partner: -3 }]] } } },
     { id: 'l03', cat: 'leben', len: 'gross', decision: true, title: 'Die Hochzeit planen', ic: '💒', ph: [8, 8], when: function (c, p) { return p.stage === 5 && c.t - (p.stageT || 0) >= 20; }, nodes: {
       start: { img: 'romantic', s: '{n}: „Lass uns die Hochzeit planen. Groß oder klein?“', o: [
         ['Klein, nur Familie und enge Freunde (ca. 8.000 €).', '„Perfekt. So, wie wir sind.“', {}, 'b', function (st, c, p, d) { d.wed = 8000; }],

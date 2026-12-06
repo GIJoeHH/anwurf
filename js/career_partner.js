@@ -293,7 +293,7 @@
     if (pl && pl.inj && !P.isOpen(p, 'inj')) { P.open(st, 'inj', { w0: pl.inj.weeks, type: pl.inj.type, stage: 0 }); }
     if (pl && P.isOpen(p, 'inj') && !pl.inj) { p.th.inj.d.back = t; P.close(st, 'inj', 'zurück'); P.open(st, 'injback'); }
     if (c.offers.length && !c.moving && !P.has(p, 'offer_s' + st.season) && !P.isOpen(p, 'offer')) P.open(st, 'offer', { told: false }); // nach der Unterschrift übernimmt das Gespräch „signed“ (bzw. keins, wenn vorher besprochen)
-    if (c.moving && !P.isOpen(p, 'move') && !P.closed(p, 'move_' + st.season) && !p.moveTo) P.open(st, 'move', { to: pc.moving.to });
+    if (c.moving && !P.isOpen(p, 'move') && !P.closed(p, 'move_' + st.season) && !p.moveTo) { var lfM = L.life(st), toM = pc.moving.to; P.open(st, 'move', { to: toM, asked: !!((lfM.offerTalk && lfM.offerTalk[toM] != null) || P.has(p, 'offer_s' + st.season) || P.has(p, 'move_together') || (p.th.offer && p.th.offer.d && p.th.offer.d.told)) }); }
     if (p.moveTo && pl && pl.clubId === p.moveTo.club) { // Wechsel vollzogen: jetzt erst Umzug bzw. Fernbeziehung
       var mt = p.moveTo; delete p.moveTo;
       if (mt.ld) { p.ld = true; P.open(st, 'ldlife'); X.chron(st, 'familie', '🚉', 'Fernbeziehung beginnt', fn(p) + ' bleibt in der alten Heimat. Der Abschied am Bahnhof fällt schwer.', 2); }

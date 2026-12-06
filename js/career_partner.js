@@ -42,6 +42,8 @@
     x.sinceS = x.sinceS || st.season;
     x.pv2 = 1; return x;
   };
+  // Älterer Spielstand: ein noch nicht begonnenes Umzugs-Grundsatzgespräch wird zur Umzugsplanung, wenn der Wechsel vorher besprochen war
+  L.dlgFix = function (st, d) { if (d.done || d.id !== 'pt_t05' || d.node !== 'start' || (d.log && d.log.length) || !L.DLG.pt_t05b) return; var p = P.partner(st); if (p && P.moveAsked(P.ctx(st), p)) d.id = 'pt_t05b'; };
   P.partner = function (st) { var lf = L.life(st), p = lf && lf.partner; return p ? P.ensure(st, p) : null; };
   // Kandidaten und neue Partnerschaften sofort vollständig anlegen
   var baseCand = L.newCand; L.newCand = function (st) { return P.ensure(st, baseCand(st)); };

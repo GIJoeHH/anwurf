@@ -172,7 +172,7 @@
   L.addDlg = function (list) { list.forEach(function (d) { L.DLG[d.id] = d; }); };
   function ctx(st) { var c = X.ctx(st); c.life = L.life(st); return c; }
   L.ctx = ctx;
-  L.active = function (st) { var cx = L.ensure(st); return cx && cx.dlg ? cx.dlg : null; };
+  L.active = function (st) { var cx = L.ensure(st); if (cx && cx.dlg && L.dlgFix) { try { L.dlgFix(st, cx.dlg); } catch (e) { /* nichts */ } } return cx && cx.dlg ? cx.dlg : null; };
   L.start = function (st, id, data) {
     var cx = L.ensure(st), d = L.DLG[id]; if (!cx || !d) return null;
     if (cx.dlg && !cx.dlg.done) { cx.dlgQ = cx.dlgQ || []; if (cx.dlgQ.length < 3) cx.dlgQ.push({ id: id, data: data || {} }); return null; }

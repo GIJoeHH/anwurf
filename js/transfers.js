@@ -98,7 +98,7 @@
     var from = st.clubs[p.clubId];
     if (club.league > from.league + 1 && p.ovr > 62) return false;
     if (p.wage > W.wageCap(club) * 1.1) return false; // verdient mehr, als in dieser Liga gezahlt wird
-    if (club.reputation + 25 < from.reputation && p.ovr > 70) return false;
+    if (club.reputation + T.STEP_DOWN < from.reputation && p.ovr > 70) return false;
     return true;
   };
   // Für den Nutzer erreichbar? (Wechselwille + Ablöse im Rahmen von Kontostand bzw. Transferbudget)
@@ -284,7 +284,8 @@
     // Vereinslose Spieler: In der Vorbereitung greifen KI-Vereine zu, wenn ein freier Spieler ihren Kader verstärkt
     if (st.phase === 'preseason' && squad.length < 24 && R.chance(0.5)) {
       var top14 = R.avg(squad.slice().sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 14), function (p) { return p.ovr; });
-      var fa = T.freeAgents(st).filter(function (p) { return !p.youth && p.age <= 33 && p.ovr >= top14 - 2 && !(p.topFree && (st.prep || 1) < 3); })
+      var maxPos = { TW: 3, AUS: 7, RUE: 7, KRS: 4 }, cnt = {}; squad.forEach(function (p) { cnt[p.pos] = (cnt[p.pos] || 0) + 1; });
+      var fa = T.freeAgents(st).filter(function (p) { return !p.youth && p.age <= 33 && p.ovr >= top14 - 2 && (cnt[p.pos] || 0) < (maxPos[p.pos] || 7) && !(p.topFree && (st.prep || 1) < 3); })
         .sort(function (a, b) { return b.ovr - a.ovr; })[0];
       if (fa) { var fw = Math.max(fa.wage, W.fairWage(fa)); if (fw <= Math.max(0, income * 0.62 - wageBill) + income * (fa.ovr >= 80 ? 0.2 : 0.08)) { T.executeTransfer(st, fa, club, 0, fw, R.randInt(1, 3)); squad = W.squad(st, club.id); } }
     }
@@ -305,7 +306,7 @@
     var budget = Math.max(0, club.cash - income * 0.05) * 0.7;
     var wageRoom = wageBudget - wageBill;
     var targetMin = avgOvr - 2;
-    var cands = [];
+    var cands = [], coreOf = {};
     for (var id in st.players) {
       var p = st.players[id];
       if (p.pos !== weakest || p.youth || p.retired || p.clubId === club.id || p.reservedFor) continue;
@@ -318,6 +319,7 @@
       if (fee > budget || fee > T.feeCap(club) || wage > wageRoom + (squad.length > 22 ? 0 : wage * 0.5)) continue;
       if (!T.willingness(st, p, club)) continue;
       if (p.clubId && W.squad(st, p.clubId).length <= 18) continue;
+      if (p.clubId && !T.aiWillSell(st, p, club, coreOf)) continue;
       cands.push({ p: p, fee: fee, wage: wage, score: p.ovr + (p.pot - p.ovr) * 0.2 - fee / 2e6 });
       if (cands.length > 60) break;
     }
@@ -330,6 +332,18 @@
       return;
     }
     T.executeTransfer(st, c.p, club, R.round(c.fee, 5000), R.round(c.wage, 1000), R.randInt(2, 4));
+  };
+  // Stammkräfte (die besten 7) gibt ein KI-Verein nur ab, wenn er in Geldnot ist oder der Käufer mindestens
+  // ebenso groß ist (Reputation ≥ eigene). So rücken die Ligen über viele Saisons nicht zusammen: Reiche kleine Vereine
+  // können Spitzenclubs nicht nach und nach die Leistungsträger wegkaufen.
+  T.CORE = 7; T.CORE_REP = 0; T.STEP_DOWN = 12;
+  T.aiWillSell = function (st, p, buyer, cache) {
+    var from = st.clubs[p.clubId];
+    if (!from || from.userControlled || from.cash < 0) return true;
+    var core = cache && cache[from.id];
+    if (!core) { core = W.squad(st, from.id).slice().sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, T.CORE).map(function (x) { return x.id; }); if (cache) cache[from.id] = core; }
+    if (core.indexOf(p.id) < 0) return true;
+    return buyer.league < from.league || buyer.reputation >= from.reputation + T.CORE_REP;
   };
   T.findAIBuyer = function (st, p, seller) {
     var cands = Object.keys(st.clubs).map(function (k) { return st.clubs[k]; }).filter(function (c) {

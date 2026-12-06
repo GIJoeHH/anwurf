@@ -139,6 +139,16 @@
     st.pc.earlyBoost = { to: t.club, big: t.share > 0 };
     X.chron(st, 'transfer', '⏩', 'Vorzeitiger Wechsel vereinbart', 'Ablöse ' + money(t.ask) + (t.share ? ', davon ' + money(t.share) + ' aus eigener Tasche' : '') + '.', 2);
   };
+  // Ausgehandelter vorzeitiger Wechsel gilt auch, wenn das Angebot später über die Angebotskarte angenommen wird
+  var acc0 = C.acceptOffer;
+  C.acceptOffer = function (st, id) {
+    var o = (st.pc.offers || []).filter(function (x) { return x.id === id; })[0], et = o && o.earlyT && !o.renew ? o.earlyT : null, keep = et ? { pre: o.pre, at: o.at, fee: o.fee, signOn: o.signOn } : null;
+    if (et) { o.pre = false; o.at = st.season; o.fee = et.pays || 1; o.signOn = Math.round((o.signOn || 0) * 0.5 / 1000) * 1000; }
+    var r = acc0(st, id);
+    if (et && r && r.ok) { var px = (st.pendingTransfers || []).filter(function (x) { return x.pid === st.pc.pid; })[0]; if (px) { px.fee = et.pays; px.at = st.season; px.free = false; } if (st.pc.moving) st.pc.moving.season = st.season; C.earlyApply(st, et); }
+    else if (et && o) { o.pre = keep.pre; o.at = keep.at; o.fee = keep.fee; o.signOn = keep.signOn; }
+    return r;
+  };
   var chk0 = C.checkClub;
   C.checkClub = function (st, p) { var before = st.pc.club; chk0(st, p); var b = st.pc.earlyBoost; if (b && st.pc.club !== before && st.pc.club === b.to) {
     var rel = st.pc.cx && st.pc.cx.rel, k = b.big ? 1 : 0.4; if (rel) { rel.fans = clamp(rel.fans + 15 * k, 0, 100); rel.coach = clamp(rel.coach + 12 * k, 0, 100); rel.board = clamp(rel.board + 12 * k, 0, 100); rel.mates = clamp(rel.mates + 6 * k, 0, 100); }
@@ -194,7 +204,7 @@
     var list = [
       { l: 'Annehmen und unterschreiben', fx: function (st) {
           var o = offer(st, d); if (!o) return end('Das Angebot ist nicht mehr da.');
-          o.wage = v.wage; o.years = v.years; var et = v.early; if (et) { o.pre = false; o.at = st.season; o.fee = et.pays || 1; o.signOn = Math.round((o.signOn || 0) * 0.5 / 1000) * 1000; } var res = C.acceptOffer(st, o.id); if (res.ok && et) { var px = (st.pendingTransfers || []).filter(function (x) { return x.pid === st.pc.pid; })[0]; if (px) px.fee = et.pays; C.earlyApply(st, et); }
+          o.wage = v.wage; o.years = v.years; if (v.early) o.earlyT = v.early; var res = C.acceptOffer(st, o.id);
           if (res.ok) { L.life(st).contract = { club: o.clubId, bonus: v.bonus, title: v.title, clause: v.clause, wage: v.wage, years: v.years, s: st.season }; v.result = 'Unterschrieben: ' + pkg(v) + '.'; L.remember(st, o.renew ? 'renewed' : 'signed', 'Vertrag ' + (o.renew ? 'verlängert' : 'unterschrieben') + ': ' + pkg(v), st.clubs[o.clubId].short); }
           return end(res.ok ? 'Handschlag, Unterschrift, Foto für die Vereinsmedien. ' + (res.msg || '') : res.why, res.ok ? { conf: 3, sat: 4 } : {});
         } },
@@ -216,7 +226,7 @@
       { l: 'Verhandlung abbrechen', fx: function (st) { var o = offer(st, d); if (o) { C.declineOffer(st, o.id); } v.result = 'Angebot abgelehnt.'; return end('Man trennt sich höflich, aber kühl.', { board: o && o.renew ? -3 : 0 }); } }
     ];
     // Verhandlungsergebnis sofort im Angebot sichtbar halten
-    var o = offer(c.st, d); if (o) { o.wage = v.wage; o.years = v.years; o.neg3 = { bonus: v.bonus, title: v.title, clause: v.clause }; }
+    var o = offer(c.st, d); if (o) { o.wage = v.wage; o.years = v.years; o.neg3 = { bonus: v.bonus, title: v.title, clause: v.clause }; if (v.early) o.earlyT = v.early; }
     return list;
   }
 

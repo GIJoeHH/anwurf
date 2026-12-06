@@ -142,7 +142,7 @@
     E.book(toClub, 'Transferausgaben', -(fee + (opts.signOn || 0)));
     if (!toClub.records.transferIn || fee > toClub.records.transferIn.fee) toClub.records.transferIn = { name: W.playerName(p), fee: fee, season: st.season };
     var oldFee = p.boughtFor;
-    p.clubId = toClub.id; p.wage = toClub.userControlled ? wage : W.capWage(wage, toClub); p.contract = years; p.listed = false; p.asking = 0; p.youth = false;
+    p.clubId = toClub.id; p.wage = toClub.userControlled || T.isCareer(st, p) ? wage : W.capWage(wage, toClub); /* eigener Karrierespieler: ausgehandeltes Gehalt gilt */ p.contract = years; p.listed = false; p.asking = 0; p.youth = false;
     p.boughtFor = fee; p.joined = st.season; p.morale = R.clamp(p.morale + 10, 0, 100); p.yellow = 0;
     if (opts.bonus) p.bonus = opts.bonus;
     var rec = { season: st.season, week: st.week, pid: p.id, name: W.playerName(p), from: from ? from.name : 'vereinslos', fromId: from ? from.id : null, to: toClub.name, toId: toClub.id, fee: fee, loan: !!opts.loan };

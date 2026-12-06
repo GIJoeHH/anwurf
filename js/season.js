@@ -173,6 +173,7 @@
     // Abstiegs-/Ligaklausel: Gehälter über der Obergrenze der neuen Liga werden gekappt
     if (W.capWage && !first) Object.keys(st.players).forEach(function (id) {
       var p = st.players[id], c = p && p.clubId ? st.clubs[p.clubId] : null; if (!c || !p.wage) return;
+      if (R.pc && R.pc.isPc && R.pc.isPc(st, p) && c.league === 1) return; // Karrierespieler: ausgehandeltes Gehalt gilt (Ligaklausel nur bei Abstieg)
       var cap = W.wageCap(c); if (p.wage <= cap) return;
       if (c.userControlled) S.news(st, 'Ligaklausel: Gehalt von ' + W.playerName(p) + ' angepasst', 'Wegen der Ligazugehörigkeit sinkt sein Jahresgehalt von ' + R.fmtMoney(p.wage) + ' auf ' + R.fmtMoney(cap) + '.', 'finanz');
       p.wage = cap;

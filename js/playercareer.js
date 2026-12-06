@@ -61,12 +61,16 @@
   C.setFocus = function (st, k) { if (C.FOCUS[k]) st.pc.focus = k; };
   C.milestone = function (st, k, t, x) { var pc = st.pc; if (pc.ms[k]) return; pc.ms[k] = { s: st.season, w: st.week, t: t }; news(st, '⭐ ' + t, x || ''); C.addFame(st, 2); };
 
+  // Wechsel vereinbart: weitere Angebote sind hinfällig – auch in Vorbereitung und Winterpause (dort läuft C.weekly nicht)
+  function dropMovedOffers(st) { var pc = st && st.pc; if (pc && pc.moving && pc.offers && pc.offers.length) pc.offers = []; }
+  if (R.season && R.season.completeWeek) { var baseCWpc = R.season.completeWeek; R.season.completeWeek = function (st) { var r = baseCWpc.apply(this, arguments); try { dropMovedOffers(st); } catch (e) {} return r; }; }
   C.weekly = function (st) {
     var pc = st.pc; if (!pc || pc.retired) return;
     var p = C.player(st); if (!p) { pc.retired = true; return; }
     var f = C.focusFx(st);
     // Vereinswechsel bemerken
     C.checkClub(st, p);
+    if (pc.moving && pc.offers.length) pc.offers = []; // Wechsel vereinbart: weitere Angebote sind hinfällig (auch aus Berater-Netzwerk und Gesprächen)
     // Gehalt und Nebeneinnahmen
     C.pay(st, Math.round(p.wage / E.WEEKS), 'Gehalt');
     if (f.cash) C.pay(st, Math.round(p.wage / E.WEEKS * f.cash * (0.5 + pc.fame / 50)), 'Medien');

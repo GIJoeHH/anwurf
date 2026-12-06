@@ -47,7 +47,7 @@
   U.navItems = function () {
     var st = U.st; if (!on(st)) return baseNav();
     var cx = X.ensure(st), open = cx.inbox.length;
-    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['ptraining', 'dumbbell', 'Training & Entwicklung', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.offers.length, 'Karriere'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Karriere'],
+    return [['pkarriere', 'layout-dashboard', 'Karriere-Zentrale', open, 'Karriere'], ['pwoche', 'calendar-days', 'Wochenplan', 0, 'Karriere'], ['ptraining', 'dumbbell', 'Training & Entwicklung', 0, 'Karriere'], ['pprofil', 'user-round', 'Spielerprofil', 0, 'Karriere'], ['pberater', 'briefcase', 'Berater & Verträge', st.pc.moving ? 0 : st.pc.offers.length, 'Karriere'], ['pfin', 'wallet', 'Meine Finanzen', 0, 'Karriere'],
       ['pbez', 'users', 'Beziehungen', 0, 'Umfeld'], ['pleben', 'heart-pulse', 'Mein Leben', 0, 'Umfeld'], ['pverein', 'building-2', 'Vereinsgelände', 0, 'Umfeld'], ['pmedien', 'megaphone', 'Fans & Medien', 0, 'Umfeld'], ['pchronik', 'bookmark', 'Karriere-Chronik', 0, 'Umfeld'],
       ['liga', 'chart-column', 'Liga & Statistiken', 0, 'Wettbewerb'], ['europa', 'globe', 'Europapokal', 0, 'Wettbewerb'], ['einstellungen', 'settings', 'Einstellungen', 0, 'System']].map(function (it, i, all) { if (i && all[i - 1][4] === it[4]) { it = it.slice(); it[4] = ''; } return it; });
   };
@@ -368,7 +368,7 @@
     var n0 = X.ensure(st).inbox.length;
     (function loop() {
       if (!U.autoRun) return; var st2 = U.st, pc = st2.pc;
-      var stop = st2.pendingEvent || st2.phase === 'seasonEnd' || pc.retired || X.ensure(st2).inbox.length > n0 || (pc.offers.length && pc.offersSeen !== pc.offerSeason) || (st2.celebrations && st2.celebrations.length) || (U.dlgPending && U.dlgPending(st2));
+      var stop = st2.pendingEvent || st2.phase === 'seasonEnd' || pc.retired || X.ensure(st2).inbox.length > n0 || (pc.offers.length && !pc.moving && pc.offersSeen !== pc.offerSeason) || (st2.celebrations && st2.celebrations.length) || (U.dlgPending && U.dlgPending(st2));
       if (stop) { U.autoRun = false; U.render(); U.renderTop(); if (st2.pendingEvent) setTimeout(U.showEvent, 200); else if (U.dlgPending && U.dlgPending(st2)) setTimeout(U.showDlg, 200); else if (st2.phase === 'seasonEnd') U.go('saisonende'); return; }
       U.finishWeek({}); n0 = Math.min(n0, X.ensure(st2).inbox.length); U.renderTop(); if (U.screen === 'pkarriere') U.render();
       setTimeout(loop, 220);

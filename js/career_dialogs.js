@@ -122,7 +122,48 @@
 
   // ================= VERTRAGSVERHANDLUNG =================
   function offer(st, d) { return st.pc.offers.filter(function (o) { return o.id === d.oid; })[0] || null; }
-  function pkg(v) { return money(v.wage) + '/Jahr · ' + v.years + ' Jahre' + (v.bonus ? ' · Prämien +' + v.bonus * 25 + ' %' : '') + (v.title ? ' · Erfolgsbonus' : '') + (v.clause ? ' · Ausstiegsklausel' : ''); }
+  function pkg(v) { return money(v.wage) + '/Jahr · ' + v.years + ' Jahre' + (v.bonus ? ' · Prämien +' + v.bonus * 25 + ' %' : '') + (v.title ? ' · Erfolgsbonus' : '') + (v.clause ? ' · Ausstiegsklausel' : '') + (v.early ? ' · vorzeitiger Wechsel zur kommenden Saison (Ablöse ' + money(v.early.ask) + (v.early.share ? ', dein Anteil ' + money(v.early.share) : '') + ')' : ''); }
+  // ---------- Vorzeitiger Wechsel statt Vorvertrag: Ablöse an den alten Verein, ggf. mit eigener Beteiligung ----------
+  // Die Ablöseforderung des abgebenden Vereins wächst mit der gesparten Vertragszeit; der neue Verein zahlt bis zu seiner
+  // Ablösegrenze bzw. seinen Mitteln – den Rest müsste der Spieler selbst beisteuern. Wer sich beteiligt, kommt beim neuen
+  // Verein mit viel Kredit an (Fans, Trainer, Vereinsführung, Mitspieler).
+  C.earlyTerms = function (st, clubId, at) {
+    var p = C.player(st), cl = st.clubs[clubId]; if (!p || !cl || !p.clubId || at <= st.season) return null;
+    var yrs = at - st.season, ask = Math.max(50000, Math.round(p.value * Math.min(1, 0.3 + 0.25 * yrs) / 50000) * 50000);
+    var cap = R.transfers.feeCap ? R.transfers.feeCap(cl) : Infinity, pays = Math.round(Math.min(ask, cap, Math.max(0, cl.cash) * 0.6) / 50000) * 50000;
+    return { ask: ask, pays: pays, share: Math.max(0, ask - pays), yrs: yrs, club: clubId };
+  };
+  C.earlyApply = function (st, t) { // Eigenanteil zahlen (geht an den abgebenden Verein) und Ankunftsbonus vormerken
+    var p = C.player(st), from = p && p.clubId && st.clubs[p.clubId];
+    if (t.share > 0) { if (R.pf && R.pf.book) R.pf.book(st, -t.share, 'Ablösebeteiligung'); else st.pc.cash -= t.share; if (from) from.cash += t.share; }
+    st.pc.earlyBoost = { to: t.club, big: t.share > 0 };
+    X.chron(st, 'transfer', '⏩', 'Vorzeitiger Wechsel vereinbart', 'Ablöse ' + money(t.ask) + (t.share ? ', davon ' + money(t.share) + ' aus eigener Tasche' : '') + '.', 2);
+  };
+  var chk0 = C.checkClub;
+  C.checkClub = function (st, p) { var before = st.pc.club; chk0(st, p); var b = st.pc.earlyBoost; if (b && st.pc.club !== before && st.pc.club === b.to) {
+    var rel = st.pc.cx && st.pc.cx.rel, k = b.big ? 1 : 0.4; if (rel) { rel.fans = clamp(rel.fans + 15 * k, 0, 100); rel.coach = clamp(rel.coach + 12 * k, 0, 100); rel.board = clamp(rel.board + 12 * k, 0, 100); rel.mates = clamp(rel.mates + 6 * k, 0, 100); }
+    if (b.big) X.chron(st, 'transfer', '💚', 'Mit offenen Armen empfangen', 'Dass du dich an der Ablöse beteiligt hast, um früher zu kommen, rechnen dir Fans, Trainer und Vereinsführung hoch an.', 2);
+    st.pc.earlyBoost = null; } };
+  // Vereinbarten Vorvertrag nachträglich vorziehen (eigener Vorschlag)
+  C.earlyPending = function (st) { var p = C.player(st); if (!p) return null; var x = (st.pendingTransfers || []).filter(function (y) { return y.pid === p.id; })[0]; return x && x.at > st.season && p.clubId && x.from === p.clubId ? x : null; };
+  C.earlyMoveDo = function (st, t) { var x = C.earlyPending(st); if (!x) return false; x.at = st.season; x.free = false; x.fee = t.pays; C.earlyApply(st, t); if (st.pc.moving) st.pc.moving.season = st.season; R.season.news(st, 'Vorzeitiger Wechsel: ' + W.playerName(C.player(st)) + ' kommt schon zur neuen Saison', st.clubs[t.club].name + ' und ' + st.clubs[x.from].name + ' einigen sich auf eine Ablöse von ' + money(t.ask) + '.', 'transfer'); return true; };
+  L.addDlg([{
+    id: 'early_move', cat: 'vertrag', ic: '⏩', scene: 'vertrag', title: function (c) { var x = C.earlyPending(c.st); return 'Vorzeitiger Wechsel' + (x ? ' zu ' + c.st.clubs[x.to].short : ''); }, max: 4, imp: 3,
+    who: function (c) { var x = C.earlyPending(c.st), cl = x ? c.st.clubs[x.to] : null; return { n: 'Sportdirektion', role: (cl ? cl.name : 'Verein') + ' · Gespräch über den Wechseltermin', ic: '🤝', kind: 'club' }; },
+    init: function (st, c, d, s) { var x = C.earlyPending(st); if (!x || x.earlyS === st.season) { s.done = true; return; } x.earlyS = st.season; s.v = { t: C.earlyTerms(st, x.to, x.at) }; if (!s.v.t) s.done = true; },
+    nodes: {
+      start: { say: function (c, d, s) { var x = C.earlyPending(c.st); return x ? 'Du rufst bei ' + c.st.clubs[x.to].name + ' an: Statt ' + C.moveText(c.st, x.at) + ' würdest du gern schon zur kommenden Saison wechseln. Dein Verein verlangt dafür eine Ablöse von etwa ' + money(s.v.t.ask) + '.' : 'Es ist kein späterer Wechsel vereinbart.'; },
+        opts: function (c, d, s) { var t = s.v.t; return [
+          { l: 'Fragen, ob der Verein die Ablöse übernimmt', fx: function (st) { if (!t.share && chance(0.75)) { C.earlyMoveDo(st, t); return end('„Wir wollen dich lieber heute als morgen. Wir einigen uns mit deinem Verein.“ Du wechselst schon zur kommenden Saison.', { conf: 2 }); } if (!t.share) t.share = Math.round(t.ask * 0.2 / 1000) * 1000, t.pays = t.ask - t.share; return go('ask', '„Grundsätzlich gern – aber ' + money(t.pays) + ' ist unsere Grenze. Den Rest müsstest du beisteuern.“'); } },
+          { l: 'Eigene Beteiligung an der Ablöse anbieten', fx: function (st) { if (!t.share) t.share = Math.round(t.ask * 0.15 / 1000) * 1000, t.pays = t.ask - t.share; return go('ask', 'Du bietest an, ' + money(t.share) + ' der Ablöse selbst zu zahlen. Am anderen Ende ist es kurz still – dann: „Das imponiert uns.“'); } },
+          { l: 'Doch beim vereinbarten Termin bleiben', fx: function () { return end('Es bleibt beim vereinbarten Wechseltermin.'); } }]; } },
+      ask: { say: function (c, d, s) { return 'Ablöse ' + money(s.v.t.ask) + ': ' + money(s.v.t.pays) + ' zahlt der Verein, ' + money(s.v.t.share) + ' wären dein Anteil. Dein Kontostand: ' + money(c.st.pc.cash) + '.'; },
+        opts: function (c, d, s) { var t = s.v.t; return [
+          { l: 'Anteil zahlen (' + money(t.share) + ') und vorzeitig wechseln', req: function () { return c.st.pc.cash >= t.share; }, fx: function (st) { C.earlyMoveDo(st, t); return end('Handschlag. Du wechselst schon zur kommenden Saison – und hast beim neuen Verein vom ersten Tag an einen Stein im Brett.', { conf: 3, sat: 2 }); } },
+          { l: 'Zu teuer – beim vereinbarten Termin bleiben', fx: function () { return end('„Kein Problem. Wir freuen uns auch später auf dich.“'); } }]; } }
+    },
+    sum: function (st, c, d, s) { var x = C.earlyPending(st); return x ? 'Wechsel bleibt ' + C.moveText(st, x.at) + '.' : 'Vorzeitiger Wechsel vereinbart.'; }
+  }]);
   L.addDlg([{
     id: 'negotiate', cat: 'vertrag', ic: '✍️', scene: 'vertrag', title: function (c, d) { var o = offer(c.st, d); return 'Vertragsverhandlung' + (o ? ' mit ' + c.st.clubs[o.clubId].short : ''); }, max: 10, imp: 3,
     who: function (c, d) { var o = offer(c.st, d), cl = o ? c.st.clubs[o.clubId] : null; return { n: d.rep || 'Sportdirektion', role: (cl ? cl.name : 'Verein') + ' · Verhandlungsführung', ic: '🤝', kind: 'club' }; },
@@ -153,10 +194,17 @@
     var list = [
       { l: 'Annehmen und unterschreiben', fx: function (st) {
           var o = offer(st, d); if (!o) return end('Das Angebot ist nicht mehr da.');
-          o.wage = v.wage; o.years = v.years; var res = C.acceptOffer(st, o.id);
+          o.wage = v.wage; o.years = v.years; var et = v.early; if (et) { o.pre = false; o.at = st.season; o.fee = et.pays || 1; o.signOn = Math.round((o.signOn || 0) * 0.5 / 1000) * 1000; } var res = C.acceptOffer(st, o.id); if (res.ok && et) { var px = (st.pendingTransfers || []).filter(function (x) { return x.pid === st.pc.pid; })[0]; if (px) px.fee = et.pays; C.earlyApply(st, et); }
           if (res.ok) { L.life(st).contract = { club: o.clubId, bonus: v.bonus, title: v.title, clause: v.clause, wage: v.wage, years: v.years, s: st.season }; v.result = 'Unterschrieben: ' + pkg(v) + '.'; L.remember(st, o.renew ? 'renewed' : 'signed', 'Vertrag ' + (o.renew ? 'verlängert' : 'unterschrieben') + ': ' + pkg(v), st.clubs[o.clubId].short); }
           return end(res.ok ? 'Handschlag, Unterschrift, Foto für die Vereinsmedien. ' + (res.msg || '') : res.why, res.ok ? { conf: 3, sat: 4 } : {});
         } },
+      { l: 'Vorzeitigen Wechsel fordern (schon zur kommenden Saison)', req: function () { var o = offer(c.st, d); return !!(o && o.pre && o.at > c.st.season && !v.early && !v.earlyAsk); }, fx: function (st) {
+          var o = offer(st, d), t = C.earlyTerms(st, o.clubId, o.at); v.pat -= 1; if (!t) return go('talk', 'Nicht möglich.');
+          if (!t.share && chance(0.6)) { v.early = t; v.last = '„Einverstanden – wir einigen uns mit deinem Verein auf ' + money(t.ask) + ' Ablöse.“'; return go('talk', 'Vorzeitiger Wechsel vereinbart.'); }
+          if (!t.share) { t.share = Math.round(t.ask * 0.2 / 1000) * 1000; t.pays = t.ask - t.share; }
+          v.earlyAsk = t; v.last = '„Vorzeitig? Dein Verein will ' + money(t.ask) + '. Wir zahlen ' + money(t.pays) + ' – wenn du dich mit ' + money(t.share) + ' beteiligst, machen wir es.“'; return go('talk', 'Gegenforderung: Beteiligung an der Ablöse.'); } },
+      { l: 'Ablösebeteiligung akzeptieren', req: function () { return !!v.earlyAsk && c.st.pc.cash >= v.earlyAsk.share; }, fx: function () { v.early = v.earlyAsk; v.earlyAsk = null; v.last = '„Stark. Das zeigt, wie sehr du zu uns willst.“'; return go('talk', 'Vorzeitiger Wechsel mit Ablösebeteiligung aufgenommen.', { conf: 1 }); } },
+      { l: 'Beteiligung ablehnen – Wechsel zum vereinbarten Termin', req: function () { return !!v.earlyAsk; }, fx: function () { v.earlyAsk = null; v.last = '„Dann bleibt es beim späteren Termin.“'; return go('talk', 'Es bleibt beim ablösefreien Wechsel.'); } },
       { l: 'Mehr Grundgehalt fordern (+10 %)', fx: function (st) { return counter(st, 0.1, false); } },
       { l: 'Deutlich mehr fordern (+25 %)', hint: 'riskant', fx: function (st) { return counter(st, 0.25, true); } },
       { l: 'Längere Laufzeit (+1 Jahr)', req: function () { return v.years < 5 && c.age < 32; }, fx: function () { v.years++; v.pat -= 0.5; v.last = '„Mehr Laufzeit? Sehr gern – das zeigt Bindung.“'; return go('talk', 'Laufzeit jetzt ' + v.years + ' Jahre.', { loyal: 1 }); } },

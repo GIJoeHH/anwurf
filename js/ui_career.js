@@ -96,6 +96,7 @@
       else if (cs.dec !== 'no' && y <= 2) btns += '<button class="sm" data-act="pcAskRenew">' + U.lc('message-circle', 14) + ' Um Vertragsgespräch bitten</button>';
     }
     if ((off.length && !own) || !c) btns += '<button class="sm" data-act="nav" data-s="pberater">Angebote ansehen</button>';
+    var ex = R.pc.earlyPending && R.pc.earlyPending(st); if (ex && ex.earlyS !== st.season && st.phase !== 'seasonEnd') btns += '<button class="sm" data-act="dlgStart" data-dlg="early_move">' + U.lc('fast-forward', 14) + ' Vorzeitigen Wechsel vorschlagen</button>';
     h += '<p class="small" style="margin-top:6px">' + info + (opt && opt.link ? ' <a href="#" data-act="nav" data-s="pberater">Berater & Verträge</a>' : '') + '</p>' + (btns ? '<div class="row" style="gap:6px;flex-wrap:wrap">' + btns + '</div>' : '') + '</div>';
     return h;
   };

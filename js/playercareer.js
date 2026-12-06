@@ -4,7 +4,7 @@
 (function (R) {
   var D = R.data, W = R.world, E = R.econ, S = R.season, T = R.transfers;
   var C = R.pc = {};
-  var CFG = C.CFG = { sport: 'Handball', goalWord: 'Tore', natOvr: 76, nat: 'Nationalmannschaft', goalsBig: [50, 250, 500], rBase: 7.3, rGood: 8.1, rScale: 2, fameGoal: 0.03, preYears: 3 }; // preYears: Vorvertrag bis zu 2 Saisons im Voraus
+  var CFG = C.CFG = { sport: 'Handball', goalWord: 'Tore', natOvr: 76, nat: 'Nationalmannschaft', goalsBig: [50, 250, 500], rBase: 7.3, rGood: 8.1, rScale: 2, fameGoal: 0.03, preYears: 2 }; // preYears: Vorvertrag höchstens 2 Saisons im Voraus (Restlaufzeit ≤ 2)
   var K = D.MONEY || 1;
   function news(st, t, x) { if (S.news) S.news(st, t, x, 'karriere'); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

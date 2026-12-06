@@ -191,7 +191,7 @@
     var g = Math.round((0.45 + q(c.c, 'training') * 0.08) * ageF * capF * 100) / 100, o0 = p.ovr;
     p.attr[k] = clamp(v + g, 10, 99); W.recalc(p);
     var nm = (X.TRAITS && X.TRAITS[k]) || (D.attrNames && D.attrNames[k]) || k;
-    return nm + ' +' + String(g.toFixed(2)).replace('.', ',') + ' (jetzt ' + String((Math.round(p.attr[k] * 10) / 10).toFixed(1)).replace('.', ',') + ')' + (p.ovr > o0 ? ' – Gesamtstärke steigt auf ' + p.ovr + '!' : '') + '. ';
+    return nm + ' +' + String(g.toFixed(2)).replace('.', ',') + ' (jetzt ' + String((Math.round(p.attr[k] * 10) / 10).toFixed(1)).replace('.', ',') + ')' + (p.ovr > o0 ? ' – Gesamtstärke steigt auf ' + p.ovr + '!' : '.') + ' ';
   };
   L.BLD = {
     training: { n: 'Trainingszentrum', ic: '🏋️', acts: [

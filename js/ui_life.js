@@ -99,9 +99,9 @@
   };
 
   // ---------- Ergebnisfenster statt kurzer Meldung (Entscheidungen, Aktivitäten) ----------
-  function parseFx(msg) { var out = [], re = /([A-ZÄÖÜ][A-Za-zÄÖÜäöüß&\- ]{1,30}?) ([+−]\d+(?: %)?)/g, m; while ((m = re.exec(msg))) out.push({ t: m[1].trim() + ' ' + m[2], pos: m[2][0] === '+' && !/Stress/.test(m[1]), neg: m[2][0] === '−' || (/Stress/.test(m[1]) && m[2][0] === '+') }); return out; }
+  function parseFx(msg) { var out = [], re = /([A-ZÄÖÜ][A-Za-zÄÖÜäöüß&\- ]{1,30}?) ([+−]\d+(?:,\d+)?(?: %)?)/g, m; while ((m = re.exec(msg))) out.push({ t: m[1].trim() + ' ' + m[2], pos: m[2][0] === '+' && !/Stress/.test(m[1]), neg: m[2][0] === '−' || (/Stress/.test(m[1]) && m[2][0] === '+') }); return out; }
   U.showResult = function (title, msg, scene) {
-    var fx = parseFx(msg || ''), txt = String(msg || '').replace(/([A-ZÄÖÜ][A-Za-zÄÖÜäöüß&\- ]{1,30}?) ([+−]\d+(?: %)?)(, )?/g, '').trim();
+    var fx = parseFx(msg || ''), txt = String(msg || '').replace(/([A-ZÄÖÜ][A-Za-zÄÖÜäöüß&\- ]{1,30}?) ([+−]\d+(?:,\d+)?(?: %)?)(, )?/g, '').trim();
     U.modal(esc(title || 'Ergebnis'), (scene ? U.lifeImg(L.sceneImg(scene), 'lf-img') : '') + '<div class="lf-react" style="margin-top:' + (scene ? 10 : 0) + 'px">' + esc(txt || 'Erledigt.') + chips(fx) + '</div>', '<button class="primary" data-act="closeModal">Weiter</button>');
   };
   var CATSCENE = { trainer: 'trainer', team: 'kabine', freund: 'freunde', verletzung: 'medizin', vertrag: 'vertrag', berater: 'vertrag', transfer: 'vertrag', medien: 'presse', sponsor: 'vertrag', familie: 'familie', finanzen: 'finanzen', finberater: 'finanzen', sport: 'training', sichtung: 'training', krise: 'kabine', highlight: 'feier', nati: 'stadion' };

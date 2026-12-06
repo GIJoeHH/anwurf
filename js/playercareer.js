@@ -254,9 +254,9 @@
     if (st.week >= S.WINTER_AFTER + 3 && pc.renewSeason !== st.season && pc.offerSeason !== st.season) { pc.renewSeason = st.season; C.ownRenew(st); }
     if (pc.moving || p.youth || p.loan) { pc.leads = []; return; }
     pc.leads = (pc.leads || []).filter(function (l) { return st.clubs[l.c] && l.c !== p.clubId; });
-    pc.leads.slice().forEach(function (l) { if (st.week >= l.next && !pc.moving) C.leadStep(st, l); });
+    var wt = C.winterTime(st); pc.leads.slice().forEach(function (l) { if ((st.week >= l.next || (wt && st.week >= l.next - 1) || st.phase === 'winter') && !pc.moving) C.leadStep(st, l); }); // rund um die Winterpause geht es schneller
     var open = pc.offers.filter(function (o) { return !o.renew; }).length;
-    if (pc.leads.length < 3 && open < 5 && R.chance(C.leadRate(st))) C.newLead(st);
+    if (pc.leads.length < 3 && open < 5 && R.chance(Math.min(0.5, C.leadRate(st) * (wt ? 2.2 : 1)))) C.newLead(st, wt);
   };
   C.newLead = function (st, fast) {
     var pc = st.pc, x = C.pickClubs(st, 1)[0]; if (!x) return null;
@@ -299,7 +299,7 @@
   C.offerFrom = function (st, c, gap, f) {
     var pc = st.pc, p = C.player(st);
     var o = { id: 'o' + st.season + '_' + st.week + '_' + c.id, clubId: c.id, wage: Math.round(C.offerFair(st) * R.randRange(1.0, 1.2) * (f || 1) * (c.league === 1 ? 1.05 : 1) / 1000) * 1000, years: R.randInt(2, 4), fee: p.contract > 1 ? Math.round(p.value / 50000) * 50000 : 0, role: roleOf(gap) };
-    if (p.clubId && C.winterTime(st) && R.chance(0.5)) { // Winterwechsel: sofort im Transferfenster der Winterpause
+    if (p.clubId && C.winterTime(st) && R.chance(0.75)) { // Winterwechsel: sofort im Transferfenster der Winterpause
       var cap = T.feeCap ? T.feeCap(c) : Infinity, fee = Math.round(p.value * (p.contract <= 1 ? 0.25 : 1) / 50000) * 50000;
       o.winter = true; o.terms = 1; o.at = st.season; o.fee = Math.min(fee, Math.round(cap / 50000) * 50000); o.role = roleOf(gap); C.signOn(st, o, c, p);
     }

@@ -1432,7 +1432,7 @@
       var avg = squad.length ? R.avg(squad.slice().sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 10), function (p) { return p.ovr; }) : 50;
       var target = 40 + c.tier * 38;
       var leagueMean = S.leagueMean(st, c.league);
-      var genMean = (avg * 0.5 + leagueMean * 0.5);
+      var genMean = (avg * 0.8 + leagueMean * 0.2); // Handball: Kräfteverhältnisse bleiben über Jahre stabil
       if (avg < target - 6) genMean += 2;
       var need = { TW: 2, AUS: 4, RUE: 6, KRS: 3 };
       Object.keys(need).forEach(function (pos) {
@@ -1447,7 +1447,7 @@
       // Trainerwechsel bei schlechter Saison
       if ((c.lastPos || 9) >= (c.league === 3 ? 14 : 15) && R.chance(0.5)) { c.coach = W.genCoach(30 + c.tier * 60 + R.randInt(-10, 10), c.league); c.history.push({ season: st.season, type: 'trainer', text: 'Neuer Trainer: ' + c.coach.name }); }
       // Stärke-Tier passt sich der Liga an (KI-Vereine verändern sich)
-      c.tier = R.clamp(c.tier * 0.85 + ({ 1: 0.82, 2: 0.55, 3: 0.35, 4: 0.15 }[c.league]) * 0.15 + (c.reputation - 50) / 2000, 0.15, 1);
+      c.tier = R.clamp(c.tier * 0.94 + ({ 1: 0.82, 2: 0.55, 3: 0.35, 4: 0.15 }[c.league]) * 0.06 + (c.reputation - 50) / 2500, 0.15, 1);
     });
 
     st.season++;

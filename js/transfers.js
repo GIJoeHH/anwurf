@@ -269,7 +269,11 @@
     var wageBudget = income * 0.62;
     // Verkaufen bei Geldnot oder zu großem Kader
     if ((club.cash < -income * 0.1 || squad.length > 28) && squad.length > 18) {
-      var sell = squad.filter(function (x) { return !x.reservedFor && !T.isCareer(st, x); }).sort(function (a, b) { return club.cash < 0 ? b.value - a.value : a.ovr - b.ovr; })[club.cash < 0 ? 1 : 0];
+      // Handball: Kader verändern sich langsam – Notverkäufe höchstens zweimal pro Saison und nie aus der Stamm-Sieben
+      var core = squad.slice().sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 7).map(function (x) { return x.id; });
+      if (club.sellS !== st.season) { club.sellS = st.season; club.sellN = 0; }
+      var sell = club.sellN >= 2 && club.cash < 0 ? null : squad.filter(function (x) { return !x.reservedFor && !T.isCareer(st, x) && (club.cash >= 0 || core.indexOf(x.id) < 0); }).sort(function (a, b) { return club.cash < 0 ? b.value - a.value : a.ovr - b.ovr; })[0];
+      if (sell && club.cash < 0) club.sellN++;
       if (sell) {
         var buyer = T.findAIBuyer(st, sell, club);
         if (buyer) T.executeTransfer(st, sell, buyer, Math.min(T.feeCap(buyer), R.round(sell.value * R.randRange(0.8, 1.1), 5000)), Math.max(sell.wage, W.fairWage(sell)), R.randInt(1, 4));
@@ -348,11 +352,11 @@
   // dessen Vertrag endet mit dieser Saison. Topspieler (Stärke 78+) werden immer gehalten – außer den wenigen, die
   // T.pickTopLeavers ausgewählt hat. Gute, junge oder entwicklungsfähige Spieler werden meist verlängert, und der Kader
   // fällt durch Vertragsabläufe nicht unter 16 Spieler.
-  T.TOP_FREE_PER_SEASON = 3;
+  T.TOP_FREE_PER_SEASON = 2;
   T.pickTopLeavers = function (st) {
     var c = [];
     Object.keys(st.players).forEach(function (k) { var p = st.players[k], cl = p.clubId && st.clubs[p.clubId]; p.topLeave = false; if (cl && !cl.userControlled && !p.youth && !p.loan && p.contract <= 1 && p.ovr >= 80 && p.age <= 33) c.push(p); });
-    R.shuffle(c).slice(0, T.TOP_FREE_PER_SEASON).forEach(function (p) { p.topLeave = true; });
+    var seenC = {}; R.shuffle(c).filter(function (p) { if (seenC[p.clubId]) return false; seenC[p.clubId] = 1; return true; }).slice(0, T.TOP_FREE_PER_SEASON).forEach(function (p) { p.topLeave = true; });
   };
   T.aiRenewals = function (st, club) {
     var squad = W.squad(st, club.id), avg = R.avg(squad, function (x) { return x.ovr; });

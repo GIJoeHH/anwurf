@@ -63,7 +63,7 @@
 
   // Wechsel vereinbart: weitere Angebote sind hinfällig – auch in Vorbereitung und Winterpause (dort läuft C.weekly nicht)
   function dropMovedOffers(st) { var pc = st && st.pc; if (pc && pc.moving && pc.offers && pc.offers.length) pc.offers = []; }
-  if (R.season && R.season.completeWeek) { var baseCWpc = R.season.completeWeek; R.season.completeWeek = function (st) { var r = baseCWpc.apply(this, arguments); try { dropMovedOffers(st); } catch (e) {} return r; }; }
+  if (R.season && R.season.completeWeek) { var baseCWpc = R.season.completeWeek; R.season.completeWeek = function (st) { var wasW = st && st.phase === 'winter', r = baseCWpc.apply(this, arguments); if (wasW && st.pc && !st.pc.retired) { try { C.winterDealTick(st); } catch (e) { console.error(e); } } /* Winterpause: C.weekly läuft dort nicht */ try { dropMovedOffers(st); } catch (e) {} return r; }; }
   C.weekly = function (st) {
     var pc = st.pc; if (!pc || pc.retired) return;
     var p = C.player(st); if (!p) { pc.retired = true; return; }
@@ -246,10 +246,15 @@
     pc.offerSeason = st.season + ':own'; fire('offers', st);
     news(st, 'Verlängerungsangebot', own.name + ' möchte mit dir verlängern – siehe ' + (R.cx ? '„Berater & Verträge“' : '„Mein Spieler“') + '.');
   };
+  C.winterDealTick = function (st) { // vereinbarten Winterwechsel vollziehen – auch in den Wochen der Winterpause
+    var pc = st.pc, w = pc && pc.winterDeal; if (!w || !T.windowOpen(st)) return;
+    if (st.phase === 'season' && st.week < S.WINTER_AFTER && !w.sched) return; // vor der Pause vereinbart: Wechsel in der Winterpause
+    if ((w.wait || 0) > 0 && C.windowLeft(st) > 1) w.wait--; else C.doWinterMove(st);
+  };
   C.offerTick = function (st) {
     var pc = st.pc, p = C.player(st); if (!p || (st.phase !== 'season' && st.phase !== 'winter')) return;
     pc.offers = pc.offers || [];
-    if (pc.winterDeal && T.windowOpen(st)) { if ((pc.winterDeal.wait || 0) > 0 && C.windowLeft(st) > 1) pc.winterDeal.wait--; else C.doWinterMove(st); }
+    C.winterDealTick(st);
     if (!T.windowOpen(st) && st.phase === 'season' && st.week > S.WINTER_AFTER) pc.offers = pc.offers.filter(function (o) { return !o.winter; }); // Fenster zu: Winterangebote verfallen
     if (st.week >= S.WINTER_AFTER + 3 && pc.renewSeason !== st.season && pc.offerSeason !== st.season) { pc.renewSeason = st.season; C.ownRenew(st); }
     if (pc.moving || p.youth || p.loan) { pc.leads = []; return; }

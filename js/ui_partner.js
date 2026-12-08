@@ -213,7 +213,7 @@
     if (pt.neg >= 6) h += '<p class="small neg">' + U.lc('triangle-alert', 14) + ' ' + esc(fn(pt)) + ' wünscht sich mehr gemeinsame Zeit.</p>';
     else if (pt.neg >= 3) h += '<p class="small muted">' + esc(fn(pt)) + ' hat dich in letzter Zeit etwas vermisst.</p>';
     if (lf.preg) h += '<p class="small">' + esc(R.fam && R.fam.pregInfo ? R.fam.pregInfo(st).txt : '🤰 Ihr erwartet ein Kind – noch etwa ' + Math.max(1, lf.preg.due - tick(st)) + ' Wochen.') + '</p>';
-    h += '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="sm primary" data-act="ptTalk">' + U.lc('heart-pulse', 14) + ' Mit ' + esc(fn(pt)) + ' reden</button>';
+    h += '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="sm primary" data-act="ptTalk">' + U.lc('heart-pulse', 14) + ' Mit ' + esc(fn(pt)) + ' reden</button>' + (L.life(st).open && L.DLG.open_end_me ? '<button class="sm" data-act="dlgStart" data-dlg="open_end_me">🔒 Offene Beziehung beenden</button>' : '');
     var dec = P.decisions(st); dec.forEach(function (t) { h += '<button class="sm" data-act="ptDec" data-id="' + esc(t.id) + '">' + esc(t.ic || '🔭') + ' ' + esc(t.title || 'Zukunft besprechen') + '</button>'; });
     h += '<button class="sm ghost" data-act="ptBreak" style="margin-left:auto">' + U.lc('log-out', 14) + ' ' + (pt.stage >= 6 ? 'Scheidung' : 'Beziehung beenden') + '</button>';
     h += '</div>';

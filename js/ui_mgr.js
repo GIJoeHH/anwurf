@@ -76,6 +76,7 @@
     if (hp) h = hp; else if (dp) h = dp; else if (U.whoInset) h = U.whoInset(h, v.who);
     h += '<div class="lf-steps">' + steps + '</div>';
     h += '<div class="lf-who">' + ((U.whoAv && U.whoAv(v.who, 44)) || '<div class="av">' + esc(v.who.ic || '👤') + '</div>') + '<div><b>' + esc(v.who.n || '') + '</b><div class="muted small">' + esc(v.who.role || '') + '</div></div></div>';
+    h += U.mxPlayerBox(st);
     if (v.react && (v.react.txt || v.react.eff.length)) h += '<div class="lf-react">' + (v.react.txt ? esc(v.react.txt) : '<span class="muted">Reaktion</span>') + chips(v.react.eff) + '</div>';
     if (!v.done) {
       h += '<div class="lf-say">' + esc(v.say || '') + '</div><div class="lf-opts">' + v.opts.map(function (o) { return '<button data-act="mxPick" data-i="' + o.i + '">' + esc(o.l) + (o.hint ? '<span class="hint">' + esc(o.hint) + '</span>' : '') + '</button>'; }).join('') + '</div>';
@@ -85,6 +86,18 @@
     var more = MX.ensure(st).dq.length;
     var foot = v.done ? '<button class="primary" data-act="mxClose">' + (more ? 'Weiter (' + more + ' weitere)' : 'Schließen') + '</button>' : (v.imp === 'normal' ? '<button class="ghost" data-act="mxAuto" title="Der Assistent antwortet mit der zurückhaltenden Standardoption">Assistent entscheidet</button>' : '') + '<button class="ghost" data-act="closeModal" title="Das Gespräch bleibt offen">Später</button>';
     U.modal(esc({ medien: 'Medien', vertrag: 'Verhandlung', vorstand: 'Vereinsführung', fans: 'Fans', nati: 'Nationalmannschaft', privat: 'Privatleben', stab: 'Trainerstab', sponsoren: 'Sponsoren', infrastruktur: 'Infrastruktur', nachwuchs: 'Nachwuchs', transfer: 'Transfers', kabine: 'Kabine', karriere: 'Karriere' }[v.cat] || 'Gespräch'), h, foot, true);
+  };
+  // Spielerwerte direkt im Gespräch: Stärke, Vertrag, Konkurrenz auf der Position, Einsätze, Tore, Form …
+  U.mxPlayerBox = function (st) {
+    var d = MX.active(st), p = d && d.ctx && d.ctx.pid && st.players[d.ctx.pid], c = S.userClub(st); if (!p || !c || p.clubId !== c.id) return '';
+    var s = p.stats || {}, apps = s.apps || 0, avg = apps && s.rsum ? (s.rsum / apps).toFixed(1).replace('.', ',') : '–', open = d.id === 'contract_talk' || d.id === 'agent_offer' || /vertrag|transfer/.test((MX.def(st) || {}).cat || '');
+    var mates = W.squad(st, c.id).filter(function (q) { return q.id !== p.id && !q.youth && (q.pos === p.pos); }).sort(function (a, b) { return b.ovr - a.ovr; });
+    var rk = 1 + mates.filter(function (q) { return q.ovr > p.ovr; }).length;
+    var td = function (l, v) { return '<tr><td>' + esc(l) + '</td><td class="num"><b>' + v + '</b></td></tr>'; };
+    return '<details class="panel mx-pbox" style="margin:8px 0"' + (open ? ' open' : '') + '><summary style="cursor:pointer"><b>' + lc('user-round', 15) + ' ' + esc(p.first + ' ' + p.last) + '</b> <span class="muted small">' + esc(p.pos) + ' · ' + p.age + ' J. · Stärke ' + p.ovr + '</span></summary>' +
+      '<div class="grid g2" style="margin-top:6px"><table class="t small">' + td('Stärke / Potenzial', p.ovr + ' / ' + (p.pot || '–')) + td('Form', (p.form || 6).toFixed(1).replace('.', ',')) + td('Moral', Math.round(p.morale || 0)) + td('Vertrag bis', st.season + (p.contract || 0)) + td('Gehalt', money(p.wage || 0)) + td('Marktwert', money(p.value || 0)) + '</table>' +
+      '<table class="t small">' + td('Einsätze (Saison)', apps) + td(HB ? 'Tore' : 'Tore', s.goals || 0) + (HB ? '' : td('Vorlagen', s.assists || 0)) + td('Ø-Note', avg) + td('Rang auf ' + esc(p.pos), rk + '. von ' + (mates.length + 1)) + '</table></div>' +
+      (mates.length ? '<p class="small" style="margin:6px 0 0"><b>Weitere Spieler auf ' + esc(p.pos) + ':</b> ' + mates.slice(0, 5).map(function (q) { return esc(q.last) + ' (' + q.ovr + ', ' + q.age + ' J., bis ' + (st.season + (q.contract || 0)) + ')'; }).join(' · ') + '</p>' : '<p class="small muted" style="margin:6px 0 0">Kein weiterer Spieler auf dieser Position.</p>') + '</details>';
   };
   U.acts.mxPick = function (d) { MX.pick(U.st, +d.i); U.autosave(); U.mxShow(); };
   U.acts.mxAuto = function () { MX.autoRun(U.st); U.autosave(); U.mxShow(); };
@@ -130,6 +143,12 @@
     U.mxReport(rep); if (r && r.msg) { var b = document.querySelector('#modal .mx-it'); var n = document.createElement('div'); n.className = 'lf-react'; n.innerHTML = esc(r.msg) + chips(r.fx); var box = document.querySelector('#modal .dlg-b') || (b && b.parentNode); if (box) box.insertBefore(n, box.firstChild.nextSibling); }
   };
   U.acts.mxRepClose = function () { U.closeModal(); U._mxRep = null; U.render(); setTimeout(function () { if (U.afterWeekPopups) U.afterWeekPopups(); }, 200); };
+  // Abstellungs-/Rückkehrberichte kein eigenes Fenster mehr: Entscheidungen im unteren Bereich des Menüs „Nationalspieler“
+  U.mxNatiNotice = function (st) {
+    var r, open = false, lbl = ''; while ((r = MN.unseen(st))) { r.seen = true; if (r.k !== 'preview' && r.items.some(function (it) { return !r.done[it.pid]; })) { open = true; lbl = r.label || ''; } }
+    if (!open) return false;
+    U.go('mxnati'); U.toast('Nationalspieler zurück' + (lbl ? ' (' + lbl + ')' : '') + ' – bitte unten unter „Berichte“ entscheiden.', 4000); return true;
+  };
   U.acts.mxGoNati = function () { U.closeModal(); U.go('mxnati'); };
 
   // ---------- Ablauf: nach der Woche, Autoweiter, Nächster Spieltag ----------
@@ -139,7 +158,7 @@
     if (on(st)) {
       if (U.showCelebration && st.celebrations && st.celebrations.length) return baseAfter && baseAfter.apply(this, arguments);
       if (st.pendingEvent || (S.planEventOpen && S.planEventOpen(st))) return baseAfter && baseAfter.apply(this, arguments);
-      if (MN && MN.unseen(st)) { U.mxReport(); return; }
+      if (MN && MN.unseen(st) && U.mxNatiNotice(st)) return;
       if (U.mxPending(st)) { U.mxShow(); return; }
     }
     if (baseAfter) return baseAfter.apply(this, arguments);
@@ -160,7 +179,7 @@
   U.acts.next = function () {
     var st = U.st;
     if (on(st) && !U.busy && !U.liveActive && U.screen !== 'bericht') {
-      if (MN && MN.unseen(st)) { U.mxReport(); return; }
+      if (MN && MN.unseen(st) && U.mxNatiNotice(st)) return;
       var d = MX.active(st); if (d && !d.done && (d.imp === 'krise' || U._mxSeen !== key(st))) { U.mxShow(); return; }
     }
     return baseNext.apply(this, arguments);
@@ -176,7 +195,11 @@
     after('mxnati', ['mxkabine', 'users', 'Kabine', MX.openPromises(st).length ? 0 : 0]);
     after('verein', ['mxumfeld', 'megaphone', 'Umfeld & Medien', MX.pending(st) ? 1 : 0]);
     after('geschichte', ['mxgedaechtnis', 'book-open', 'Vereinsgedächtnis']);
-    after('karriere', ['mxprivat', 'heart', 'Privatleben']);
+    after('mxumfeld', ['mxbez', 'handshake', 'Beziehungen']);
+    var pv = [['mxleben', 'heart-pulse', 'Mein Leben', 0, 'Privat'], ['mxprivat', 'heart', 'Partnerschaft & Kontakte', MX.pending(st) && MX.active(st) && /^life_/.test(MX.active(st).id) ? 1 : 0], ['mxfamilie', 'house', 'Familie & Kinder']];
+    if (R.mp && R.mp.finOn(st)) pv.push(['pfin', 'wallet', 'Meine Finanzen']);
+    var ie = -1; list.forEach(function (it, k) { if (it[0] === 'editor') ie = k; }); if (ie < 0) ie = list.length;
+    Array.prototype.splice.apply(list, [ie, 0].concat(pv));
     return list;
   };
   function resume(st) { var v = MX.pending(st) && MX.view(st); return v ? '<div class="help" style="margin-bottom:12px">' + lc('message-circle', 15) + ' Offenes Gespräch: <b>' + esc(v.title) + '</b>' + (IMPN[v.imp] ? '<span class="mx-badge ' + v.imp + '">' + IMPN[v.imp] + '</span>' : '') + ' <button class="sm primary" data-act="mxResume">Fortsetzen</button></div>' : ''; }
@@ -260,6 +283,50 @@
   U.acts.mxOpt = function (d) { var mx = MX.ensure(U.st); if (d.k === 'autoMinor') mx.opt.autoMinor = !mx.opt.autoMinor; else mx.opt[d.k] = d.v; U.autosave(); U.render(); };
   U.acts.mxPress = function () { var st = U.st; if (!MX.cool(st, 'manualPress', 3)) { U.toast('Die nächste Pressekonferenz ist erst in einigen Wochen sinnvoll.'); return; } MX.setCool(st, 'manualPress'); MX.start(st, 'press', MX.pressTopics(st, true, 'auf eigenen Wunsch'), { prio: 5, manual: 1 }); U.mxShow(); };
 
+  // ---------- Beziehungen (wie im Spielermodus: Umfeld + Gespräche mit allen wichtigen Personen) ----------
+  U.screens.mxbez = function () {
+    var st = U.st, mx = MX.ensure(st), MP = R.mp, ps = mx.people || {}, h = '<h1>' + lc('handshake', 22) + ' Beziehungen</h1>' + resume(st);
+    var kap = MP && MP.captain(st), rows = row('Vertrauen des Vorstands', st.manager.trust || 50);
+    ['pres', 'ceo', 'sd', 'ar', 'inv'].forEach(function (k) { if (ps[k]) rows += row(ps[k].name + ' (' + ps[k].role + ')', ps[k].v); });
+    if (MX.mainSponsor(st)) rows += row('Hauptsponsor ' + MX.mainSponsor(st).name, mx.spons.v);
+    rows += row('Kabinenstimmung', MX.kabine(st).v) + (kap ? row('Kapitän ' + kap.first + ' ' + kap.last, MX.pl(st, kap).rel) : '') + row('Fans (gesamt)', MX.fanMood(st)) + row('Öffentliches Ansehen', mx.media);
+    h += '<div class="grid g2"><div class="panel"><h2>Dein Umfeld</h2><table class="t small">' + rows + '</table></div>';
+    var talk = '<div class="panel"><h2>' + lc('message-circle', 17) + ' Gespräche führen</h2><p class="muted small">Jedes Gespräch hat Folgen – dein Gegenüber merkt sich, was du sagst. Mit derselben Person höchstens alle ' + (MP ? MP.COOL : 3) + ' Wochen.</p>';
+    (MP ? MP.groups(st) : []).forEach(function (g) {
+      if (!g.ks.length) return;
+      talk += '<p class="small" style="margin:10px 0 4px"><b>' + lc(g.ic, 14) + ' ' + esc(g.n) + '</b></p><div class="row" style="gap:6px;flex-wrap:wrap">' + g.ks.map(function (k) { var w = MP.who(st, k), okT = MP.canTalk(st, k); if (!w) return ''; return '<button class="sm' + (okT ? '' : ' ghost') + '" data-act="mxTalkTo" data-k="' + esc(k) + '"' + (okT ? '' : ' disabled title="Ihr habt gerade erst gesprochen"') + '>' + esc(w.ic || '') + ' ' + esc(w.n) + ' <span class="muted">· ' + esc(String(w.role).split(' · ')[0]) + '</span></button>'; }).join('') + '</div>';
+    });
+    talk += '<p class="small" style="margin:10px 0 4px"><b>' + lc('mic', 14) + ' Presse</b></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="sm" data-act="mxInterview"' + (MX.cool(st, 'interview', 2) ? '' : ' disabled') + '>🎤 Exklusivinterview geben</button><button class="sm" data-act="mxPress">Pressekonferenz einberufen</button>' + (ps.jrn || []).map(function (j) { var ok = MX.cool(st, 'pbg' + j.id, 3); return '<button class="sm' + (ok ? '' : ' ghost') + '" data-act="mxPressBg" data-id="' + esc(j.id) + '"' + (ok ? '' : ' disabled') + '>☕ ' + esc(j.name) + ' <span class="muted">· ' + esc(j.outlet) + '</span></button>'; }).join('') + '</div><p class="muted small">Im Interview zeigt jede Antwort, wie sie ankommt (diplomatisch, ehrlich, klare Kante, ausweichend).</p></div></div>';
+    h += talk;
+    var pr = MX.openPromises(st), cf = mx.mem.conf.filter(function (x) { return !x.done; }), said = mx.mem.said.filter(function (x) { return !/^(life_|prom_)/.test(x.k); }).slice(0, 8);
+    var notes = [];
+    if ((ps.pres && ps.pres.v < 35) || (st.manager.trust || 50) < 35) notes.push('Der Vorstand ist unzufrieden – ein offenes Gespräch könnte helfen.');
+    if (mx.spons.v < 35) notes.push('Der Hauptsponsor ist verstimmt. Ein gemeinsamer Auftritt hebt die Stimmung.');
+    if (ps.ultras && ps.ultras.v < 30) notes.push('Die aktive Szene fühlt sich übergangen.');
+    if (mx.media < 30) notes.push('Die Medien berichten kritisch über dich.');
+    if (MX.fanMood(st) > 75) notes.push('Die Fans stehen voll hinter dir.');
+    h += '<div class="grid g2" style="margin-top:12px"><div class="panel"><h2>' + lc('bookmark', 17) + ' Was dein Umfeld nicht vergisst</h2>' + (notes.length ? '<ul class="small">' + notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
+      (pr.length ? '<p class="small"><b>Offene Zusagen:</b> ' + pr.map(function (x) { return esc(x.name + ': ' + x.txt); }).join(' · ') + '</p>' : '') + (cf.length ? '<p class="small neg"><b>Konflikte:</b> ' + cf.map(function (c) { return esc(c.txt); }).join(' · ') + '</p>' : '') + (!notes.length && !pr.length && !cf.length ? '<p class="muted small">Bisher keine nachwirkenden Konflikte.</p>' : '') + '</div>' +
+      '<div class="panel"><h2>Deine Aussagen</h2>' + (said.length ? '<ul class="small">' + said.map(function (x) { return '<li>„' + esc(x.txt) + '“ <span class="muted">– ' + esc(x.who || '') + ' (' + x.s + ', Wo. ' + x.w + ')</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Noch keine Aussagen.</p>') + '</div></div>';
+    return h;
+  };
+  U.acts.mxTalkTo = function (d) { var st = U.st; if (!R.mp || !R.mp.canTalk(st, d.k)) { U.toast('Ihr habt gerade erst gesprochen.'); return; } if (!R.mp.talk(st, d.k)) { U.toast('Gerade nicht möglich.'); return; } U.mxShow(); };
+  U.acts.mxInterview = function () { var st = U.st; if (!MX.cool(st, 'interview', 2)) return; MX.setCool(st, 'interview'); MX.start(st, 'press', MX.pressTopics(st, false, 'Exklusivinterview'), { prio: 5, manual: 1 }); U.mxShow(); };
+
+  // ---------- Halle/Stadion: Baupreisindex und kompletter Neubau ----------
+  if (U.screens.stadion && R.stadium && R.stadium.newBuildOptions) {
+    var baseStad = U.screens.stadion;
+    U.screens.stadion = function () {
+      var E = R.econ, h = baseStad.apply(this, arguments), st = U.st, c = U.club(), SPx = R.stadium; if (!c || ((U.p && U.p.tab) || 'plan') !== 'plan') return h;
+      var idx = SPx.priceIdx(st), ar = HB ? 'Halle' : 'Stadion', b = c.newBuild;
+      var p = '<div class="panel" style="margin-top:14px"><h2>' + lc('hammer', 17) + ' Kompletter Neubau</h2><p class="muted small">Baupreise steigen jedes Jahr (aktuell ' + (idx > 1.0005 ? '+' + Math.round((idx - 1) * 100) + ' % seit Saison ' + st.priceBase : 'Basisjahr ' + st.priceBase) + '). Ein Neubau entsteht nebenan – gespielt wird bis zur Eröffnung ' + (HB ? 'in der alten Halle' : 'im alten Stadion') + '. Anzahlung 20 %, der Rest wird wöchentlich während der Bauzeit abgebucht.</p>';
+      if (b) p += '<div class="mx-it"><b>' + esc(b.n) + '</b> · ' + R.fmtNum(b.cap) + ' Plätze<div class="small" style="margin:6px 0">' + U.bar(b.total - b.weeks, b.total) + '</div><div class="small">Noch ' + b.weeks + ' von ' + b.total + ' Wochen · bezahlt ' + money(b.paid) + ' von ' + money(b.cost) + ' · ' + money(b.per) + ' pro Woche</div></div>';
+      else p += '<div class="mx-grid">' + SPx.newBuildOptions(st, c).map(function (o) { var can = c.cash >= o.down; return '<div class="mx-it"><b>' + esc(o.n) + '</b><div class="small muted" style="margin:4px 0">' + esc(o.d) + '</div><table class="t small"><tr><td>Kapazität</td><td class="num"><b>' + R.fmtNum(o.cap) + '</b> <span class="muted">(heute ' + R.fmtNum(E.capacity(c)) + ')</span></td></tr><tr><td>Gesamtkosten</td><td class="num">' + money(o.cost) + '</td></tr><tr><td>Anzahlung</td><td class="num">' + money(o.down) + '</td></tr><tr><td>Bauzeit</td><td class="num">' + o.weeks + ' Wochen</td></tr></table><div class="acts"><button class="sm' + (can ? ' primary' : ' ghost') + '" data-act="nbStart" data-k="' + o.k + '"' + (can ? '' : ' disabled title="Nicht genug Geld für die Anzahlung"') + '>Neubau beauftragen</button></div></div>'; }).join('') + '</div>';
+      return h + p + '</div>';
+    };
+    U.acts.nbStart = function (d) { var st = U.st, c = U.club(), o = R.stadium.newBuildOptions(st, c).filter(function (x) { return x.k === d.k; })[0]; if (!o) return; U.confirm('Neubau beauftragen', esc(o.n) + ': ' + R.fmtNum(o.cap) + ' Plätze für ' + money(o.cost) + '. Anzahlung jetzt ' + money(o.down) + ', danach ' + o.weeks + ' Wochen lang wöchentliche Raten. Fortfahren?', function () { var r = R.stadium.startNewBuild(st, c, d.k); if (!r.ok) { U.toast(r.why); return; } U.autosave(); U.render(); U.toast('Spatenstich! Der Neubau hat begonnen.'); }); };
+  }
+
   // ---------- Vereinsgedächtnis ----------
   U.screens.mxgedaechtnis = function () {
     var st = U.st, mx = MX.ensure(st), f = (U.p && U.p.tab) || 'alle', h = '<h1>' + lc('book-open', 22) + ' Vereinsgedächtnis</h1>';
@@ -284,33 +351,42 @@
     return '';
   }
   U.screens.mxprivat = function () {
-    var st = U.st, lf = MX.ensure(st).life, pt = lf.partner, h = '<h1>' + lc('heart', 22) + ' Privatleben</h1>' + resume(st);
-    h += '<div class="grid g2"><div class="panel"><h2>Befinden</h2><table class="t small">' + row('Stress', lf.stress, null, true) + (pt ? row('Beziehung zu ' + pt.name.split(' ')[0], pt.v) : '') + '</table><p class="muted small">Hoher Stress wirkt auf deine Ausstrahlung in der Kabine. Zeit für Privates senkt ihn – kostet aber Präsenz im Verein.</p></div>';
-    h += '<div class="panel"><h2>Beziehung</h2>';
-    if (pt) h += '<div class="lf-card">' + (U.ptBanner ? U.ptBanner(st, pt) : '') + '<div class="pt-head">' + (U.ptPortrait ? '<div class="pt-por" title="' + esc(pt.name) + '">' + U.ptPortrait(pt.look, 64, pt.name) + '</div>' : '') + '<div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(pt.job) + (lf.open ? ' · <b>🔓 Offene Beziehung</b>' : '') + '</div></div></div><div class="lf-stage">' + MX.LSTAGE.slice(1).map(function (s, i) { return '<span class="' + (i + 1 === pt.stage ? 'on' : i + 1 < pt.stage ? 'done' : '') + '">' + esc(s) + '</span>'; }).join('') + '</div></div>';
-    else h += '<p class="muted small">Single. Begegnungen ergeben sich im Alltag, auf Auswärtsfahrten, bei Galas – oder per Nachricht über Instagram und Dating-Apps.</p>';
+    var st = U.st, lf = MX.ensure(st).life, pt = lf.partner, part = U._mxPart || 'beziehung', sec = {}, h = '<h1>' + lc({ leben: 'heart-pulse', beziehung: 'heart', familie: 'house' }[part] || 'heart', 22) + ' ' + ({ leben: 'Mein Leben', beziehung: 'Partnerschaft & Kontakte', familie: 'Familie & Kinder' }[part] || 'Privatleben') + '</h1>' + resume(st); U._mxPart = null;
+    sec.bef = '<div class="panel"><h2>Befinden</h2><table class="t small">' + row('Stress', lf.stress, null, true) + (pt ? row('Beziehung zu ' + pt.name.split(' ')[0], pt.v) : '') + '</table><p class="muted small">Hoher Stress wirkt auf deine Ausstrahlung in der Kabine. Zeit für Privates senkt ihn – kostet aber Präsenz im Verein.</p></div>';
+    sec.bez = '<div class="panel"><h2>Partnerschaft</h2>';
+    if (pt) sec.bez += '<div class="lf-card">' + (U.ptBanner ? U.ptBanner(st, pt) : '') + '<div class="pt-head">' + (U.ptPortrait ? '<div class="pt-por" title="' + esc(pt.name) + '">' + U.ptPortrait(pt.look, 64, pt.name) + '</div>' : '') + '<div><h3>' + esc(pt.name) + '</h3><div class="muted small">' + esc(pt.job) + (lf.open ? ' · <b>🔓 Offene Beziehung</b>' : '') + '</div></div></div><div class="lf-stage">' + MX.LSTAGE.slice(1).map(function (s, i) { return '<span class="' + (i + 1 === pt.stage ? 'on' : i + 1 < pt.stage ? 'done' : '') + '">' + esc(s) + '</span>'; }).join('') + '</div></div>';
+    else sec.bez += '<p class="muted small">Single. Begegnungen ergeben sich im Alltag, auf Auswärtsfahrten, bei Galas – oder per Nachricht über Instagram und Dating-Apps.</p>';
     var free = tick(st) - lf.lastDate >= 2;
-    h += (pt ? '<p><button class="sm primary" data-act="mxDate" data-cid="' + esc(pt.id || '') + '"' + (free ? '' : ' disabled') + '>Gemeinsamen Abend planen</button> <button class="sm" data-act="mxTalk">' + lc('heart', 14) + ' Reden</button> <button class="sm ghost" data-act="mxBreakup">Beziehung beenden</button></p>' : '') + (!free ? '<p class="muted small">Der nächste freie Abend ist in einigen Tagen.</p>' : '') + '</div></div>';
-    if (pt) { var pw = MX.pactState(st); h += '<div class="panel" style="margin-top:12px"><h2>' + lc('calendar', 17) + ' Gemeinsame Unternehmungen <span class="muted small">(' + (MX.PACT_MAX - pw.n) + ' von ' + MX.PACT_MAX + ' diese Woche frei)</span></h2><div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(MX.PACTS).map(function (k) { var a = MX.PACTS[k], why = MX.pactBlock(st, k), lk = a.intr && (pt.intr || []).indexOf(a.intr) >= 0; return '<button class="sm' + (lk ? ' primary' : '') + '" data-act="mxPact" data-k="' + k + '"' + (why ? ' disabled title="' + esc(why) + '"' : (lk ? ' title="' + esc(pt.name.split(' ')[0]) + ' mag das"' : '')) + '>' + a.ic + ' ' + esc(a.n) + '</button>'; }).join('') + '</div><p class="muted small">Hervorgehoben: Dinge, die ' + esc(pt.name.split(' ')[0]) + ' besonders mag. Wiederholungen wirken schwächer; Reisen und Urlaub senken den Stress deutlich.</p></div>'; }
+    sec.bez += (pt ? '<p><button class="sm primary" data-act="mxDate" data-cid="' + esc(pt.id || '') + '"' + (free ? '' : ' disabled') + '>Gemeinsamen Abend planen</button> <button class="sm" data-act="mxTalk">' + lc('heart', 14) + ' Reden</button>' + (lf.open ? ' <button class="sm" data-act="mxOpenEnd">🔒 Offene Beziehung beenden</button>' : '') + ' <button class="sm ghost" data-act="mxBreakup">Beziehung beenden</button></p>' : '') + (!free ? '<p class="muted small">Der nächste freie Abend ist in einigen Tagen.</p>' : '') + '</div>';
+    if (pt) { var pw = MX.pactState(st); sec.act = '<div class="panel" style="margin-top:12px"><h2>' + lc('calendar', 17) + ' Gemeinsame Unternehmungen <span class="muted small">(' + (MX.PACT_MAX - pw.n) + ' von ' + MX.PACT_MAX + ' diese Woche frei)</span></h2><div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(MX.PACTS).map(function (k) { var a = MX.PACTS[k], why = MX.pactBlock(st, k), lk = a.intr && (pt.intr || []).indexOf(a.intr) >= 0; return '<button class="sm' + (lk ? ' primary' : '') + '" data-act="mxPact" data-k="' + k + '"' + (why ? ' disabled title="' + esc(why) + '"' : (lk ? ' title="' + esc(pt.name.split(' ')[0]) + ' mag das"' : '')) + '>' + a.ic + ' ' + esc(a.n) + '</button>'; }).join('') + '</div><p class="muted small">Hervorgehoben: Dinge, die ' + esc(pt.name.split(' ')[0]) + ' besonders mag. Wiederholungen wirken schwächer; Reisen und Urlaub senken den Stress deutlich.</p></div>'; }
     var cs = (lf.cands || []).slice().sort(function (a, b) { return (b.aff ? 1 : 0) - (a.aff ? 1 : 0) || (b.stage || 0) - (a.stage || 0); });
-    h += '<div class="panel" style="margin-top:12px"><div class="row between" style="align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Kontakte</h2><div class="row" style="gap:6px"><button class="sm" data-act="mxOut"' + (MX.outFree(st) ? '' : ' disabled') + '>' + lc('sparkles', 14) + ' Ausgehen</button><button class="sm" data-act="mxApp"' + (MX.appFree(st) ? '' : ' disabled') + '>' + lc('heart', 14) + ' Dating-App' + (pt ? ' (heimlich)' : '') + '</button></div></div>' + (!MX.outFree(st) || !MX.appFree(st) ? '<p class="muted small" style="margin:4px 0 0">Ausgehen und die Dating-App gehen je einmal pro Woche.</p>' : '') + '<div style="margin-top:10px"></div>' + (cs.length ? cs.map(function (x) {
+    sec.kon = '<div class="panel" style="margin-top:12px"><div class="row between" style="align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Kontakte</h2><div class="row" style="gap:6px"><button class="sm" data-act="mxOut"' + (MX.outFree(st) ? '' : ' disabled') + '>' + lc('sparkles', 14) + ' Ausgehen</button><button class="sm" data-act="mxApp"' + (MX.appFree(st) ? '' : ' disabled') + '>' + lc('heart', 14) + ' Dating-App' + (pt ? ' (heimlich)' : '') + '</button></div></div>' + (!MX.outFree(st) || !MX.appFree(st) ? '<p class="muted small" style="margin:4px 0 0">Ausgehen und die Dating-App gehen je einmal pro Woche.</p>' : '') + '<div style="margin-top:10px"></div>' + (cs.length ? cs.map(function (x) {
       var tag = x.aff ? '🤫 heimliche Beziehung' : x.open ? '🔓 offene Beziehung · ' + (x.dates || 0) + ' Treffen' : x.casual ? '🤝 lockere Affäre (abgesprochen)' : (x.stage || 0) >= 1 ? 'Dating · ' + (x.dates || 0) + ' Treffen' : 'Nummer getauscht';
       return '<div class="cx-row" style="margin-bottom:8px;align-items:center;gap:10px"><div style="flex:1"><b>' + esc(x.name) + '</b> <span class="muted small">' + tag + ' · ' + esc(x.job) + (MX.CSRC[x.src || x.where] ? ' · ' + MX.CSRC[x.src || x.where] : '') + (x.intr ? ' · mag ' + esc(x.intr.join(', ')) : '') + '</span>' + U.bar(x.v, 100) + '</div>' +
         '<button class="sm" data-act="mxChat" data-cid="' + esc(x.id || '') + '">' + lc('mail', 14) + ' Schreiben</button>' +
         '<button class="sm" data-act="mxDate" data-cid="' + esc(x.id || '') + '"' + (free ? '' : ' disabled') + '>' + ((x.stage || 0) >= 1 ? 'Date' : 'Einladen') + '</button>' + (x.aff ? '<button class="sm" data-act="mxAffOff" data-cid="' + esc(x.id) + '" title="Die Beziehung mit ' + esc(pt ? pt.name : '') + ' endet">Offiziell machen</button>' : '') + '<button class="sm ghost" data-act="mxCandEnd" data-cid="' + esc(x.id || '') + '">Beenden</button></div>';
     }).join('') : '<p class="muted small">Gerade niemand in Sicht.</p>') + (pt && MX.appOn && MX.appOn(st) ? '<p class="small ' + (MX.appRisk(st) >= 0.06 ? 'neg' : 'muted') + '">💘 Dein Dating-Profil ist noch online' + (MX.appOn(st).single && !MX.appOn(st).pt ? ' (alter Account aus der Single-Zeit)' : ' (unter anderem Namen)') + ' · Entdeckungsrisiko: <b>' + (MX.appRisk(st) >= 0.12 ? 'hoch' : MX.appRisk(st) >= 0.06 ? 'mittel' : 'gering') + '</b> <button class="sm ghost" data-act="mxAppDel">Profil löschen</button></p>' : '') + (MX.affs(st).length && pt ? '<p class="small ' + (MX.affRisk(st) >= 0.06 ? 'neg' : 'muted') + '">Entdeckungsrisiko: <b>' + (MX.affRisk(st) >= 0.12 ? 'hoch' : MX.affRisk(st) >= 0.06 ? 'mittel' : 'gering') + '</b> · Heimlichkeit kostet Nerven. Fliegt es auf, drohen Trennung und Schlagzeilen – mit Folgen für dein Ansehen.</p>' : '') + '</div>';
-    var kd = lf.kids || [], nwv = st.pc && st.pc.retired && st.pc.fin ? (st.pc.finalNw != null ? st.pc.finalNw : (R.pf && R.pf.netWorth ? Math.round(R.pf.netWorth(st)) : 0)) : null;
-    if (kd.length || lf.preg || nwv != null) h += '<div class="grid g2" style="margin-top:12px">' + (kd.length || lf.preg ? '<div class="panel"><h2>' + lc('house', 17) + ' Familie</h2>' + kd.map(function (k) { var a = Math.max(0, st.season - k.born); return '<div class="cx-row" style="margin-bottom:6px"><span class="cx-tile" style="--c:#14b8a6">' + (a < 3 ? '👶' : a < 12 ? '🧒' : '🧑') + '</span><div style="flex:1"><b>' + esc(k.name) + '</b><div class="muted small">' + (a ? a + (a === 1 ? ' Jahr' : ' Jahre') : 'unter 1 Jahr') + (k.pro ? '' : a >= 6 && a < 18 ? ' · Schulkind' : a >= 1 && a < 6 ? ' · Kita' : '') + '</div>' + kidSport(st, k, a) + (k.renamed ? '' : '<details class="small" style="margin-top:4px"><summary class="muted" style="cursor:pointer">Namen ändern (nur einmal möglich)</summary><div class="row" style="gap:6px;margin-top:6px"><input id="mkn_' + esc(k.id) + '" maxlength="24" placeholder="Neuer Vorname" style="flex:1;min-width:0"><button class="sm" data-act="mxKidName" data-kid="' + esc(k.id) + '">Übernehmen</button></div></details>') + '</div></div>'; }).join('') + (lf.preg ? '<p class="small">🤰 Ihr erwartet ' + (lf.preg.g ? (lf.preg.g === 'a' ? 'ein Mädchen' : 'einen Jungen') : 'ein Kind') + (lf.preg.name ? ' – Name: <b>' + esc(lf.preg.name) + '</b>' : '') + '. Noch etwa ' + Math.max(1, lf.preg.due - (st.tick || 0)) + ' Wochen.' + (lf.preg.name ? '' : ' <button class="sm" data-act="mxKidPick">Namen aussuchen</button>') + '</p>' : '') + '</div>' : '') +
-      (nwv != null ? '<div class="panel"><h2>' + lc('wallet', 17) + ' Privatvermögen</h2><p style="font-size:20px;margin:4px 0"><b>' + money(nwv) + '</b></p><p class="muted small">Aus deiner Spielerkarriere – Konten, Depot und Immobilien bleiben dir erhalten. Dein Managergehalt läuft über den Verein.</p></div>' : '') + '</div>';
-    if (lf.exes.length) h += '<div class="panel" style="margin-top:12px"><h2>Frühere Beziehungen</h2><ul class="small">' + lf.exes.map(function (x) { return '<li>' + esc(x.name) + ' (' + x.s + ') – ' + esc(x.why || '') + '</li>'; }).join('') + '</ul></div>';
+    var kd = lf.kids || [], nwv = st.pc && st.pc.retired && st.pc.fin ? (st.pc.finalNw != null && !(R.mp && R.mp.finOn(st)) ? st.pc.finalNw : (R.pf && R.pf.netWorth ? Math.round(R.pf.netWorth(st)) : 0)) : null;
+    sec.fam = (kd.length || lf.preg ? '<div class="panel"><h2>' + lc('house', 17) + ' Familie</h2>' + kd.map(function (k) { var a = Math.max(0, st.season - k.born); return '<div class="cx-row" style="margin-bottom:6px"><span class="cx-tile" style="--c:#14b8a6">' + (a < 3 ? '👶' : a < 12 ? '🧒' : '🧑') + '</span><div style="flex:1"><b>' + esc(k.name) + '</b><div class="muted small">' + (a ? a + (a === 1 ? ' Jahr' : ' Jahre') : 'unter 1 Jahr') + (k.pro ? '' : a >= 6 && a < 18 ? ' · Schulkind' : a >= 1 && a < 6 ? ' · Kita' : '') + '</div>' + kidSport(st, k, a) + (k.renamed ? '' : '<details class="small" style="margin-top:4px"><summary class="muted" style="cursor:pointer">Namen ändern (nur einmal möglich)</summary><div class="row" style="gap:6px;margin-top:6px"><input id="mkn_' + esc(k.id) + '" maxlength="24" placeholder="Neuer Vorname" style="flex:1;min-width:0"><button class="sm" data-act="mxKidName" data-kid="' + esc(k.id) + '">Übernehmen</button></div></details>') + '</div></div>'; }).join('') + (lf.preg ? '<p class="small">🤰 Ihr erwartet ' + (lf.preg.g ? (lf.preg.g === 'a' ? 'ein Mädchen' : 'einen Jungen') : 'ein Kind') + (lf.preg.name ? ' – Name: <b>' + esc(lf.preg.name) + '</b>' : '') + '. Noch etwa ' + Math.max(1, lf.preg.due - (st.tick || 0)) + ' Wochen.' + (lf.preg.name ? '' : ' <button class="sm" data-act="mxKidPick">Namen aussuchen</button>') + '</p>' : '') + '</div>' : '');
+    sec.nw = (nwv != null ? '<div class="panel"><h2>' + lc('wallet', 17) + ' Privatvermögen</h2><p style="font-size:20px;margin:4px 0"><b>' + money(nwv) + '</b></p><p class="muted small">Aus deiner Spielerkarriere – Konten, Depot und Immobilien bleiben dir erhalten. ' + (R.mp && R.mp.finOn(st) ? 'Dein Managergehalt fließt hier ein – Details unter <a href="#" data-act="nav" data-s="pfin">Meine Finanzen</a>.' : '') + '</p></div>' : '');
+    sec.ex = '';
+    if (lf.exes.length) sec.ex = '<div class="panel" style="margin-top:12px"><h2>Frühere Beziehungen</h2><ul class="small">' + lf.exes.map(function (x) { return '<li>' + esc(x.name) + ' (' + x.s + ') – ' + esc(x.why || '') + '</li>'; }).join('') + '</ul></div>';
+    var said = st.mx.mem.said.filter(function (x) { return /^(life_|talk_|prom_)/.test(x.k); }).slice(0, 8);
+    sec.mem = '<div class="panel" style="margin-top:12px"><h2>' + lc('bookmark', 17) + ' Was du gesagt und versprochen hast</h2>' + (said.length ? '<ul class="small">' + said.map(function (x) { return '<li><b>' + esc(x.txt) + '</b> <span class="muted">– ' + esc(x.who || '') + ', Saison ' + x.s + ', Woche ' + x.w + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Noch nichts, woran man dich erinnern könnte.</p>') + '</div>';
+    if (part === 'leben') h += '<div class="grid g2">' + sec.bef + (sec.nw || '<div class="panel"><h2>' + lc('wallet', 17) + ' Finanzen</h2><p class="muted small">Ein Privatvermögen gibt es nur nach einer Spielerkarriere.</p></div>') + '</div>' + (sec.act || '') + sec.mem + sec.ex;
+    else if (part === 'familie') h += (sec.fam || '<div class="panel"><p class="muted small">Noch keine Kinder.' + (pt ? ' Vielleicht ist das ja ein Thema für ein Gespräch mit ' + esc(pt.name.split(' ')[0]) + '.' : '') + '</p></div>') + '<div style="margin-top:12px">' + sec.bez + '</div>';
+    else h += '<div class="grid g2">' + sec.bez + sec.bef + '</div>' + (sec.act || '') + sec.kon + sec.ex;
     return h;
   };
+  U.screens.mxleben = function () { U._mxPart = 'leben'; return U.screens.mxprivat(); };
+  U.screens.mxfamilie = function () { U._mxPart = 'familie'; return U.screens.mxprivat(); };
   U.acts.mxKidName = function (d) { var st = U.st, el = document.getElementById('mkn_' + d.kid), v = el ? el.value : ''; if (!v.trim()) { U.toast('Bitte einen Vornamen eingeben.'); return; } if (!MX.setKidName(st, d.kid, v)) { U.toast('Der Name wurde schon einmal geändert.'); return; } U.toast('Neuer Name eingetragen.'); U.autosave(); U.render(); };
   U.acts.mxKidPick = function () { var st = U.st; if (!st.mx.life.preg) return; MX.start(st, 'life_kidname', {}, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxPressBg = function (d) { var st = U.st; if (!MX.cool(st, 'pbg' + d.id, 3)) return; MX.setCool(st, 'pbg' + d.id); MX.start(st, 'mx_pressbg', { jid: d.id }, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxNtFed = function () { var st = U.st; if (!MX.cool(st, 'ntFed', 4)) return; MX.setCool(st, 'ntFed'); MX.start(st, 'mx_ntfed', {}, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxDonate = function (d) { var st = U.st, r = MX.donate(st, d.k); if (!r.ok) { U.toast(r.why); return; } U.autosave(); U.render(); U.modal('Spende an die Fans', '<p>' + esc(r.txt) + '</p><p class="small">' + r.fx.map(function (c) { return '<span class="' + (c.pos ? 'pos' : c.neg ? 'neg' : '') + '">' + esc(c.t) + '</span>'; }).join(' · ') + '</p>', '<button class="primary" data-act="closeModal">OK</button>'); };
   U.acts.mxPact = function (d) { var st = U.st, r = MX.doPact(st, d.k); if (!r.ok) { U.toast(r.why); return; } U.autosave(); U.render(); U.modal(r.name, '<p>' + esc(r.txt) + '</p><p class="small">' + r.fx.map(function (c) { return '<span class="' + (c.pos ? 'pos' : c.neg ? 'neg' : '') + '">' + esc(c.t) + '</span>'; }).join(' · ') + '</p>', '<button class="primary" data-act="closeModal">OK</button>'); };
+  U.acts.mxOpenEnd = function () { var st = U.st; if (!st.mx.life.partner || !st.mx.life.open) return; MX.start(st, 'life_open_end_me', {}, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxBreakup = function () { var st = U.st; if (!st.mx.life.partner) return; MX.start(st, 'life_breakup', {}, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxChat = function (d) { var st = U.st; if (!MX.cand(st, d.cid)) return; MX.start(st, 'mx_chat', { cid: d.cid }, { prio: 6, manual: 1 }); U.mxShow(); };
   U.acts.mxDate = function (d) { var st = U.st; MX.start(st, 'life_date', d && d.cid ? { cid: d.cid } : {}, { prio: 6, manual: 1 }); U.mxShow(); };

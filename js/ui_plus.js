@@ -46,9 +46,11 @@
     var bar = '<div class="seg" style="margin:0 0 14px">' + YT.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="yTab" data-k="' + t[0] + '">' + U.lc(t[1], 14) + ' ' + t[2] + '</button>'; }).join('') + '</div>';
     if (tab === 'kader') {
       var h = baseNachwuchs();
-      var cut = h.indexOf('<div class="panel tight">');
-      var own = '';
-      return cut > 0 ? h.slice(0, cut) + bar + own + h.slice(cut) : bar + own + h;
+      // Reiterleiste wie auf den anderen Reitern direkt unter die Überschrift (nicht in das Raster, sonst rutscht sie nach rechts)
+      var cut = -1, lp = h.indexOf('<div class="lvl-pill">');
+      if (lp > 0) { cut = h.indexOf('</div></div>', lp); if (cut > 0) cut += 12; }
+      else { cut = h.indexOf('</h1>'); if (cut > 0) cut += 5; }
+      return cut > 0 ? h.slice(0, cut) + bar + h.slice(cut) : bar + h;
     }
     var st = U.st, c = U.club();
     var head = '<div class="page-h"><div><h1 class="row" style="gap:10px">' + U.lc('graduation-cap', 26) + ' Nachwuchs</h1><div class="page-sub">' + esc(c.name) + ' · Ausbildung, Jugendligen und Förderung</div></div></div>' + bar;

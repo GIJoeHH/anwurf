@@ -83,6 +83,7 @@
     });
     if (pt && !L.active(st)) { var opn = A.openness(pt);
       if (!lf.open && pt.stage >= 3 && opn >= 70 && pt.v >= 35 && pt.v < 75 && t - (pt.since || 0) >= 20 && ch(0.006)) { L.start(st, 'open_her', {}); return; }
+      if (lf.open && ch(A.openEndP(st))) { L.start(st, 'open_end_her', {}); return; }
       if (lf.open && opn < 85) { var oc = lf.cands.filter(function (y) { return y.open && (y.dates || 0) >= 1; })[0] || null, of = A.flingOpen(st)[0] || null; if ((oc || of) && ch(0.035)) { L.start(st, 'open_jealous', oc ? { cid: oc.id } : { name: of.name }); return; } } }
     aff = A.list(st); if (!aff.length && !A.dating(st).length) return;
     X.eff(st, { stress: 1.2 * aff.length + 0.3 * A.dating(st).length });
@@ -507,7 +508,7 @@
   A.appOn = function (st) { var lf = L.life(st); return lf && lf.app && lf.app.on ? lf.app : null; };
   A.appDel = function (st) { var lf = L.life(st); if (lf && lf.app) lf.app.on = false; };
   A.appRisk = function (st) { // Wahrscheinlichkeit pro Woche, dass die Partnerperson das Profil findet
-    var lf = L.life(st), a = A.appOn(st), pt = lf && lf.partner; if (!a || !pt) return 0;
+    var lf = L.life(st), a = A.appOn(st), pt = lf && lf.partner; if (!a || !pt || lf.open) return 0; // offene Beziehung: Dating-App ist abgesprochen
     var t = tick(st), fresh = t - (a.t || 0);
     var r = (a.single && !a.pt ? 0.025 : 0.05) + Math.min(5, a.n || 1) * 0.01 + Math.min(3, a.m || 0) * 0.015 + (st.pc.fame || 0) / 2500 +
       (pt.stage >= 4 && !pt.ld ? 0.03 : 0) + (lf.suspect && lf.suspect > t ? 0.05 : 0) + (lf.phoneOpen && lf.phoneOpen > t ? 0.15 : 0) + (fresh <= 2 ? 0.02 : 0);
@@ -541,7 +542,7 @@
   function used(st, m) { // Nutzung merken; in einer Beziehung mit Sofort-Risiko (Benachrichtigung, während die Partnerperson daneben sitzt)
     var lf = L.life(st), pt = lf.partner, t = tick(st), a = lf.app && lf.app.on ? lf.app : (lf.app = { on: true, n: 0, m: 0, single: !pt, t0: t });
     a.t = t; a.n = (a.n || 0) + 1; a.m = (a.m || 0) + (m || 0); if (pt) { a.pt = 1; a.single = false; lf.suspect = Math.max(lf.suspect || 0, t + 4); }
-    if (pt && hroll(st, 'appnow' + a.n) < 0.06 + (st.pc.fame || 0) / 1500 + (pt.stage >= 4 && !pt.ld ? 0.04 : 0)) L.start(st, 'app_found', { how: 'notif' });
+    if (pt && !lf.open && hroll(st, 'appnow' + a.n) < 0.06 + (st.pc.fame || 0) / 1500 + (pt.stage >= 4 && !pt.ld ? 0.04 : 0)) L.start(st, 'app_found', { how: 'notif' });
   }
   function appProf(d) { return (d.prof || []).filter(function (x) { return !x.gone; }); }
   function matchChance(st, c, x, f) { return clamp(0.32 + c.cx.per.conf / 300 + (x.v - 50) / 70 + (st.pc.fame || 0) / 400, 0.1, 0.85) * (f || 1); }
@@ -571,7 +572,7 @@
   }, {
     // Eskalation: Die Partnerperson entdeckt das Dating-Profil (Benachrichtigung, Freundin, Handy, Presse)
     id: 'app_found', cat: 'familie', ic: '💥', chron: true, imp: 3, max: 4, title: 'Das Dating-Profil',
-    init: function (st, c, d, s) { var lf = L.life(st); if (!lf.partner) { s.done = true; return; } var a = lf.app || {}; d.single = a.single && !a.pt ? 1 : 0; d.k = lf.appCaught || 0; d.m = a.m || 0;
+    init: function (st, c, d, s) { var lf = L.life(st); if (!lf.partner || lf.open) { s.done = true; return; } var a = lf.app || {}; d.single = a.single && !a.pt ? 1 : 0; d.k = lf.appCaught || 0; d.m = a.m || 0;
       var mt = lf.cands.filter(function (x) { return x.src === 'app' && x.stage >= 1; })[0]; d.mn = mt ? mt.name : ''; lf.appCaught = d.k + 1;
       if (d.how === 'press') { var pl = C.player(st), nm = pl ? R.world.playerName(pl) : 'Profi', t = tick(st); lf.scandal = { t: t, until: t + 5, press: true };
         X.eff(st, { stress: 10, media: -8, pop: -5, coach: -2 }); L.eff(st, { f_fam: -6, sponsor: -4 }); if (pl) pl.morale = clamp(pl.morale - 10, 0, 100);
@@ -720,6 +721,15 @@
   A.openness = function (pt) { if (pt.openv == null) pt.openv = hsh('open' + pt.name) % 100; return pt.openv; };
   A.openStart = function (st, by) { var lf = L.life(st); lf.open = { t: tick(st), by: by }; A.list(st).forEach(function (y) { y.aff = false; y.open = 1; }); X.chron(st, 'familie', '🔓', 'Offene Beziehung', (by === 'her' ? fn(lf.partner) + ' hat es vorgeschlagen' : 'Du hast es vorgeschlagen') + ' – ihr dürft beide auch andere treffen.', 2); };
   A.openEnd = function (st) { var lf = L.life(st); lf.cands = lf.cands.filter(function (y) { return !y.open; }); A.flingEnd(st); lf.open = null; X.chron(st, 'familie', '🔒', 'Wieder exklusiv', 'Die offene Beziehung ist beendet.', 1); };
+  // Partnerin möchte die offene Beziehung wieder beenden: Chance pro Woche (frühestens nach 12 Wochen, nach Ablehnung Pause)
+  A.openEndP = function (st) { var lf = L.life(st), o = lf.open, pt = lf.partner; if (!o || !pt) return 0; var t = tick(st), age = t - (o.t || t); if (age < 12 || (o.ask && t < o.ask)) return 0;
+    var op = A.openness(pt), mine = lf.cands.filter(function (y) { return y.open; }).length + A.flingOpen(st).length;
+    return clamp(0.006 + (90 - op) / 2500 + (o.by === 'me' ? 0.01 : 0) + Math.min(3, mine) * 0.006 + (pt.v < 50 ? 0.01 : 0) + (o.n || 0) * 0.01 + Math.min(0.02, (age - 12) / 3000), 0.004, 0.08); };
+  // Du nimmst die offene Beziehung zurück – sie geht immer mit, die Reaktion hängt von ihr ab
+  A.openRevoke = function (st, soft) { var lf = L.life(st), p = lf.partner, o = lf.open || {}, op = A.openness(p), n = fn(p); A.openEnd(st);
+    if (o.by === 'her' && op >= 75) return { r: n + ' ist hörbar enttäuscht. „Ich hatte mich gerade daran gewöhnt … Aber gut. Wenn es dir so wichtig ist, dann nur wir zwei.“', e: { partner: soft ? -1 : -3, stress: -1 } };
+    if (op < 60 || ch(0.75)) return { r: n + ' atmet auf. „Ehrlich gesagt hab ich darauf gehofft.“', e: { partner: soft ? 8 : 6, stress: -2 } };
+    return { r: n + ' zögert. „Jetzt, wo ich jemanden kennengelernt habe? … Na gut. Wir zwei.“', e: { partner: soft ? 3 : 1, stress: -1 } }; };
   // Antwort auf den Vorschlag: zustimmen, ruhig ablehnen, empört sein oder sofort Schluss machen
   A.openAsk = function (st, bonus) { var lf = L.life(st), p = lf.partner, pp = P.partner(st), op = A.openness(p), r = R.rand();
     var pYes = clamp(0.08 + op / 220 + bonus - (p.stage >= 5 ? 0.12 : 0), 0.03, 0.75), pBreak = clamp(0.06 + (100 - op) / 600 + (p.v < 45 ? 0.15 : 0) + (p.stage >= 5 ? 0.05 : 0), 0.04, 0.4);
@@ -758,6 +768,28 @@
         { l: function (c, d) { return 'Den Kontakt zu ' + fn({ name: d.nm }) + ' beenden'; }, fx: function (st, c, d) { if (d.cid) A.end(st, d.cid); else A.flingEnd(st, d.nm); return endI(d, fn(L.life(st).partner) + ' drückt deine Hand. „Danke.“', { partner: 6 }); } },
         { l: 'Zur Exklusivität zurückkehren', fx: function (st, c, d) { A.openEnd(st); return endI(d, 'Ihr beendet das Experiment. Es fühlt sich richtig an.', { partner: 8, stress: -2 }); } },
         { l: '„Das war so abgemacht.“', fx: function (st, c, d) { var p = L.life(st).partner; if (p.v < 40 && ch(0.4)) { L.breakup(st, 'Die offene Beziehung hat euch auseinandergebracht'); return endI(d, '„Dann mach doch mit ihr weiter.“ ' + fn(p) + ' geht.', { well: -6, stress: 6 }, 'farewell'); } return endI(d, fn(p) + ' schluckt. „Stimmt. Ich muss lernen, damit umzugehen.“', { partner: -6, stress: 2 }); } }] } },
+    sum: function (st, c, d, s) { return s.log.length ? s.log[s.log.length - 1].r : ''; }
+  }, {
+    id: 'open_end_me', cat: 'familie', ic: '🔒', scene: 'partner', title: 'Wieder exklusiv?', max: 1, imp: 2, chron: true,
+    init: function (st, c, d, s) { var lf = L.life(st); if (!lf.partner || !lf.open) s.done = true; },
+    who: function (c) { var p = L.life(c.st).partner; return { n: p ? p.name : '?', role: 'Offene Beziehung', ic: '💞', kind: 'partner', look: p ? p.look : null }; },
+    nodes: { start: { say: function (c) { var lf = L.life(c.st), p = lf.partner, k = lf.cands.filter(function (y) { return y.open; }).length + A.flingOpen(c.st).length; return 'Du willst mit ' + fn(p) + ' über die offene Beziehung reden.' + (k ? ' Andere Kontakte aus dieser Zeit würden damit enden (' + k + ').' : ''); },
+      opts: [
+        { l: 'Ehrlich: „Ich will wieder nur dich.“', hint: 'Kommt meist gut an – manchmal ist sie enttäuscht', fx: function (st, c, d) { var a = A.openRevoke(st, true); return endI(d, a.r, a.e); } },
+        { l: 'Sachlich: „Das Experiment ist für mich vorbei.“', hint: 'Klar, aber etwas kühler', fx: function (st, c, d) { var a = A.openRevoke(st, false); return endI(d, a.r, a.e); } },
+        { l: 'Doch nicht – es bleibt, wie es ist', fx: function (st, c, d) { return endI(d, 'Du lässt das Thema fallen. Die offene Beziehung bleibt bestehen.', {}); } }] } },
+    sum: function (st, c, d, s) { return s.log.length ? s.log[s.log.length - 1].r : ''; }
+  }, {
+    id: 'open_end_her', cat: 'familie', ic: '🔒', scene: 'partner', title: 'Sie will wieder exklusiv sein', max: 1, imp: 2, chron: true,
+    init: function (st, c, d, s) { var lf = L.life(st); if (!lf.partner || !lf.open) s.done = true; else d.n = lf.open.n || 0; },
+    who: function (c) { var p = L.life(c.st).partner; return { n: p ? p.name : '?', role: 'Offene Beziehung', ic: '💞', kind: 'partner', look: p ? p.look : null }; },
+    nodes: { start: { say: function (c, d) { var p = L.life(c.st).partner; return d.n ? fn(p) + ' spricht es wieder an, diesmal deutlicher. „Ich halte das nicht mehr aus. Ich will, dass wir wieder nur uns haben – bitte.“' : fn(p) + ' setzt sich zu dir. „Ich hab viel nachgedacht. Die offene Beziehung … das bin ich doch nicht. Können wir wieder nur wir zwei sein?“'; },
+      opts: [
+        { l: 'Einverstanden: „Dann nur wir zwei.“', hint: 'Stärkt die Beziehung; andere Kontakte enden', fx: function (st, c, d) { A.openEnd(st); return endI(d, fn(L.life(st).partner) + ' fällt dir erleichtert um den Hals. „Danke. Ich hatte Angst vor deiner Antwort.“', { partner: 9, stress: -3 }); } },
+        { l: 'Um Bedenkzeit bitten', hint: 'Verschiebt die Entscheidung – sie fragt wieder', fx: function (st, c, d) { var o = L.life(st).open; o.ask = tick(st) + 4; return endI(d, fn(L.life(st).partner) + ' nickt langsam. „Okay. Aber nicht ewig.“', { partner: -3, stress: 2 }); } },
+        { l: 'Ablehnen: „Wir hatten das so abgemacht.“', hint: 'Riskant – je öfter und je schwächer die Beziehung, desto eher trennt sie sich', fx: function (st, c, d) { var lf = L.life(st), p = lf.partner, o = lf.open, nn = (o.n || 0) + 1, pB = clamp(0.08 + (nn - 1) * 0.25 + (p.v < 40 ? 0.25 : p.v < 55 ? 0.1 : 0), 0.05, 0.85);
+          if (ch(pB)) { L.breakup(st, 'Du wolltest die offene Beziehung nicht beenden'); return endI(d, '„Dann bin ich raus.“ ' + fn(p) + ' packt noch am selben Abend die Sachen.', { well: -8, stress: 8 }, 'farewell'); }
+          o.n = nn; o.ask = tick(st) + 10; return endI(d, fn(p) + ' schweigt lange. „Gut. Es bleibt offen. Aber glücklich bin ich damit nicht.“', { partner: -12, stress: 4 }); } }] } },
     sum: function (st, c, d, s) { return s.log.length ? s.log[s.log.length - 1].r : ''; }
   }]);
 })(RFM);

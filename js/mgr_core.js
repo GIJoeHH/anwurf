@@ -412,7 +412,7 @@
   var PJOBS = ['Ärztin/Arzt', 'Architektin/Architekt', 'Lehrerin/Lehrer', 'Journalistin/Journalist (nicht Sport)', 'Physiotherapeutin/Physiotherapeut', 'Unternehmerin/Unternehmer', 'Grafikdesignerin/Grafikdesigner', 'Juristin/Jurist', 'Köchin/Koch', 'Musikerin/Musiker'];
   MX.LSTAGE = ['Kennenlernen', 'Dating', 'Feste Beziehung', 'Zusammengezogen', 'Verlobt', 'Verheiratet'];
   var PINTR = ['Kochen', 'Wandern', 'Musik', 'Kunst', 'Reisen', 'Lesen', 'Tanzen', 'Yoga', 'Filme', 'Laufen'];
-  MX.CSRC = { insta: '📸 Instagram', app: '💘 Dating-App', out: '🍸 Beim Ausgehen', away: '🧳 Auswärtsfahrt', zufall: '🍀 Zufall', gala: '🥂 Gala', cafe: '☕ Café', freunde: '🍝 Freunde', charity: '🏃 Charity' };
+  MX.CSRC = { insta: '📸 Instagram', app: '💘 Dating-App', out: '🍸 Beim Ausgehen', away: '🧳 Auswärtsfahrt', zufall: '🍀 Zufall', gala: '🥂 Gala', cafe: '☕ Café', freunde: '🍝 Freunde', charity: '🏃 Charity', cafe2: '☕ Café', geburtstag: '🎂 Geburtstag', geburtstag2: '🎂 Geburtstag', camp: '🏕️ Trainingslager', hochzeit: '💒 Hochzeit', gym: '🏋️ Fitnessstudio' };
   // Bekanntschaften (Dating): überwiegend Frauen – der Manager ist ein Mann (wie im Spielermodus, ca. 90 %)
   var CFEM = ['Sabine', 'Claudia', 'Petra', 'Anja', 'Katrin', 'Julia', 'Nicole', 'Sandra', 'Miriam', 'Lena', 'Aylin', 'Ines', 'Carla', 'Vera', 'Sophie', 'Hannah', 'Clara', 'Nora', 'Paula', 'Emma', 'Marie', 'Lara', 'Elif', 'Selin', 'Jana', 'Laura', 'Svenja', 'Melanie', 'Franziska', 'Kim'];
   MX.CFEM = CFEM;
@@ -473,7 +473,7 @@
     // Entdeckungsrisiko heimlicher Beziehungen
     if (pt && MX.secrets(st).length && !st.mx.dlg && hr('aff' + t + (st.seed || 0), 7) < MX.affRisk(st)) { var ax = MX.secrets(st)[0], press = hr('affp' + t, 3) < 0.35 + (st.manager.reputation || 40) / 250; MX.start(st, 'life_aff_caught', { cid: ax.id, press: press ? 1 : 0 }, { prio: 7 }); }
     // Geheimes Dating-Profil: Partnerin/Partner kann es finden
-    if (pt && lf.partner && MX.appRisk && !st.mx.dlg && hr('appf' + t + (st.seed || 0), 8) < MX.appRisk(st)) { var rp = (st.manager.reputation || 40), hw = hr('appfh' + t, 9), how = hw < Math.min(0.25, rp / 300) ? 'press' : hw < 0.45 ? 'fan' : hw < 0.7 ? 'phone' : hw < 0.88 ? 'friend' : 'notif'; MX.start(st, 'life_app_found', { how: how }, { prio: 7 }); }
+    if (pt && lf.partner && !lf.open && MX.appRisk && !st.mx.dlg && hr('appf' + t + (st.seed || 0), 8) < MX.appRisk(st)) { var rp = (st.manager.reputation || 40), hw = hr('appfh' + t, 9), how = hw < Math.min(0.25, rp / 300) ? 'press' : hw < 0.45 ? 'fan' : hw < 0.7 ? 'phone' : hw < 0.88 ? 'friend' : 'notif'; MX.start(st, 'life_app_found', { how: how }, { prio: 7 }); }
     // Stress wirkt: ein angespannter Manager strahlt weniger Ruhe aus (kleiner Einfluss auf die Kabine)
     if (lf.stress > 80) st.mx.kabMod = clamp(st.mx.kabMod - 0.3, -15, 15);
   };

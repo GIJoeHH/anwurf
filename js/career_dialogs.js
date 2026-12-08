@@ -485,7 +485,7 @@
           o.push({ l: 'Über die gemeinsame Zukunft reden', fx: function (st) { return end(fn(p) + ' wünscht sich ' + (p.time >= 60 ? 'mehr gemeinsame Zeit.' : 'vor allem Verlässlichkeit.'), { partner: 2 }); } });
           var AF = L.pt && L.pt.AFF;
           if (AF && !c.life.open) o.push({ l: 'Eine offene Beziehung vorschlagen', hint: 'Heikel – kann gut gehen oder alles beenden', fx: function (st) { return { r: fn(p) + ' sieht dich lange an. „Du meinst … wir dürfen beide auch andere treffen?“', e: {}, next: 'open_ask' }; } });
-          if (AF && c.life.open) o.push({ l: 'Zur Exklusivität zurückkehren', fx: function (st) { AF.openEnd(st); return end(chance(0.75) ? fn(p) + ' atmet auf. „Ehrlich gesagt hab ich darauf gehofft.“' : fn(p) + ' zögert. „Jetzt, wo ich jemanden kennengelernt habe? … Na gut.“', { partner: 6, stress: -2 }); } });
+          if (AF && c.life.open) o.push({ l: 'Zur Exklusivität zurückkehren', hint: 'Beendet die offene Beziehung', fx: function (st) { var a = AF.openRevoke(st, true); return end(a.r, a.e); } });
           o.push({ l: 'Die Beziehung beenden', fx: function (st) { L.breakup(st, 'Du hast die Beziehung beendet'); return end('Ein schwerer Abend. Danach ist es still.', { well: -8, stress: 4 }); } });
           return o;
         } },

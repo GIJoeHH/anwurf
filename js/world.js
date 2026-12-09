@@ -24,8 +24,13 @@
   // (Ligaschnitt 76/69/64 statt 73/63/57). Für Geldbeträge (Gehalt, Marktwert) wird die Stärke deshalb
   // auf die Skala der Wirtschaftssimulation umgerechnet; die angezeigte Stärke bleibt unverändert.
   W.REAL_SCALE = [1, 0]; // Handball: Stärkewerte der echten Welt liegen bereits auf der Skala der Wirtschaftssimulation
-  W.moneyOvr = function (p) { return p.rs ? W.REAL_SCALE[0] * p.ovr + W.REAL_SCALE[1] : p.ovr; };
-  W.fromMoneyScale = function (st, x) { return st && st.world === 'real' ? (x - W.REAL_SCALE[1]) / W.REAL_SCALE[0] : x; };
+  // Spitze gestreckt (09.12.2026): Echtwerte über 80 liegen weiter auseinander (89 → 93), darunter bleibt alles gleich.
+  // Für Geldbeträge wird die Streckung vorher zurückgerechnet – Gehälter und Marktwerte bleiben dadurch stabil.
+  W.STRETCH = [80, 1.4];
+  W.stretchOvr = function (x) { return x <= W.STRETCH[0] ? x : W.STRETCH[0] + (x - W.STRETCH[0]) * W.STRETCH[1]; };
+  W.unstretchOvr = function (x) { return x <= W.STRETCH[0] ? x : W.STRETCH[0] + (x - W.STRETCH[0]) / W.STRETCH[1]; };
+  W.moneyOvr = function (p) { return p.rs ? W.REAL_SCALE[0] * W.unstretchOvr(p.ovr) + W.REAL_SCALE[1] : p.ovr; };
+  W.fromMoneyScale = function (st, x) { return st && st.world === 'real' ? W.stretchOvr((x - W.REAL_SCALE[1]) / W.REAL_SCALE[0]) : x; };
   W.marketValue = function (p) {
     // Handball-Ablösen sind klein: die meisten Wechsel sind ablösefrei, Bundesliga-Stammspieler ~100–200 Tsd. €,
     // Weltstars ~1–1,5 Mio. € (Rekordablösen knapp 2 Mio. €), 2. Liga meist 10–80 Tsd. €, 3. Liga wenige Tausend
@@ -109,6 +114,13 @@
   W.detailFor = function (pos) { return pos === 'TW' ? 'TW' : pos === 'AUS' ? (R.chance(0.5) ? 'LA' : 'RA') : pos === 'KRS' ? 'KM' : R.pick(['RL', 'RM', 'RR']); };
   // Eigengewächs nur, solange der Spieler bei seinem Jugendverein spielt (nach Wechsel/Leihe weg, nach Rückkehr wieder da)
   W.isHomegrown = function (p) { return !!(p && p.homegrown && p.clubId && (p.homeClub ? p.homeClub === p.clubId : true)); };
+  W.migrateStretch = function (st) {
+    if (!st || st.world !== 'real' || st.ovrStretch) return; st.ovrStretch = 1;
+    Object.keys(st.players).forEach(function (k) { var p = st.players[k]; if (!p.rs || !p.attr) return;
+      if (p.ovr > W.STRETCH[0]) { var o = Math.min(99, Math.round(W.stretchOvr(p.ovr))); W.fitOverall(p, o); p.ovr = o; }
+      if (p.pot > W.STRETCH[0]) p.pot = Math.max(p.ovr, Math.min(99, Math.round(W.stretchOvr(p.pot))));
+      if (p.pot < p.ovr) p.pot = p.ovr; });
+  };
   W.migrateHomegrown = function (st) { Object.keys(st.players).forEach(function (k) { var p = st.players[k]; if (p.homegrown && !p.homeClub && p.clubId) p.homeClub = p.clubId; }); };
   W.genYouth = function (st, club, quality) {
     // quality 0..4 (Stufe Nachwuchszentrum)
@@ -267,8 +279,9 @@
     p.pos = c.pos; p.posDetail = c.posDetail || W.detailFor(c.pos);
     p.alt = c.alt ? String(c.alt).split(' ').filter(Boolean) : [];
     p.attr = { tec: c.tec, pas: c.pas, sho: c.sho, def: c.def, spd: c.spd, sta: c.sta, gk: c.gk };
-    W.fitOverall(p, c.ovr);
-    p.ovr = c.ovr;
+    var ovr = Math.min(99, Math.round(W.stretchOvr(c.ovr))); // Spitze gestreckt
+    W.fitOverall(p, ovr);
+    p.ovr = ovr;
   };
   W.importPlayer = function (st, row, cols, clubId) {
     var c = W.realRow(row, cols);
@@ -282,6 +295,7 @@
     var potAdd = age <= 18 ? 8 + r1 * 14 : age <= 20 ? 5 + r1 * 11 : age <= 22 ? 3 + r1 * 8 : age <= 24 ? 1 + r1 * 5 : age <= 26 ? r1 * 3 : 0;
     potAdd *= R.clamp((95 - ovr) / 25, 0.3, 1);
     p.pot = R.clamp(Math.round(ovr + potAdd), ovr, Math.max(ovr, 95));
+    p.pot = Math.max(p.ovr, Math.min(99, Math.round(W.stretchOvr(p.pot)))); // Potenzial auf der gestreckten Skala
     p.contract = age <= 22 ? 2 + Math.floor(r2 * 3) : age <= 29 ? 1 + Math.floor(r2 * 3) : age <= 32 ? 1 + Math.floor(r2 * 2) : 1;
     p.wage = Math.max(1500, Math.round(W.capWage(W.fairWage(p) * (0.85 + r3 * 0.3), clubId ? st.clubs[clubId] : null) / 500) * 500);
     p.value = W.marketValue(p);
@@ -344,7 +358,7 @@
     st.customLeague = custom ? { name: custom.name, short: CLg.shortName(custom.name), age: custom.age } : null;
     if (CLg) CLg.activate(st);
     var real = true; // ANWURF! kennt nur die echte Spielwelt (Bundesliga, 2. Bundesliga, 3. Liga in vier Staffeln)
-    st.world = 'real';
+    st.world = 'real'; st.ovrStretch = 1; // Werte schon gestreckt importiert
     if (real) W.buildRealWorld(st);
     else {
       D.clubs.forEach(function (row, i) { W.makeClub(st, row, i); });

@@ -4,7 +4,7 @@
 (function (R) {
   var D = R.data, W = R.world, E = R.econ, S = R.season;
   var P = R.plus = {};
-  var CFG = P.CFG = { spread: 40, goals: 26, teamSize: 7, youthName: { u19: 'A-Jugend-Liga (U19)', u17: 'B-Jugend-Liga (U17)' }, tv: ['SportPlus', 'Arena Live', 'Sportkanal 24', 'MatchStream', 'Hallen TV', 'Siebenmeter Media'] };
+  var CFG = P.CFG = { spread: 40, goals: 26, teamSize: 7, winPts: 2, youthName: { u19: 'A-Jugend-Liga (U19)', u17: 'B-Jugend-Liga (U17)' }, tv: ['SportPlus', 'Arena Live', 'Sportkanal 24', 'MatchStream', 'Hallen TV', 'Siebenmeter Media'] };
   var K = D.MONEY || 1;
   function tick(st) { return st.tick || 0; }
   function uc(st) { return S.userClub(st); }
@@ -213,7 +213,7 @@
       var ga = poisson(CFG.goals * Math.exp(d + 0.08)), gb = poisson(CFG.goals * Math.exp(-d));
       var A = G.tab[f[0]], B = G.tab[f[1]];
       A.p++; B.p++; A.gf += ga; A.ga += gb; B.gf += gb; B.ga += ga;
-      if (ga > gb) { A.w++; B.l++; A.pts += 3; } else if (ga < gb) { B.w++; A.l++; B.pts += 3; } else { A.d++; B.d++; A.pts++; B.pts++; }
+      if (ga > gb) { A.w++; B.l++; A.pts += CFG.winPts || 3; } else if (ga < gb) { B.w++; A.l++; B.pts += CFG.winPts || 3; } else { A.d++; B.d++; A.pts++; B.pts++; }
       [[f[0], a, ga], [f[1], b, gb]].forEach(function (x) {
         var c = st.clubs[x[0]]; if (!isHost(st, c)) return;
         x[1].xi.forEach(function (p) { if (!p.ys || p.ys.s !== st.season) p.ys = { s: st.season, a: 0, g: 0 }; p.ys.a++; });
@@ -227,7 +227,7 @@
   P.ylTable = function (st, g) {
     var y = P.ensureYL(st); if (!y) return [];
     var G = y.groups[g];
-    return G.ids.map(function (id) { var t = G.tab[id]; return { id: id, p: t.p, w: t.w, d: t.d, l: t.l, gf: t.gf, ga: t.ga, pts: t.pts }; })
+    return G.ids.map(function (id) { var t = G.tab[id]; return { id: id, p: t.p, w: t.w, d: t.d, l: t.l, gf: t.gf, ga: t.ga, pts: t.w * (CFG.winPts || 3) + t.d }; }) // Punkte aus Bilanz – auch für Tabellen aus älteren Spielständen
       .sort(function (a, b) { return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || (a.id < b.id ? -1 : 1); });
   };
   P.ylWeekly = function (st) {

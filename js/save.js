@@ -79,6 +79,7 @@
     if (R.deals) R.deals.ensureAll(st);
     if (R.customLeague) R.customLeague.activate(st); // eigene Liga (Spielklasse 4) dieses Spielstands
     if (R.world.migrateHomegrown) R.world.migrateHomegrown(st); // Eigengewächs an Jugendverein binden
+    if (R.world.migrateStretch) R.world.migrateStretch(st); // echte Welt: Spitze gestreckt
     if (R.econ && R.econ.ensureBande) Object.keys(st.clubs).forEach(function (k) { R.econ.ensureBande(st, st.clubs[k]); }); // Bandenwerbung: 20 einzelne Banden
     if (R.world.migrateWages) R.world.migrateWages(st); // Gehaltsgefüge 2026-11 (reale Größenordnungen, Ligaobergrenzen)
     R.rng.seed(st.rngState || st.seed || 1);

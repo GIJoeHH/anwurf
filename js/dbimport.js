@@ -218,7 +218,7 @@
       var p = byExt[c.extId];
       if (p) {
         if (userId && p.clubId === userId) { rep.untouchedOwn++; return; }
-        if (p.ovr !== c.ovr || p.posDetail !== c.posA) { rep.updated++; if (!dryRun) { W.applyRealRating(p, c); p.pot = Math.max(p.pot, p.ovr); p.value = W.marketValue(p); } }
+        if (p.ovr !== (W.stretchOvr ? Math.min(99, Math.round(W.stretchOvr(c.ovr))) : c.ovr) || p.posDetail !== c.posA) { rep.updated++; if (!dryRun) { W.applyRealRating(p, c); p.pot = Math.max(p.pot, p.ovr); p.value = W.marketValue(p); } }
         var dest = target && target.id !== userId ? target.id : (target ? p.clubId : null);
         if (target && target.id === userId) rep.ownTargets++;
         if (dest !== p.clubId) {

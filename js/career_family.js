@@ -382,4 +382,36 @@
         return o;
       } } }
   }]);
+  // ---------- Zeit mit den Kindern (Spielermodus): je Kind alle zwei Wochen, kostet meist einen Termin ----------
+  F.kidBond = function (k) { if (k.bond == null) k.bond = 62; return k.bond; };
+  F.kidFree = function (st, k) { return tick(st) - (k.lastT == null ? -99 : k.lastT) >= 2; };
+  F.KIDO = function (a) { var SP = HB ? 'Handball' : 'Fußball';
+    return a < 3 ? [['feed', 'Füttern, wickeln, herumtragen', 6, -1, 2, 1], ['night', 'Die Nachtschicht übernehmen', 5, 3, 5, 0], ['walk', 'Mit dem Kinderwagen in den Park', 5, -3, 1, 1]]
+      : a < 6 ? [['read', 'Gutenachtgeschichte vorlesen', 6, -2, 1, 0], ['play', 'Nachmittag auf dem Spielplatz', 7, -3, 1, 1], ['train', 'Zum Training mitnehmen', 6, 0, 0, 0]]
+      : a < 13 ? [['home', 'Bei den Hausaufgaben helfen', 5, 1, 2, 1], ['ball', SP + ' im Garten spielen', 8, -3, 0, 1], ['trip', 'Ausflug in den Freizeitpark', 9, -4, 2, 1], ['game', 'Als Einlaufkind mit zum Spiel', 7, -1, 0, 0]]
+      : a < 18 ? [['talk', 'Ernstes Gespräch über Schule und Zukunft', 4, 1, 2, 0], ['watch', 'Zusammen ein Topspiel schauen', 6, -2, 0, 1], ['money', 'Mehr Taschengeld aushandeln lassen', 5, 0, 0, 0], ['drive', a >= 16 ? 'Fahrstunden auf dem Supermarktparkplatz' : 'Gemeinsam auf ein Konzert gehen', 7, -1, 1, 1]]
+      : [['dinner', 'Zum Essen einladen', 6, -2, 0, 1], ['advice', 'Bei Beruf und Wohnung beraten', 5, 0, 1, 0]]; };
+  L.addDlg([{
+    id: 'kidtime', cat: 'familie', ic: '🧒', scene: 'familie', max: 1,
+    title: function (c, d) { var k = d.kid && kidById(c.st, d.kid); return k ? 'Zeit mit ' + fn(k) : 'Zeit mit den Kindern'; },
+    who: function (c, d) { var k = d.kid && kidById(c.st, d.kid), a = k ? L.kidAge(c.st, k) : 0; return { n: k ? k.name : 'Kind', role: (a ? a + (a === 1 ? ' Jahr' : ' Jahre') : 'unter 1 Jahr') + (k ? ' · Bindung ' + Math.round(F.kidBond(k)) : ''), ic: '🧒', kind: 'family' }; },
+    init: function (st, c, d, s) { var k = d.kid && kidById(st, d.kid); if (!k) s.done = true; },
+    nodes: { start: {
+      say: function (c, d) { var k = kidById(c.st, d.kid), a = L.kidAge(c.st, k), n = fn(k); return a < 3 ? n + ' streckt dir die Arme entgegen.' : a < 6 ? n + ' zieht an deinem Ärmel: „Spielst du mit mir?“' : a < 13 ? n + ' kommt aus der Schule gestürmt: „Hast du heute Zeit?“' : a < 18 ? n + ' sitzt mit Kopfhörern auf dem Sofa und tut so, als würde dich niemand brauchen.' : n + ' ruft an: „Hast du am Wochenende Zeit für mich?“'; },
+      opts: function (c, d) { var st = c.st, k = kidById(st, d.kid), a = L.kidAge(st, k), n = fn(k), p = pt(c);
+        var TX = { feed: n + ' gluckst zufrieden. Du bist voller Brei, aber glücklich.', night: 'Drei Uhr nachts, ' + n + ' schläft endlich auf deiner Brust ein. Das Training morgen wird hart.', walk: 'Eine Runde durch den Park – ' + n + ' schläft nach fünf Minuten, du genießt die Ruhe.',
+          read: n + ' will dieselbe Geschichte zum dritten Mal hören und schläft vor dem Ende ein.', play: 'Schaukeln, Rutschen, Sandkuchen. ' + n + ' erzählt allen Kindern, dass du Profi bist.', train: n + ' sitzt im Mini-Trikot am Spielfeldrand. Die Mitspieler sind hingerissen.',
+          home: 'Bruchrechnen ist schwerer als jede Taktikbesprechung. Am Ende versteht ' + n + ' es – und du auch.', ball: n + ' ist schneller geworden. Und frecher: „Du bist ja gar nicht so gut, wie alle sagen.“', trip: 'Achterbahn, Zuckerwatte, ein Selfie mit dir, das ' + n + ' allen in der Schule zeigt.', game: n + ' läuft an deiner Hand ein und strahlt im Flutlicht. Gänsehaut – bei euch beiden.',
+          talk: n + ' verdreht erst die Augen, dann redet ihr eine Stunde. Über Noten, Freunde und was ' + n + ' mal werden will.', watch: 'Ihr analysiert das Spiel gemeinsam – ' + n + ' hat erstaunlich gute Ideen.', money: n + ' verhandelt härter als dein Berater. Ihr einigt euch auf einen Kompromiss.', drive: n + ' strahlt den ganzen Abend. Solche Momente vergisst man nicht.',
+          dinner: 'Ihr sitzt lange zusammen. Plötzlich ist ' + n + ' erwachsen – und du stolz.', advice: n + ' hört zu und entscheidet dann doch selbst. Genau richtig so.' };
+        var o = F.KIDO(a).map(function (x) { var cost = x[0] === 'trip' ? (HB ? 120 : 250) : x[0] === 'money' ? (HB ? 20 : 50) : 0;
+          return { l: x[1] + (x[5] ? ' (1 Termin)' : ''), hint: n + ' +' + x[2] + (x[3] < 0 ? ' · Belastung −' : x[3] > 0 ? ' · Belastung +' : '') + (p && x[4] ? ' · ' + fn(p) + ' +' : '') + (cost ? ' · ' + eur(cost) : ''), fx: function (st2) {
+            if (x[5] || cost) { var r = L.spend(st2, x[5] ? 1 : 0, cost); if (!r.ok) return { r: r.why, end: true }; }
+            k.bond = clamp(F.kidBond(k) + x[2], 0, 100); k.lastT = tick(st2);
+            return { r: TX[x[0]], e: { stress: x[3], well: 2, family: 2, partner: p ? x[4] : 0 }, end: true }; } }; });
+        o.push({ l: 'Heute keine Zeit – Training geht vor', hint: n + ' −', fx: function (st2) { k.bond = clamp(F.kidBond(k) - 3, 0, 100); k.lastT = tick(st2); return { r: n + ' schaut dir enttäuscht hinterher.', e: { partner: p ? -1 : 0 }, end: true }; } });
+        return o; } } }
+  }]);
+  // Bindung kühlt ohne gemeinsame Zeit langsam ab
+  if (S && S.completeWeek) { var baseCWkid = S.completeWeek; S.completeWeek = function (st) { var r = baseCWkid.apply(this, arguments); try { var lf = st.pc && st.pc.cx && st.pc.cx.life; if (lf && !st.pc.retired) (lf.kids || []).forEach(function (k) { if (L.kidAge(st, k) >= 1 && tick(st) - (k.lastT == null ? 0 : k.lastT) > 6) k.bond = clamp(F.kidBond(k) - 0.5, 15, 100); }); } catch (e) { if (typeof console !== 'undefined') console.error(e); } return r; }; }
 })(RFM);

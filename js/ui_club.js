@@ -256,23 +256,56 @@
     c.coach = k; U.coachOffers = null; U.closeModal(); U.render();
   };
 
-  // ---------- Stadion ----------
+  // ---------- Halle: drei Unterseiten (Halle & Ausbau · Preise · Zuschauer) ----------
+  function hallHead(c, title, icon) { return '<h1 class="row" style="gap:10px">' + U.crest(c, 34) + esc(c.stadiumName) + ' <span class="muted" style="font-weight:500">· ' + U.lc(icon, 20) + ' ' + title + '</span></h1>'; }
+  function compShort(k) { return { league: 'Liga', cup: 'Pokal', final: 'Pokal', euro: 'Europa', releg: 'Relegation', friendly: 'Test' }[k] || k || ''; }
   U.screens.stadion = function () {
-    var st = U.st, c = U.club(), tab = U.p.tab || 'plan';
+    var st = U.st, c = U.club(), nb = !!(R.stadium && R.stadium.newBuildOptions), tab = U.p.tab || 'plan';
+    if (tab === 'neubau' && !nb) tab = 'plan';
     if (R.stadium && c) R.stadium.ensure(c);
-    var parts = E.capacityParts(c), att = E.attractiveness(c), tcap = E.transportCap(c);
-    var avg = c.attendanceHist.length ? R.avg(c.attendanceHist) : 0;
-    var h = '<h1 class="row" style="gap:10px">' + U.crest(c, 34) + esc(c.stadiumName) + '</h1>' + U.roleNote('business');
-    h += '<div class="grid g4" style="margin-bottom:14px">' + U.ikpi('stadium', 'Kapazität', R.fmtNum(E.capacity(c))) + U.ikpi('star', 'Attraktivität', att + '/100', '', U.bar(att, 100, '#fbbf24')) + U.ikpi('traffic', 'Verkehrskapazität', R.fmtNum(tcap) + ' Fans') + U.ikpi('fans', 'Ø Zuschauer', avg ? R.fmtNum(avg) : '–', '', U.fillBar(avg ? avg / E.capacity(c) * 100 : 0)) + '</div>';
-    h += U.stadiumStage(st, c);
-    // Ticketpreise & Zuschauerprognose (js/ui_tickets.js)
-    h += '<div style="margin-top:14px">' + U.ticketPanel(st, c) + '</div><div class="grid g2" style="margin-top:14px">';
-    h += '<div class="panel"><h2>Zuschauerverlauf</h2>' + (c.attendanceHist.length > 1 ? U.sparkline(c.attendanceHist, 300, 90, '#3b82f6') : '<p class="muted small">Noch keine Heimspiele.</p>') + '<p class="muted small">Rekord: ' + R.fmtNum(c.records.attendance) + '</p></div></div>';
-    h += '<div class="seg" style="margin:16px 0 12px">' + [['plan', 'Hallenplan (Tribünen)'], ['stadion', 'Ausstattung'], ['infra', 'Verkehrsinfrastruktur']].map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-s="stadion" data-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var att = E.attractiveness(c), tcap = E.transportCap(c), cap = E.capacity(c), plan = c.stadium, jobs = (plan && plan.jobs ? plan.jobs.length : 0) + (c.newBuild ? 1 : 0);
+    var h = hallHead(c, 'Halle & Ausbau', 'hammer') + U.roleNote('business');
+    h += '<div class="grid g4" style="margin-bottom:14px">' + U.ikpi('stadium', 'Kapazität', R.fmtNum(cap)) + U.ikpi('star', 'Attraktivität', att + '/100', '', U.bar(att, 100, '#fbbf24')) + U.ikpi('traffic', 'Verkehrskapazität', R.fmtNum(tcap) + ' Fans', tcap < cap ? 'neg' : '') + U.ikpi('construction', 'Bauprojekte', jobs ? jobs + ' laufend' : 'keine') + '</div>';
+    var tabs = [['plan', 'Hallenplan', 'layout-dashboard'], ['stadion', 'Ausstattung', 'sparkles'], ['infra', 'Verkehr', 'bus']];
+    if (nb) tabs.push(['neubau', 'Neubau', 'hammer']);
+    h += '<div class="seg hall-tabs" style="margin:0 0 14px">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-s="stadion" data-tab="' + x[0] + '">' + U.lc(x[2], 15) + ' ' + x[1] + (x[0] === 'neubau' && c.newBuild ? ' <span class="badge">im Bau</span>' : '') + '</button>'; }).join('') + '</div>';
+    if (tab === 'plan' || tab === 'stadion') h += '<div style="margin-bottom:14px">' + U.stadiumStage(st, c) + '</div>';
     var effects = { steh: 'Mehr günstige Plätze – mehr Stimmung.', sitz: 'Mehr Sitzplätze: höhere Erlöse, mehr Komfort.', dach: 'Komfort und Attraktivität.', vip: 'Hohe Erlöse pro Platz, Hospitality.', licht: 'Abendspiele und Attraktivität.', video: 'Attraktivität.', rasen: 'Attraktivität und Spielqualität.', sanitaer: 'Zufriedenheit der Zuschauer.', hosp: 'Höherer Umsatz pro Zuschauer.', technik: 'Moderner Komfort.', oepnv: 'Transportiert viele Fans – ersetzt Parkplatzbedarf. Große Projekte mit städtischem Zuschuss.', strasse: 'Begrenzt, wie viele Autos ankommen können.', parken: 'Parkplätze bringen Parkgebühren, benötigen aber eine gute Straße.' };
     if (tab === 'plan') h += U.stadiumPlanPanel(st, c);
-    else h += '<div class="grid g3">' + D.facilityOrder[tab === 'infra' ? 'infra' : 'stadion'].filter(function (k) { return !(R.stadium && R.stadium.has(c) && E.PLAN_KEYS.indexOf(k) >= 0); }).map(function (k) { return U.facilityCard(k, { effect: effects[k] }); }).join('') + '</div>';
+    else if (tab === 'stadion' || tab === 'infra') h += '<div class="grid g3">' + D.facilityOrder[tab === 'infra' ? 'infra' : 'stadion'].filter(function (k) { return !(R.stadium && R.stadium.has(c) && E.PLAN_KEYS.indexOf(k) >= 0); }).map(function (k) { return U.facilityCard(k, { effect: effects[k] }); }).join('') + '</div>';
     if (tab === 'infra') h += '<div class="help" style="margin-top:12px">Verkehrskapazität = ÖPNV (' + R.fmtNum(E.level(c, 'oepnv').fans) + ') + min(Parkplätze × 2,6 = ' + R.fmtNum(E.level(c, 'parken').cars * 2.6) + ', Straße = ' + R.fmtNum(E.level(c, 'strasse').fans) + '). Sie müssen nicht alle drei Zweige ausbauen – eine starke S-Bahn ersetzt viele Parkplätze.</div>';
+    // Reiter „Neubau“: Inhalt aus dem Neubau-Planer (ui_mgr.js)
+    return h;
+  };
+  U.screens.stadionpreise = function () {
+    var st = U.st, c = U.club(); if (R.stadium && c) R.stadium.ensure(c);
+    var log = (c.attLog || []).slice(-6).reverse();
+    var h = hallHead(c, 'Preise', 'ticket') + U.roleNote('business');
+    h += U.ticketPanel(st, c);
+    h += '<div class="panel" style="margin-top:14px"><h2>' + U.lc('receipt', 17) + ' Einnahmen der letzten Heimspiele</h2>' + (log.length ? '<table class="t small"><tr><th>Saison · Wo.</th><th>Gegner</th><th class="num">Zuschauer</th><th class="num">Tickets</th><th class="num">Gesamt (mit Gastro & Parken)</th><th class="num">pro Kopf</th></tr>' + log.map(function (g) { var o = st.clubs[g.opp]; return '<tr><td>' + g.s + ' · ' + g.w + '.</td><td>' + (o ? U.crest(o, 16) + ' ' + esc(o.short) : '–') + ' <span class="muted">' + compShort(g.comp) + '</span></td><td class="num">' + R.fmtNum(g.t) + '</td><td class="num">' + money(g.tk) + '</td><td class="num"><b>' + money(g.inc) + '</b></td><td class="num">' + (g.t ? money(Math.round(g.inc / g.t)) : '–') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted small">Die Einnahmen erscheinen hier ab dem nächsten Heimspiel.</p>') + '</div>';
+    return h;
+  };
+  U.screens.stadionzuschauer = function () {
+    var st = U.st, c = U.club(); if (R.stadium && c) R.stadium.ensure(c);
+    var cap = E.capacity(c), hist = c.attendanceHist || [], avg = hist.length ? R.avg(hist) : 0, log = (c.attLog || []).filter(function (g) { return g.s === st.season; });
+    var sold = log.filter(function (g) { return g.cap && g.t >= g.cap * 0.98; }).length, gAvg = log.length ? R.avg(log.map(function (g) { return g.g || 0; })) : 0;
+    var h = hallHead(c, 'Zuschauer', 'users');
+    h += '<div class="grid g4" style="margin-bottom:14px">' + U.ikpi('fans', 'Ø Zuschauer (Saison)', avg ? R.fmtNum(Math.round(avg)) : '–', '', U.fillBar(avg && cap ? avg / cap * 100 : 0)) + U.ikpi('gauge', 'Ø Auslastung', avg && cap ? Math.round(avg / cap * 100) + ' %' : '–') + U.ikpi('trophy', 'Zuschauerrekord', R.fmtNum(c.records.attendance || 0)) + U.ikpi('ticket', 'Ausverkauft', log.length ? sold + ' von ' + log.length : '–') + '</div>';
+    // Balken je Heimspiel der Saison mit Kapazitätslinie
+    var bars = '';
+    if (hist.length) {
+      var W = 640, H = 170, n = hist.length, bw = Math.max(6, Math.min(34, (W - 20) / n - 4)), mx = Math.max(cap, Math.max.apply(null, hist)) * 1.05, y = function (v) { return H - 18 - v / mx * (H - 30); };
+      bars = '<svg class="att-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Zuschauer je Heimspiel">' + hist.map(function (v, i) { var x = 10 + i * (bw + 4), f = cap ? v / cap : 0, col = f >= 0.98 ? '#22c55e' : f >= 0.8 ? '#3b82f6' : f >= 0.6 ? '#f5b301' : '#ef4444'; return '<rect x="' + x + '" y="' + y(v) + '" width="' + bw + '" height="' + (H - 18 - y(v)) + '" rx="2" fill="' + col + '"><title>' + (i + 1) + '. Heimspiel: ' + R.fmtNum(v) + '</title></rect>'; }).join('') +
+        '<line x1="6" x2="' + (W - 6) + '" y1="' + y(cap) + '" y2="' + y(cap) + '" stroke="#e5e7eb" stroke-dasharray="5 4" stroke-width="1.2"/><text x="' + (W - 8) + '" y="' + (y(cap) - 5) + '" text-anchor="end" font-size="11" fill="#cbd5e1">Kapazität ' + R.fmtNum(cap) + '</text></svg>' +
+        '<div class="splan-legend small"><span><i style="background:#22c55e"></i>ausverkauft</span><span><i style="background:#3b82f6"></i>ab 80 %</span><span><i style="background:#f5b301"></i>ab 60 %</span><span><i style="background:#ef4444"></i>unter 60 %</span></div>';
+    }
+    h += '<div class="panel"><h2>' + U.lc('chart-column', 17) + ' Zuschauer je Heimspiel · Saison ' + st.season + '/' + String(st.season + 1).slice(2) + '</h2>' + (bars || '<p class="muted small">Noch keine Heimspiele in dieser Saison.</p>') + '</div>';
+    var rows = (c.attLog || []).slice(-12).reverse();
+    h += '<div class="grid g21" style="margin-top:14px"><div class="panel"><h2>Letzte Heimspiele</h2>' + (rows.length ? '<table class="t small"><tr><th>Saison · Wo.</th><th>Gegner</th><th class="num">Zuschauer</th><th class="num">Auslastung</th><th class="num">Gäste</th><th class="num">Zufriedenheit</th></tr>' + rows.map(function (g) { var o = st.clubs[g.opp], f = g.cap ? Math.round(g.t / g.cap * 100) : 0; return '<tr><td>' + g.s + ' · ' + g.w + '.</td><td>' + (o ? U.crest(o, 16) + ' ' + esc(o.short) : '–') + ' <span class="muted">' + compShort(g.comp) + '</span></td><td class="num">' + R.fmtNum(g.t) + '</td><td class="num ' + (f >= 98 ? 'pos' : f < 60 ? 'neg' : '') + '">' + f + ' %</td><td class="num">' + R.fmtNum(g.g || 0) + '</td><td class="num">' + (g.sat != null ? g.sat + '/100' : '–') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted small">Die Liste füllt sich ab dem nächsten Heimspiel.</p>') + '</div>';
+    var gs = c.guestStats, seas = (c.attSeasons || []).slice(-8).reverse();
+    h += '<div><div class="panel"><h2>Gästefans</h2>' + (gs ? '<div class="row between small"><span>Letztes Heimspiel</span><b>' + R.fmtNum(gs.last || 0) + ' Gäste</b></div><div class="row between small"><span>Nachfrage / Gästeplätze</span><b>' + R.fmtNum(gs.demand || 0) + ' / ' + R.fmtNum(gs.cap || 0) + '</b></div>' + (gs.short ? '<p class="small warn" style="margin-top:6px">Der Gästebereich war zu klein – im Hallenplan lassen sich weitere Gästeblöcke festlegen.</p>' : '') : '<p class="muted small">Noch keine Daten.</p>') + (log.length ? '<div class="row between small" style="margin-top:6px"><span>Ø Gäste diese Saison</span><b>' + R.fmtNum(Math.round(gAvg)) + '</b></div>' : '') + '</div>' +
+      '<div class="panel" style="margin-top:14px"><h2>Saisonvergleich</h2>' + (seas.length ? '<table class="t small"><tr><th>Saison</th><th class="num">Ø</th><th class="num">Höchstwert</th><th class="num">Auslastung</th></tr>' + seas.map(function (x) { return '<tr><td>' + x.s + '/' + String(x.s + 1).slice(2) + ' <span class="muted">' + esc(D.leagueNames[x.lg] || '') + '</span></td><td class="num">' + R.fmtNum(x.avg) + '</td><td class="num">' + R.fmtNum(x.max) + '</td><td class="num">' + (x.cap ? Math.round(x.avg / x.cap * 100) + ' %' : '–') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted small">Erscheint nach der ersten abgeschlossenen Saison.' + (c.avgAttendance ? ' Letzte Saison: Ø ' + R.fmtNum(Math.round(c.avgAttendance)) + '.' : '') + '</p>') + '</div></div></div>';
+    h += '<p class="muted small" style="margin-top:10px">Ticketpreise und Prognosen für die kommenden Heimspiele findest du unter <a href="#" data-act="nav" data-s="stadionpreise">Halle › Preise</a>.</p>';
     return h;
   };
   U.acts.ticket = function (d, el) { if (!U.can('business')) return; U.club().tickets[d.k] = R.clamp(Math.round(+el.value || 1), 1, 5000); U.render(); };

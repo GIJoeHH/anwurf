@@ -396,6 +396,11 @@
         E.matchdayIncome(st, home, att);
         if (home.userControlled) S.guestAftermath(st, home, away, att, fx);
         home.attendanceHist.push(att.total);
+        if (home.userControlled) { // Zuschauerstatistik: Protokoll je Heimspiel (letzte 60)
+          home.attLog = home.attLog || [];
+          home.attLog.push({ s: st.season, w: st.week, opp: away.id, comp: fx.comp, t: att.total, cap: att.capacity, g: att.guests || 0, inc: Math.round((att.ticket || 0) + (att.cater || 0) + (att.parking || 0)), tk: Math.round(att.ticket || 0), sat: att.satisfaction != null ? Math.round(att.satisfaction) : null, p: att.parts ? { steh: att.parts.steh || 0, sitz: att.parts.sitz || 0, vip: (att.parts.vip || 0) + (att.parts.business || 0) + (att.parts.loge || 0) } : null });
+          if (home.attLog.length > 60) home.attLog = home.attLog.slice(-60);
+        }
         home.congestion = (home.congestion || 0) * 0.8 + att.congestion * 0.2;
         home.lastDemand = att.demand;
         home.freeTickets = 0; home.blockedArea = 0;
@@ -1304,6 +1309,7 @@
         c.pointsPenalty = 0;
         c.fin.last = c.fin.season;
         c.avgAttendance = c.attendanceHist.length ? R.avg(c.attendanceHist) : c.avgAttendance;
+        if (c.userControlled && c.attendanceHist.length) { c.attSeasons = c.attSeasons || []; c.attSeasons.push({ s: st.season, avg: Math.round(R.avg(c.attendanceHist)), max: Math.max.apply(null, c.attendanceHist), n: c.attendanceHist.length, cap: E.capacity(c), lg: c.league }); if (c.attSeasons.length > 30) c.attSeasons = c.attSeasons.slice(-30); }
       });
       var champ = st.clubs[ft[l][0]];
       champ.history.push({ season: st.season, type: 'titel', text: l === 1 ? 'Deutscher Meister' : 'Meister ' + D.leagueNames[l] });

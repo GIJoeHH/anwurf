@@ -74,7 +74,7 @@
     var lv = function (k) { return lvOf(club, k, o.fac); };
     var m = {
       club: club.id, name: club.stadiumName || 'Stadion',
-      colors: [hex(club.colors && club.colors[0], '#1d4ed8'), hex(club.colors && club.colors[1], '#ffffff')],
+      colors: plan.colors && plan.colors.length === 2 ? [hex(plan.colors[0], '#1d4ed8'), hex(plan.colors[1], '#ffffff')] : [hex(club.colors && club.colors[0], '#1d4ed8'), hex(club.colors && club.colors[1], '#ffffff')], // eigene Farben aus dem Neubau-Planer
       sectors: {}, areas: {}, corners: {}, roof: {}, capacity: 0, capacityFull: 0, jobs: (plan.jobs || []).slice(),
       levels: { dach: lv('dach'), licht: lv('licht'), video: lv('video'), hosp: lv('hosp'), technik: lv('technik'), sanitaer: lv('sanitaer'), rasen: lv('rasen') }
     };

@@ -223,9 +223,12 @@
   };
   U.renderNav = function () {
     var cur = U.screen;
-    var map = { bericht: 'spieltag', match: 'spieltag', saisonende: 'liga', spieler: 'mannschaft' };
+    var map = { bericht: 'spieltag', match: 'spieltag', saisonende: 'liga', spieler: 'mannschaft', stadionpreise: 'stadion', stadionzuschauer: 'stadion' };
+    // Untermenüs: werden aufgeklappt, solange man sich im Bereich befindet
+    var SUB = { stadion: [['stadion', 'hammer', 'Halle & Ausbau'], ['stadionpreise', 'ticket', 'Preise'], ['stadionzuschauer', 'users', 'Zuschauer']] };
     document.getElementById('nav').innerHTML = U.navItems().map(function (i) {
-      return (i[4] ? '<div class="nav-group">' + i[4] + '</div>' : '') + '<div class="nav-item ' + ((map[cur] || cur) === i[0] ? 'active' : '') + '" data-act="nav" data-s="' + i[0] + '" tabindex="0" role="link"><span class="ic">' + U.lc(i[1], 18) + '</span>' + i[2] + (i[3] ? '<span class="badge">' + i[3] + '</span>' : '') + '</div>';
+      var open = (map[cur] || cur) === i[0], sub = SUB[i[0]] && open ? '<div class="nav-subs">' + SUB[i[0]].map(function (x) { return '<div class="nav-item nav-sub ' + (cur === x[0] ? 'active' : '') + '" data-act="nav" data-s="' + x[0] + '" tabindex="0" role="link"><span class="ic">' + U.lc(x[1], 15) + '</span>' + x[2] + '</div>'; }).join('') + '</div>' : '';
+      return (i[4] ? '<div class="nav-group">' + i[4] + '</div>' : '') + '<div class="nav-item ' + (open ? (sub ? 'open' : 'active') : '') + '" data-act="nav" data-s="' + i[0] + '" tabindex="0" role="link"><span class="ic">' + U.lc(i[1], 18) + '</span>' + i[2] + (i[3] ? '<span class="badge">' + i[3] + '</span>' : '') + (SUB[i[0]] ? '<span class="nav-chev">' + U.lc(open ? 'chevron-down' : 'chevron-right', 14) + '</span>' : '') + '</div>' + sub;
     }).join('') + '<div class="nav-sep"></div><div class="nav-item" data-act="saveQuick" tabindex="0" role="button"><span class="ic">' + U.lc('save', 18) + '</span>Speichern</div>' + (R.webapp && R.webapp.dirty() ? '<div class="nav-item nav-cloud" data-act="cloudSync" tabindex="0" role="button" title="Spielstand für Mac und iPad-App in den iCloud-Ordner „Spielstände“ sichern"><span class="ic">☁︎</span>Nicht in iCloud gesichert</div>' : '') + '<div class="nav-item" data-act="toTitle" tabindex="0" role="button"><span class="ic">' + U.lc('log-out', 18) + '</span>Hauptmenü</div>';
   };
   U.acts.nav = function (d) { if (U.screen === 'match' && U.liveActive) { U.toast('Das Spiel läuft – bitte erst beenden.'); return; } U.go(d.s); };

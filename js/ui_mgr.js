@@ -313,18 +313,90 @@
   U.acts.mxTalkTo = function (d) { var st = U.st; if (!R.mp || !R.mp.canTalk(st, d.k)) { U.toast('Ihr habt gerade erst gesprochen.'); return; } if (!R.mp.talk(st, d.k)) { U.toast('Gerade nicht möglich.'); return; } U.mxShow(); };
   U.acts.mxInterview = function () { var st = U.st; if (!MX.cool(st, 'interview', 2)) return; MX.setCool(st, 'interview'); MX.start(st, 'press', MX.pressTopics(st, false, 'Exklusivinterview'), { prio: 5, manual: 1 }); U.mxShow(); };
 
-  // ---------- Halle/Stadion: Baupreisindex und kompletter Neubau ----------
+  // ---------- Halle/Stadion: Baupreisindex und Neubau-Planer ----------
+  // Der Bildschirm „Halle/Stadion & Ausbau“ hat einen Reiter „Neubau“ (data-tab="neubau"). Fehlt der Reiter (ältere
+  // Fassung des Bildschirms), erscheint der Planer wie früher unter dem Hallen-/Stadionplan.
   if (U.screens.stadion && R.stadium && R.stadium.newBuildOptions) {
     var baseStad = U.screens.stadion;
-    U.screens.stadion = function () {
-      var E = R.econ, h = baseStad.apply(this, arguments), st = U.st, c = U.club(), SPx = R.stadium; if (!c || ((U.p && U.p.tab) || 'plan') !== 'plan') return h;
-      var idx = SPx.priceIdx(st), ar = HB ? 'Halle' : 'Stadion', b = c.newBuild;
-      var p = '<div class="panel" style="margin-top:14px"><h2>' + lc('hammer', 17) + ' Kompletter Neubau</h2><p class="muted small">Baupreise steigen jedes Jahr (aktuell ' + (idx > 1.0005 ? '+' + Math.round((idx - 1) * 100) + ' % seit Saison ' + st.priceBase : 'Basisjahr ' + st.priceBase) + '). Ein Neubau entsteht nebenan – gespielt wird bis zur Eröffnung ' + (HB ? 'in der alten Halle' : 'im alten Stadion') + '. Anzahlung 20 %, der Rest wird wöchentlich während der Bauzeit abgebucht.</p>';
-      if (b) p += '<div class="mx-it"><b>' + esc(b.n) + '</b> · ' + R.fmtNum(b.cap) + ' Plätze<div class="small" style="margin:6px 0">' + U.bar(b.total - b.weeks, b.total) + '</div><div class="small">Noch ' + b.weeks + ' von ' + b.total + ' Wochen · bezahlt ' + money(b.paid) + ' von ' + money(b.cost) + ' · ' + money(b.per) + ' pro Woche</div></div>';
-      else p += '<div class="mx-grid">' + SPx.newBuildOptions(st, c).map(function (o) { var can = c.cash >= o.down; return '<div class="mx-it"><b>' + esc(o.n) + '</b><div class="small muted" style="margin:4px 0">' + esc(o.d) + '</div><table class="t small"><tr><td>Kapazität</td><td class="num"><b>' + R.fmtNum(o.cap) + '</b> <span class="muted">(heute ' + R.fmtNum(E.capacity(c)) + ')</span></td></tr><tr><td>Gesamtkosten</td><td class="num">' + money(o.cost) + '</td></tr><tr><td>Anzahlung</td><td class="num">' + money(o.down) + '</td></tr><tr><td>Bauzeit</td><td class="num">' + o.weeks + ' Wochen</td></tr></table><div class="acts"><button class="sm' + (can ? ' primary' : ' ghost') + '" data-act="nbStart" data-k="' + o.k + '"' + (can ? '' : ' disabled title="Nicht genug Geld für die Anzahlung"') + '>Neubau beauftragen</button></div></div>'; }).join('') + '</div>';
-      return h + p + '</div>';
+    if (typeof document !== 'undefined' && !document.getElementById('nb-style')) {
+      var nbCss = document.createElement('style'); nbCss.id = 'nb-style';
+      nbCss.textContent = [
+        '.nb-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}',
+        '@media (max-width:980px){.nb-grid{grid-template-columns:1fr}}',
+        '.nb-sec{padding:10px 0;border-top:1px solid var(--line)}.nb-sec:first-of-type{border-top:0;padding-top:2px}',
+        '.nb-sec h3{margin:0 0 7px;font-size:13px;display:flex;align-items:center;gap:6px}.nb-sec h3 small{font-weight:500;color:var(--muted);margin-left:auto}',
+        '.nb-row{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}.nb-row>label{min-width:120px;font-size:12.5px;color:var(--muted)}',
+        '.nb-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+        '.nb-preset{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;height:auto;white-space:normal;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;color:inherit}',
+        '.nb-preset b{display:block;font-size:12.5px}.nb-preset span{font-size:11.5px;color:var(--muted)}.nb-preset.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}',
+        '.nb-range{flex:1;min-width:160px;accent-color:var(--green)}',
+        '.nb-col{display:inline-flex;align-items:center;gap:6px;font-size:12px}.nb-col input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}',
+        '.nb-sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.35);vertical-align:-2px}',
+        '.nb-name{flex:1;min-width:180px}',
+        '.nb-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}',
+        '.nb-sum div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.nb-sum span{display:block;font-size:11px;color:var(--muted)}.nb-sum b{font-size:15px}',
+        '.nb-mix{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0 4px}.nb-mix i{display:block;height:100%}',
+        '.nb-prev .splan-wrap{margin-top:10px}'
+      ].join('');
+      document.head.appendChild(nbCss);
+    }
+    function nbSeg(k, cur, opts) { return '<div class="seg">' + opts.map(function (o) { return '<button class="sm' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="nbSet" data-k="' + k + '" data-v="' + o[0] + '"' + (o[2] ? ' title="' + esc(o[2]) + '"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; }
+    function nbPanel(st, c) {
+      var E = R.econ, SPx = R.stadium, SM = R.stadiumModel, S3 = R.s3d, idx = SPx.priceIdx(st), b = c.newBuild, can = U.can ? U.can('business') : true;
+      var head = '<p class="muted small" style="margin-top:0">Baupreise steigen jedes Jahr (aktuell ' + (idx > 1.0005 ? '+' + Math.round((idx - 1) * 100) + ' % seit Saison ' + st.priceBase : 'Basisjahr ' + st.priceBase) + '). Ein Neubau entsteht nebenan – gespielt wird bis zur Eröffnung ' + (HB ? 'in der alten Halle' : 'im alten Stadion') + '. Anzahlung 20 %, der Rest wird wöchentlich während der Bauzeit abgebucht.</p>';
+      if (b) {
+        var pm = SM ? SM.build(c, { plan: b.plan }) : null;
+        return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau im Bau</h2>' + head + '<div class="nb-grid"><div><div class="mx-it"><b>' + esc(b.n) + '</b> · ' + R.fmtNum(b.cap) + ' Plätze<div class="small" style="margin:6px 0">' + U.bar(b.total - b.weeks, b.total) + '</div><div class="small">Noch ' + b.weeks + ' von ' + b.total + ' Wochen · bezahlt ' + money(b.paid) + ' von ' + money(b.cost) + ' · ' + money(b.per) + ' pro Woche</div></div></div>' +
+          (pm && S3 && S3.host ? '<div class="nb-prev">' + S3.host('nbprev', { kind: 'lite', model: pm, cam: 'aussen', interactive: true, ratio: '16/10', resetView: false, fallback: '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' }) + '</div>' : '') + '</div></div>';
+      }
+      var d = SPx.nbDraft(c), q = SPx.nbQuote(st, c, d), cap0 = E.capacity(c), afford = c.cash >= q.down, ar = HB ? 'Halle' : 'Stadion';
+      var col = SPx.nbColors(c, d), clubC = [c.colors && c.colors[0] || '#1d4ed8', c.colors && c.colors[1] || '#ffffff'];
+      var PR = [['kompakt', HB ? 'Kompakthalle' : 'Kompaktstadion', 'günstig, 2 Ränge'], ['modern', 'Mit Business-Bereich', '3 Ränge, Business-Seats'], ['arena', 'Multifunktions-Arena', '4 Ränge, Logen, Prestige']];
+      var f = '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Vorlage <small>als Startpunkt, danach frei anpassen</small></h3><div class="nb-presets">' + PR.map(function (x) { return '<button class="nb-preset' + (d.preset === x[0] ? ' on' : '') + '" data-act="nbPreset" data-k="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div></div>';
+      f += '<div class="nb-sec"><h3>' + lc('stadium', 15) + ' Größe <small>heute ' + R.fmtNum(cap0) + ' Plätze</small></h3><div class="nb-row"><input class="nb-range" type="range" min="' + Math.round(SPx.NB_SIZE[0] * 100) + '" max="' + Math.round(SPx.NB_SIZE[1] * 100) + '" step="5" value="' + Math.round(d.size * 100) + '" data-chg="nbSet" data-k="size" aria-label="Zielgröße in Prozent der heutigen Kapazität"><b>' + Math.round(d.size * 100) + ' %</b><span class="muted small">≈ ' + R.fmtNum(q.target) + ' Plätze</span></div></div>';
+      f += '<div class="nb-sec"><h3>' + lc('chart-column', 15) + ' Ränge <small>höchstens so viele Ränge übereinander</small></h3>' + nbSeg('ranks', d.ranks, [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]) + (q.reached ? '' : '<p class="small warn" style="margin:6px 0 0">Mit ' + d.ranks + ' ' + (d.ranks === 1 ? 'Rang' : 'Rängen') + ' und dieser Aufteilung sind nur ' + R.fmtNum(q.cap) + ' Plätze möglich – mehr Ränge oder Plätze in den Ecken erlauben.</p>') + '</div>';
+      f += '<div class="nb-sec"><h3>' + lc('layout-dashboard', 15) + ' Aufteilung</h3>' +
+        '<div class="nb-row"><label>' + (HB ? 'Hinter den Toren' : 'Hintertor-Tribünen') + '</label>' + nbSeg('ends', d.ends, [['steh', 'Stehplätze', 'Viel Stimmung, günstig, mehr Plätze'], ['sitz', 'Sitzplätze', 'Mehr Komfort und Erlös pro Platz']]) + '</div>' +
+        '<div class="nb-row"><label>Ecken</label>' + nbSeg('corners', d.corners, [['steh', 'Stehplätze'], ['sitz', 'Sitzplätze'], ['offen', 'offen lassen', 'Keine Tribünen in den Ecken – günstiger, aber kleiner']]) + '</div>' +
+        '<div class="nb-row"><label>Business-Seats</label>' + nbSeg('biz', d.biz, [[0, 'keine'], [1, 'Haupttribüne'], [2, 'beide Längsseiten']]) + '</div>' +
+        '<div class="nb-row"><label>Logen</label>' + nbSeg('loge', d.loge, [[0, 'keine'], [1, 'Mitte Haupttribüne'], [2, 'ganze Haupttribüne']]) + (d.loge && d.ranks < 3 ? '<span class="small muted">ab 3 Rängen (oberster Rang)</span>' : '') + '</div></div>';
+      f += '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Farben <small>Sitze, Fassade, Lichtband</small></h3><div class="nb-row">' + nbSeg('col', d.col, [['verein', '<span class="nb-sw" style="background:' + clubC[0] + '"></span> Vereinsfarben'], ['tausch', '<span class="nb-sw" style="background:' + clubC[1] + '"></span> Zweitfarbe zuerst'], ['frei', 'Eigene Farben']]) + '</div>' +
+        (d.col === 'frei' ? '<div class="nb-row"><span class="nb-col">Hauptfarbe <input type="color" value="' + d.c1 + '" data-chg="nbSet" data-k="c1"></span><span class="nb-col">Akzent <input type="color" value="' + d.c2 + '" data-chg="nbSet" data-k="c2"></span></div>' : '') + '</div>';
+      f += '<div class="nb-sec"><h3>' + lc('pencil', 15) + ' Name</h3><div class="nb-row"><input class="nb-name" type="text" maxlength="40" placeholder="' + esc(c.stadiumName) + ' (bisheriger Name)" value="' + esc(d.name) + '" data-chg="nbSet" data-k="name" aria-label="Name ' + (HB ? 'der neuen Halle' : 'des neuen Stadions') + '"></div>' + (c.namingUntil ? '<p class="muted small" style="margin:4px 0 0">Das Namensrecht läuft noch bis ' + c.namingUntil + ' – der eigene Name gilt danach.</p>' : '') + '</div>';
+      f += '<div class="nb-sec"><h3>' + lc('timer', 15) + ' Bauweise</h3>' + nbSeg('pace', d.pace, [['normal', 'Normal'], ['express', 'Express', '25 % teurer, ein Viertel schneller fertig']]) + '</div>';
+      // Zusammenfassung und Vorschau
+      var P = q.parts, tot = Math.max(1, P.steh + P.sitz + P.business + P.loge), TC = SM && SM.TYPE_COL ? SM.TYPE_COL : {};
+      var mix = '<div class="nb-mix">' + ['steh', 'sitz', 'business', 'loge'].map(function (k) { return P[k] ? '<i style="width:' + (P[k] / tot * 100).toFixed(1) + '%;background:' + (TC[k] || '#888') + '" title="' + SPx.TYPES[k].n + '"></i>' : ''; }).join('') + '</div><div class="splan-legend small">' + ['steh', 'sitz', 'business', 'loge'].filter(function (k) { return P[k]; }).map(function (k) { return '<span><i style="background:' + (TC[k] || '#888') + '"></i>' + SPx.TYPES[k].n + ' ' + R.fmtNum(P[k]) + '</span>'; }).join('') + '</div>';
+      var pm = SM ? SM.build(c, { plan: q.plan }) : null;
+      var right = '<div class="nb-prev">' + (pm && S3 && S3.host ? S3.host('nbprev', { kind: 'lite', model: pm, cam: 'aussen', interactive: true, ratio: '16/10', resetView: false, fallback: '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' }) : '') +
+        '<div class="nb-sum"><div><span>Kapazität</span><b>' + R.fmtNum(q.cap) + '</b> <small class="' + (q.cap >= cap0 ? 'pos' : 'neg') + '">' + (q.cap >= cap0 ? '+' : '') + R.fmtNum(q.cap - cap0) + '</small></div><div><span>Ränge</span><b>' + q.ranks + '</b></div><div><span>Gesamtkosten</span><b>' + money(q.cost) + '</b></div><div><span>Anzahlung jetzt</span><b class="' + (afford ? '' : 'neg') + '">' + money(q.down) + '</b></div><div><span>Bauzeit</span><b>' + q.weeks + ' Wochen</b></div><div><span>Rate pro Woche</span><b>' + money(Math.round((q.cost - q.down) / q.weeks)) + '</b></div></div>' + mix +
+        (pm && SM.planSVG ? '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' : '') +
+        '<button class="primary big-build" style="margin-top:10px;width:100%" data-act="nbStart" data-k="custom"' + (afford && can ? '' : ' disabled title="' + (can ? 'Nicht genug Geld für die Anzahlung' : 'Keine Befugnis') + '"') + '>🏗️ ' + esc(q.n) + ' beauftragen · ' + money(q.cost) + '</button>' + (afford ? '' : '<p class="small neg" style="margin:6px 0 0">Für die Anzahlung fehlen ' + money(q.down - c.cash) + '.</p>') + '</div>';
+      return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau planen</h2>' + head + '<div class="nb-grid"><div>' + f + '</div>' + right + '</div></div>';
+    }
+    if (U.STADIUM_TABS && U.stadiumTabBody) { // Reiter-Schnittstelle des Bildschirms (ANPFIFF)
+      if (!U.STADIUM_TABS.some(function (x) { return x[0] === 'neubau'; })) U.STADIUM_TABS.push(['neubau', 'Neubau']);
+      U.stadiumTabBody.neubau = function (st, c) { return nbPanel(st, c); };
+    } else U.screens.stadion = function () { // ANWURF: Reiter steht im Bildschirm selbst (data-tab="neubau"); ältere Fassung: unter dem Plan
+      var h = baseStad.apply(this, arguments), st = U.st, c = U.club(), tab = (U.p && U.p.tab) || 'plan'; if (!c) return h;
+      var hasTab = h.indexOf('data-tab="neubau"') >= 0;
+      if (hasTab ? tab === 'neubau' : tab === 'plan') return h + '<div style="margin-top:' + (hasTab ? 0 : 14) + 'px">' + nbPanel(st, c) + '</div>';
+      return h;
     };
-    U.acts.nbStart = function (d) { var st = U.st, c = U.club(), o = R.stadium.newBuildOptions(st, c).filter(function (x) { return x.k === d.k; })[0]; if (!o) return; U.confirm('Neubau beauftragen', esc(o.n) + ': ' + R.fmtNum(o.cap) + ' Plätze für ' + money(o.cost) + '. Anzahlung jetzt ' + money(o.down) + ', danach ' + o.weeks + ' Wochen lang wöchentliche Raten. Fortfahren?', function () { var r = R.stadium.startNewBuild(st, c, d.k); if (!r.ok) { U.toast(r.why); return; } U.autosave(); U.render(); U.toast('Spatenstich! Der Neubau hat begonnen.'); }); };
+    U.acts.nbPreset = function (d) { R.stadium.nbApplyPreset(U.club(), d.k); U.render(); };
+    U.acts.nbSet = function (d, el) {
+      var c = U.club(), dr = R.stadium.nbDraft(c), k = d.k, v = el && (el.tagName === 'INPUT' || el.tagName === 'SELECT') ? el.value : d.v;
+      if (k === 'size') dr.size = Math.max(R.stadium.NB_SIZE[0], Math.min(R.stadium.NB_SIZE[1], (+v || 100) / 100));
+      else if (k === 'ranks' || k === 'biz' || k === 'loge') dr[k] = +v;
+      else if (k === 'name') dr.name = String(v || '').trim().slice(0, 40);
+      else dr[k] = v;
+      if (k !== 'name' && k !== 'col' && k !== 'c1' && k !== 'c2' && k !== 'pace') dr.preset = 'eigen';
+      R.stadium.nbDraft(c); U.render();
+    };
+    U.acts.nbStart = function (d) {
+      var st = U.st, c = U.club(), o = d.k === 'custom' ? R.stadium.nbQuote(st, c) : R.stadium.newBuildOptions(st, c).filter(function (x) { return x.k === d.k; })[0]; if (!o) return;
+      U.confirm('Neubau beauftragen', esc(o.n) + ': ' + R.fmtNum(o.cap) + ' Plätze für ' + money(o.cost) + '. Anzahlung jetzt ' + money(o.down) + ', danach ' + o.weeks + ' Wochen lang wöchentliche Raten. Fortfahren?', function () { var r = R.stadium.startNewBuild(st, c, d.k); if (!r.ok) { U.toast(r.why); return; } U.autosave(); U.render(); U.toast('Spatenstich! Der Neubau hat begonnen.'); });
+    };
   }
 
   // ---------- Vereinsgedächtnis ----------

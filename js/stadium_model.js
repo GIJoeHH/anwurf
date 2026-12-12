@@ -75,6 +75,7 @@
     var m = {
       club: club.id, name: club.stadiumName || 'Stadion',
       colors: plan.colors && plan.colors.length === 2 ? [hex(plan.colors[0], '#1d4ed8'), hex(plan.colors[1], '#ffffff')] : [hex(club.colors && club.colors[0], '#1d4ed8'), hex(club.colors && club.colors[1], '#ffffff')], // eigene Farben aus dem Neubau-Planer
+      look: SP.lookOf ? SP.lookOf(club, plan) : 'standard',
       sectors: {}, areas: {}, corners: {}, roof: {}, capacity: 0, capacityFull: 0, jobs: (plan.jobs || []).slice(),
       levels: { dach: lv('dach'), licht: lv('licht'), video: lv('video'), hosp: lv('hosp'), technik: lv('technik'), sanitaer: lv('sanitaer'), rasen: lv('rasen') }
     };
@@ -177,7 +178,7 @@
     });
     // Hallenhülle (Wände, Dach, Foyer, Technikanbau) – eine Quelle für Außenansicht, Innenansicht und Vereinsstadt
     var hb = m.hall;
-    P.push({ kind: 'hall', x: hb.x, y: hb.y, h: hb.h, chamfer: hb.chamfer, foyer: hb.foyer, foyerH: hb.foyerH, annex: hb.annex, stage: hb.stage, facade: hb.facade, outline: SM.hallOutline(hb), hvac: m.levels.dach, name: m.name });
+    P.push({ kind: 'hall', x: hb.x, y: hb.y, h: hb.h, chamfer: hb.chamfer, foyer: hb.foyer, foyerH: hb.foyerH, annex: hb.annex, stage: hb.stage, facade: hb.facade, look: m.look, outline: SM.hallOutline(hb), hvac: m.levels.dach, name: m.name });
     // Dachtragwerk und Hallenlicht (Fachwerkträger quer über die Halle)
     var span = [], n = Math.max(3, Math.round(2 * hb.x / 7));
     for (var i2 = 1; i2 < n; i2++) span.push(r1(-hb.x + i2 * 2 * hb.x / n));

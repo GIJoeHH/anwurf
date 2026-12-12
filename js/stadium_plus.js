@@ -68,6 +68,40 @@
     { k: 'rE', n: HB ? 'Hinter den Toren' : 'Hintertor-Tribünen', min: 0, ids: ['W1', 'W2', 'E1', 'E2'], types: ['steh', 'sitz'] },
     { k: 'rC', n: 'Ecken', min: 0, ids: ['NW', 'NE', 'SW', 'SE'], types: ['steh', 'sitz'] }
   ];
+  // Bauformen (12.12.2026): 10 Designs mit eigener 3D-Geometrie (Pylone, Ecktürme, Zeltdach, Bogen, Kissenhülle …) – beim Neubau oder als Umbau. Ohne Wahl bekommt jeder Verein
+  // eine eigene Optik (aus der Vereins-ID), damit nicht alle Spielstätten gleich aussehen.
+  SP.LOOKS = [
+    { k: 'standard', n: 'Klassisch', d: 'Bewährte Bauweise, Verkleidung je nach Ausbaustufe', big: 0, f: 0.5 },
+    { k: 'kasten', n: HB ? 'Dunkler Glaskubus' : 'Glaskasten mit Schiebedach', d: HB ? 'Kantige Box aus Glas und Stahl, Lichtbänder in Vereinsfarbe' : 'Geschlossene Glasbox, Dach lässt sich öffnen', big: 1, f: 1 },
+    { k: 'zelt', n: 'Zeltdach', d: 'Weiße Membranzelte auf schrägen Masten', big: 1, f: 1.1 },
+    { k: 'tuerme', n: 'Ecktürme', d: 'Vier leuchtende Stahltürme halten das Dach an Seilen', big: 1, f: 1.15 },
+    { k: 'medien', n: 'Medienfassade', d: 'Glas mit riesiger LED-Wand in Vereinsfarben', big: 1, f: 1.25 },
+    { k: 'pylonen', n: 'Pylonen-Arena', d: 'Acht hohe Pylone in Vereinsfarbe, Dach an Seilen', big: 2, f: 1.2 },
+    { k: 'speiche', n: 'Speichenrad-Dach', d: 'Seilnetz-Ring mit Membran' + (HB ? ' über dem Hallendach' : ', Videowürfel in der Mitte'), big: 2, f: 1.3 },
+    { k: 'bogen', n: 'Henkelbogen', d: 'Riesiger Stahlbogen, an dem das Dach hängt', big: 2, f: 1.35 },
+    { k: 'welle', n: 'Wellendach', d: 'Geschwungenes Dach in Wellenform auf schlanken Stützen', big: 1, f: 1.1 },
+    { k: 'sattel', n: 'Satteldach', d: 'Hyperbolisch geschwungenes Dach, hoch an den Stirnseiten', big: 1, f: 1.2 },
+    { k: 'kuppel', n: 'Kuppeldach', d: 'Mächtige Kuppel mit Rippen und Glasring, oben offen', big: 2, f: 1.45 },
+    { k: 'kissen', n: 'Leuchtkissen-Rund', d: 'Runde Hülle aus Luftkissen, nachts in Vereinsfarbe', big: 2, f: 1.5 }
+  ];
+  SP.lookK = function (k) { return SP.LOOKS.filter(function (x) { return x.k === k; })[0] || null; };
+  // Optik einer Spielstätte: gewählt (plan.look) oder vereinstypisch aus der ID (kleine Bauten nur bodenständige Optiken)
+  SP.lookOf = function (club, plan) {
+    plan = plan || (club && club.stadium) || {};
+    if (plan.look && SP.lookK(plan.look)) return plan.look;
+    var cap = SP.planCap ? SP.planCap(plan) : 0, big = cap >= (HB ? 4000 : 30000) ? 2 : cap >= (HB ? 1800 : 12000) ? 1 : 0;
+    var pool = SP.LOOKS.filter(function (x) { return x.big <= big; }), id = String((club && club.id) || 'x'), h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return pool[h % pool.length].k;
+  };
+  // Umbau der Bauform an der bestehenden Spielstätte: Kosten nach Größe und Aufwand der Bauform, sofort sichtbar
+  SP.facadeCost = function (st, club, k) { var cap = Math.max(200, SP.planCap(SP.ensure(club))), L = SP.lookK(k) || { f: 1 }; return r5(cap * (HB ? 300 : 60) * L.f * (SP.priceIdx ? SP.priceIdx(st) : 1)); };
+  SP.setFacade = function (st, club, k) {
+    var plan = SP.ensure(club); if (!SP.lookK(k)) return { ok: false, why: 'Bauform unbekannt.' }; if (club.newBuild) return { ok: false, why: 'Während des Neubaus nicht möglich.' };
+    if (SP.lookOf(club, plan) === k) return { ok: false, why: 'Diese Optik hat ' + (HB ? 'die Halle' : 'das Stadion') + ' bereits.' };
+    var c = SP.facadeCost(st, club, k); if (club.cash < c) return { ok: false, why: 'Es fehlen ' + R.fmtMoney(c - club.cash) + '.' };
+    club.cash -= c; plan.look = k; E.book(club, 'Bauprojekte', -c); return { ok: true, cost: c };
+  };
   SP.nbMaxRanks = function () { return Math.max.apply(null, SP.SECTORS.map(SP.maxTiers)); };
   SP.NB_PRESET = {
     kompakt: { rN: ['sitz', 'sitz'], rS: ['steh', 'sitz'], rE: ['steh'], rC: ['steh'] },
@@ -87,7 +121,7 @@
     SP.NB_AREAS.forEach(function (a) { out[a.k] = cleanRanks(a, Array.isArray(d[a.k]) ? d[a.k] : p[a.k]); }); // ältere Entwürfe (Zahlen statt Listen) starten mit der Vorlage
     out.preset = Array.isArray(d.rN) ? (d.preset || 'eigen') : 'modern';
     out.col = ['verein', 'tausch', 'frei'].indexOf(d.col) >= 0 ? d.col : 'verein'; out.c1 = hexOk(d.c1, c0); out.c2 = hexOk(d.c2, c1);
-    out.name = String(d.name || '').slice(0, 40); out.pace = d.pace === 'express' ? 'express' : 'normal';
+    out.look = SP.lookK(d.look) ? d.look : SP.lookOf(club); out.name = String(d.name || '').slice(0, 40); out.pace = d.pace === 'express' ? 'express' : 'normal';
     club.nbDraft = out; return out;
   };
   SP.nbApplyPreset = function (club, k) { var d = SP.nbDraft(club), p = k === 'heute' ? SP.nbCurRanks(club) : SP.NB_PRESET[k]; if (!p) return d; SP.NB_AREAS.forEach(function (a) { d[a.k] = p[a.k].slice(); }); d.preset = k; return SP.nbDraft(club); };
@@ -101,6 +135,7 @@
     var cur = SP.ensure(club);
     var plan = { v: SP.VERSION, sectors: {}, guest: cur.guest, guests: (cur.guests || [cur.guest]).slice(), jobs: [], wear: 0, colors: SP.nbColors(club, d) };
     if (d.name) plan.name = d.name;
+    if (d.look) plan.look = d.look;
     SP.SECTORS.forEach(function (s) { var a = SP.nbArea(s), list = a ? d[a.k] : [], n = Math.min(SP.maxTiers(s), list.length), tr = []; for (var t = 0; t < n; t++) tr.push({ type: list[t], size: 1 }); plan.sectors[s.id] = { tiers: tr }; });
     // Gästebereich: bisherige Sektoren, sofern dort weiter Plätze sind, sonst ein Hintertor-/Ecksektor
     plan.guests = plan.guests.filter(function (id) { return plan.sectors[id] && plan.sectors[id].tiers.length; });

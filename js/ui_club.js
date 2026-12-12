@@ -267,6 +267,7 @@
     var h = hallHead(c, 'Halle & Ausbau', 'hammer') + U.roleNote('business');
     h += '<div class="grid g4" style="margin-bottom:14px">' + U.ikpi('stadium', 'Kapazität', R.fmtNum(cap)) + U.ikpi('star', 'Attraktivität', att + '/100', '', U.bar(att, 100, '#fbbf24')) + U.ikpi('traffic', 'Verkehrskapazität', R.fmtNum(tcap) + ' Fans', tcap < cap ? 'neg' : '') + U.ikpi('construction', 'Bauprojekte', jobs ? jobs + ' laufend' : 'keine') + '</div>';
     var tabs = [['plan', 'Hallenplan', 'layout-dashboard'], ['stadion', 'Ausstattung', 'sparkles'], ['infra', 'Verkehr', 'bus']];
+    if (nb && R.stadium.LOOKS) tabs.push(['bauform', 'Bauform', 'building-2']);
     if (nb) tabs.push(['neubau', 'Neubau', 'hammer']);
     h += '<div class="seg hall-tabs" style="margin:0 0 14px">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-s="stadion" data-tab="' + x[0] + '">' + U.lc(x[2], 15) + ' ' + x[1] + (x[0] === 'neubau' && c.newBuild ? ' <span class="badge">im Bau</span>' : '') + '</button>'; }).join('') + '</div>';
     if (tab === 'plan' || tab === 'stadion') h += '<div style="margin-bottom:14px">' + U.stadiumStage(st, c) + '</div>';

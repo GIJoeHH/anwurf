@@ -331,6 +331,7 @@
         '.nb-preset b{display:block;font-size:12.5px}.nb-preset span{font-size:11.5px;color:var(--muted)}.nb-preset.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}',
         '.nb-range{flex:1;min-width:160px;accent-color:var(--green)}',
         '.nb-col{display:inline-flex;align-items:center;gap:6px;font-size:12px}.nb-col input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}',
+        '.nb-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.nb-look{display:flex;flex-direction:column;align-items:flex-start;gap:3px;height:auto;white-space:normal;text-align:left;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}.nb-look svg{display:block;width:100%;height:auto;border-radius:7px;margin-bottom:3px;background:linear-gradient(180deg,#1c2b45,#2c4a3a)}.nb-price{font-weight:700;color:var(--text)!important;margin-top:2px}.nb-look b{font-size:12.5px}.nb-look span{font-size:11px;color:var(--muted);line-height:1.25}.nb-look.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.nb-look[disabled]{opacity:.55}.nb-look.on[disabled]{opacity:1}',
         '.nb-sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.35);vertical-align:-2px}',
         '.nb-name{flex:1;min-width:180px}',
         '.nb-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}',
@@ -361,6 +362,8 @@
         var rows = list.map(function (ty, ti) { return '<div class="nb-row" style="margin:4px 0 4px 8px"><label>' + esc(TN[ti] || (ti + 1) + '. Rang') + '</label><div class="seg">' + a.types.map(function (t) { return '<button class="sm' + (t === ty ? ' on' : '') + '" data-act="nbType" data-k="' + a.k + '" data-i="' + ti + '" data-v="' + t + '" title="' + R.fmtNum(SPx.nbRankCap(a.k, ti, t)) + ' Plätze"><span class="nb-sw" style="background:' + (TC0[t] || SPx.TYPES[t].col) + '"></span> ' + esc(SPx.TYPES[t].n) + '</button>'; }).join('') + '</div><span class="muted small">' + R.fmtNum(SPx.nbRankCap(a.k, ti, ty)) + ' Plätze</span></div>'; }).join('');
         return head + rows;
       }).join('') + '<p class="muted small" style="margin:8px 0 0">Jeder Rang gilt für alle Blöcke der Tribüne und wird voll ausgebaut. Stehplätze bringen die meisten Plätze und Stimmung, Sitzplätze mehr Erlös pro Platz, Business und Logen das meiste Geld – brauchen aber viel Raum.</p></div>';
+      var lookCard = function (x, on, act, extra, price) { return '<button class="nb-look' + (on ? ' on' : '') + '" data-act="' + act + '" data-k="' + x.k + '"' + (extra || '') + '>' + U.lookSvg(x.k, clubC[0], clubC[1]) + '<b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span>' + (price ? '<span class="nb-price">' + price + '</span>' : '') + '</button>'; };
+      f += '<div class="nb-sec"><h3>' + lc('building-2', 15) + ' Bauform <small>Außenansicht ' + (HB ? 'der neuen Halle' : 'des neuen Stadions') + '</small></h3><div class="nb-looks">' + SPx.LOOKS.map(function (x) { return lookCard(x, d.look === x.k, 'nbLook'); }).join('') + '</div></div>';
       f += '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Farben <small>Sitze, Fassade, Lichtband</small></h3><div class="nb-row">' + nbSeg('col', d.col, [['verein', '<span class="nb-sw" style="background:' + clubC[0] + '"></span> Vereinsfarben'], ['tausch', '<span class="nb-sw" style="background:' + clubC[1] + '"></span> Zweitfarbe zuerst'], ['frei', 'Eigene Farben']]) + '</div>' +
         (d.col === 'frei' ? '<div class="nb-row"><span class="nb-col">Hauptfarbe <input type="color" value="' + d.c1 + '" data-chg="nbSet" data-k="c1"></span><span class="nb-col">Akzent <input type="color" value="' + d.c2 + '" data-chg="nbSet" data-k="c2"></span></div>' : '') + '</div>';
       f += '<div class="nb-sec"><h3>' + lc('pencil', 15) + ' Name</h3><div class="nb-row"><input class="nb-name" type="text" maxlength="40" placeholder="' + esc(c.stadiumName) + ' (bisheriger Name)" value="' + esc(d.name) + '" data-chg="nbSet" data-k="name" aria-label="Name ' + (HB ? 'der neuen Halle' : 'des neuen Stadions') + '"></div>' + (c.namingUntil ? '<p class="muted small" style="margin:4px 0 0">Das Namensrecht läuft noch bis ' + c.namingUntil + ' – der eigene Name gilt danach.</p>' : '') + '</div>';
@@ -375,17 +378,46 @@
         '<button class="primary big-build" style="margin-top:10px;width:100%" data-act="nbStart" data-k="custom"' + (afford && can ? '' : ' disabled title="' + (can ? 'Nicht genug Geld für die Anzahlung' : 'Keine Befugnis') + '"') + '>🏗️ ' + esc(q.n) + ' beauftragen · ' + money(q.cost) + '</button>' + (afford ? '' : '<p class="small neg" style="margin:6px 0 0">Für die Anzahlung fehlen ' + money(q.down - c.cash) + '.</p>') + '</div>';
       return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau planen</h2>' + head + '<div class="nb-grid"><div>' + f + '</div>' + right + '</div></div>';
     }
+    // Reiter „Bauform“: Umbau der jetzigen Spielstätte ohne Neubau
+    function facadePanel(st, c) {
+      var SPx = R.stadium, can = U.can ? U.can('business') : true, clubC = [c.colors && c.colors[0] || '#1d4ed8', c.colors && c.colors[1] || '#ffffff'], curLook = SPx.lookOf(c);
+      var card = function (x) { var on = x.k === curLook, fc = SPx.facadeCost(st, c, x.k), dis = on || !can || c.cash < fc || c.newBuild; return '<button class="nb-look' + (on ? ' on' : '') + '" data-act="facadeSet" data-k="' + x.k + '"' + (dis ? ' disabled' : '') + '>' + U.lookSvg(x.k, clubC[0], clubC[1]) + '<b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span><span class="nb-price">' + (on ? 'aktuell' : money(fc)) + '</span></button>'; };
+      return '<div class="panel"><h2>' + lc('building-2', 17) + ' Bauform ' + (HB ? 'der Halle' : 'des Stadions') + ' umbauen</h2><p class="muted small" style="margin-top:0">Hülle und Dachtragwerk bekommen eine neue Bauform – ohne Neubau, sofort sichtbar. Aktuell: <b>' + esc((SPx.lookK(curLook) || {}).n || '') + '</b>' + (c.newBuild ? ' · Während eines Neubaus nicht möglich.' : '') + '</p><div class="nb-looks">' + SPx.LOOKS.map(card).join('') + '</div></div>';
+    }
     if (U.STADIUM_TABS && U.stadiumTabBody) { // Reiter-Schnittstelle des Bildschirms (ANPFIFF)
       if (!U.STADIUM_TABS.some(function (x) { return x[0] === 'neubau'; })) U.STADIUM_TABS.push(['neubau', 'Neubau']);
       U.stadiumTabBody.neubau = function (st, c) { return nbPanel(st, c); };
+      if (!U.STADIUM_TABS.some(function (x) { return x[0] === 'bauform'; })) U.STADIUM_TABS.splice(U.STADIUM_TABS.length - 1, 0, ['bauform', 'Bauform']);
+      U.stadiumTabBody.bauform = function (st, c) { return facadePanel(st, c); };
     } else U.screens.stadion = function () { // ANWURF: Reiter steht im Bildschirm selbst (data-tab="neubau"); ältere Fassung: unter dem Plan
       var h = baseStad.apply(this, arguments), st = U.st, c = U.club(), tab = (U.p && U.p.tab) || 'plan'; if (!c) return h;
       var hasTab = h.indexOf('data-tab="neubau"') >= 0;
       if (hasTab ? tab === 'neubau' : tab === 'plan') return h + '<div style="margin-top:' + (hasTab ? 0 : 14) + 'px">' + nbPanel(st, c) + '</div>';
+      if (hasTab && tab === 'bauform') return h + facadePanel(st, c);
       return h;
     };
+  // Vorschaubilder der Bauformen (Seitenansicht, 120×46)
+  U.lookSvg = function (k, c0, c1) {
+    var g = '#64748b', s = '', W = '<svg viewBox="0 0 120 46" xmlns="http://www.w3.org/2000/svg">';
+    var ground = '<rect x="0" y="40" width="120" height="6" fill="#2f5d3a"/>', body = function (fill, y) { return '<rect x="18" y="' + (y || 24) + '" width="84" height="' + (40 - (y || 24)) + '" fill="' + fill + '"/>'; };
+    if (k === 'standard') s = body(g) + '<rect x="14" y="21" width="92" height="4" fill="#94a3b8"/>';
+    else if (k === 'welle') s = body(g) + '<path d="M10 22 Q22 10 34 20 T58 20 T82 20 T110 18 L110 22 L10 25Z" fill="#cfd8e3"/>' + [14, 60, 106].map(function (x) { return '<rect x="' + x + '" y="20" width="1.5" height="20" fill="#94a3b8"/>'; }).join('');
+    else if (k === 'sattel') s = body(g) + '<path d="M8 8 Q60 30 112 8 L112 14 Q60 34 8 14Z" fill="#eef1f4"/><path d="M8 8 Q60 30 112 8" fill="none" stroke="' + c0 + '" stroke-width="1.4"/>';
+    else if (k === 'kuppel') s = '<rect x="12" y="30" width="96" height="10" fill="#3b6a96"/><path d="M12 30 Q60 -6 108 30Z" fill="#dfe5ec"/>' + [30, 45, 60, 75, 90].map(function (x) { return '<path d="M' + x + ' 30 Q' + (60 + (x - 60) * 0.6) + ' 8 60 12" fill="none" stroke="' + c0 + '" stroke-width=".8"/>'; }).join('') + '<rect x="12" y="29" width="96" height="2" fill="' + c0 + '"/>';
+    else if (k === 'kasten') s = '<rect x="14" y="16" width="92" height="24" fill="#3b6a96"/>' + [24, 34, 44, 54, 64, 74, 84, 94].map(function (x) { return '<rect x="' + x + '" y="16" width="1" height="24" fill="#cbd5e1"/>'; }).join('') + '<rect x="14" y="24" width="92" height="1.5" fill="' + c0 + '"/><rect x="10" y="14" width="100" height="2.5" fill="' + c0 + '"/>';
+    else if (k === 'zelt') s = body(g, 28) + [16, 40, 64, 88].map(function (x) { return '<path d="M' + x + ' 28 L' + (x + 8) + ' 8 L' + (x + 16) + ' 28Z" fill="#f1f5f9"/><rect x="' + (x + 7.5) + '" y="8" width="1" height="32" fill="#94a3b8"/>'; }).join('');
+    else if (k === 'tuerme') s = body(g) + '<rect x="18" y="21" width="84" height="3" fill="#94a3b8"/>' + [8, 108].map(function (x) { return '<rect x="' + (x - 2) + '" y="4" width="4" height="36" fill="#cbd5e1"/><rect x="' + (x - 2.5) + '" y="2" width="5" height="3" fill="#fde68a"/>'; }).join('') + '<path d="M8 6 L40 22 M112 6 L80 22 M8 10 L28 22 M112 10 L92 22" stroke="#e2e8f0" stroke-width=".8"/>';
+    else if (k === 'medien') s = '<rect x="14" y="14" width="92" height="26" fill="#1e3a5f"/><rect x="16" y="18" width="88" height="17" fill="' + c0 + '"/><path d="M16 32 C40 16 70 38 104 20 L104 35 L16 35Z" fill="' + (c1 === '#ffffff' ? '#0b1424' : c1) + '" opacity=".85"/><circle cx="80" cy="24" r="4" fill="#fff"/>';
+    else if (k === 'pylonen') s = body(g) + '<rect x="18" y="21" width="84" height="3" fill="#94a3b8"/>' + [22, 46, 70, 94].map(function (x) { return '<rect x="' + (x - 1.5) + '" y="3" width="3" height="37" fill="' + c0 + '"/><path d="M' + x + ' 5 L' + (x + 10) + ' 22 M' + x + ' 5 L' + (x - 10) + ' 22" stroke="#e2e8f0" stroke-width=".7"/>'; }).join('');
+    else if (k === 'speiche') s = body(g) + '<ellipse cx="60" cy="21" rx="50" ry="6" fill="none" stroke="' + c0 + '" stroke-width="2.4"/><ellipse cx="60" cy="21" rx="24" ry="3" fill="none" stroke="#cbd5e1" stroke-width="1"/>' + [-40, -25, -10, 10, 25, 40].map(function (d) { return '<path d="M' + (60 + d * 1.2) + ' 18 L' + (60 + d * 0.55) + ' 20" stroke="#e2e8f0" stroke-width=".7"/>'; }).join('') + '<rect x="56" y="24" width="8" height="6" fill="#0ea5e9"/>';
+    else if (k === 'bogen') s = body(g) + '<path d="M4 40 Q60 -26 116 40" fill="none" stroke="' + c0 + '" stroke-width="3"/>' + [30, 45, 60, 75, 90].map(function (x) { return '<path d="M' + x + ' ' + (x === 60 ? 7 : x === 45 || x === 75 ? 9 : 14) + ' L' + x + ' 24" stroke="#e2e8f0" stroke-width=".6"/>'; }).join('');
+    else if (k === 'kissen') s = '<ellipse cx="60" cy="30" rx="50" ry="14" fill="#e2e8f0"/><ellipse cx="60" cy="30" rx="50" ry="14" fill="none" stroke="' + c0 + '" stroke-width="1.2"/>' + [22, 34, 46, 58, 70, 82, 94].map(function (x) { return '<path d="M' + x + ' 20 L' + (x + 6) + ' 30 L' + x + ' 40 L' + (x - 6) + ' 30Z" fill="none" stroke="' + c0 + '" stroke-width=".6" opacity=".7"/>'; }).join('');
+    return W + s + ground + '</svg>';
+  };
     U.acts.nbPreset = function (d) { R.stadium.nbApplyPreset(U.club(), d.k); U.render(); };
     U.acts.nbRank = function (d) { var c = U.club(); if (d.v === 'add') R.stadium.nbRankAdd(c, d.k); else R.stadium.nbRankDel(c, d.k); U.render(); };
+    U.acts.nbLook = function (d) { var dr = R.stadium.nbDraft(U.club()); if (R.stadium.lookK(d.k)) dr.look = d.k; U.render(); };
+    U.acts.facadeSet = function (d) { var c = U.club(), r = R.stadium.setFacade(U.st, c, d.k); if (U.toast) U.toast(r.ok ? 'Bauform umgebaut: ' + R.stadium.lookK(d.k).n + ' (' + R.fmtMoney(r.cost) + ')' : r.why); U.render(); };
     U.acts.nbType = function (d) { R.stadium.nbRankType(U.club(), d.k, +d.i, d.v); U.render(); };
     U.acts.nbSet = function (d, el) {
       var c = U.club(), dr = R.stadium.nbDraft(c), k = d.k, v = el && (el.tagName === 'INPUT' || el.tagName === 'SELECT') ? el.value : d.v;
@@ -518,4 +550,63 @@
       '<div class="panel"><h3>' + lc('graduation-cap', 16) + ' Talente mit Luft nach oben</h3>' + (tal.length ? tb + tal.map(function (r) { return pl(r, ['+' + Math.round(r.gap), 'pos']); }).join('') + '</table><p class="muted small">Gelber Strich: Potenzial. Rechts: Spielraum bis dahin.</p>' : '<p class="muted small">Kein junger Spieler mit nennenswertem Spielraum im Kader.</p>') + '</div></div>';
     return h;
   };
+})(RFM);
+
+// ---------- Kachel-Menü (12.12.2026): Bereiche als Kacheln mit Icons, Klick öffnet die Unterpunkte als Kacheln ----------
+(function (R) {
+  var U = R.ui; if (!U || !U.renderNav) return;
+  var esc = U.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var baseRender = U.renderNav;
+  var GI = { Team: 'shirt', Verein: 'briefcase', Wettbewerb: 'trophy', Privat: 'heart-pulse', System: 'settings', Karriere: 'user-round', Umfeld: 'megaphone', Start: 'house', Nationalteam: 'flag', 'Menü': 'layout-dashboard' };
+  var MAP = { bericht: 'spieltag', match: 'spieltag', saisonende: 'liga', spieler: 'mannschaft', stadionpreise: 'stadion', stadionzuschauer: 'stadion' };
+  var SUB = { stadion: [['stadionpreise', 'ticket', 'Preise'], ['stadionzuschauer', 'users', 'Zuschauer']] };
+  U.navTiles = function () { try { return localStorage.getItem('rfmNavStyle') !== 'liste'; } catch (e) { return true; } };
+  U.navGroups = function () {
+    var groups = [], g = null;
+    U.navItems().forEach(function (i) { if (i[4] || !g) { g = { n: i[4] || 'Menü', items: [], badge: 0 }; groups.push(g); } g.items.push(i); g.badge += +i[3] || 0; });
+    return groups;
+  };
+  U.renderNav = function () {
+    var nav = document.getElementById('nav'); if (!nav) return;
+    if (!U.navTiles()) {
+      nav.classList.remove('nav-tiles'); baseRender.apply(this, arguments);
+      nav.insertAdjacentHTML('beforeend', '<div class="nav-item" data-act="navStyle" data-v="kacheln" tabindex="0" role="button" title="Menü als Kacheln anzeigen"><span class="ic">' + U.lc('layout-dashboard', 18) + '</span>Kachelmenü</div>');
+      return;
+    }
+    nav.classList.add('nav-tiles');
+    var groups = U.navGroups(), cur = MAP[U.screen] || U.screen;
+    var curG = groups.filter(function (x) { return x.items.some(function (i) { return i[0] === cur; }); })[0];
+    if (U._navScr !== U.screen) { U._navScr = U.screen; if (curG) U.navGroup = curG.n; }
+    var openG = groups.filter(function (x) { return x.n === U.navGroup; })[0] || curG || groups[0];
+    var h = '<div class="nt-grid">' + groups.map(function (x) {
+      return '<div class="nt-tile' + (x === openG ? ' open' : '') + (x === curG ? ' cur' : '') + '" data-act="navGroup" data-g="' + esc(x.n) + '" tabindex="0" role="button" aria-expanded="' + (x === openG) + '"><span class="nt-ic">' + U.lc(GI[x.n] || x.items[0][1], 22) + '</span><span class="nt-l">' + esc(x.n) + '</span>' + (x.badge ? '<span class="badge">' + x.badge + '</span>' : '') + '</div>';
+    }).join('') + '</div>';
+    var it = function (i, sub) { return '<div class="nt-item' + (sub ? ' nt-subitem' : '') + (U.screen === i[0] || (!sub && cur === i[0] && !SUB[i[0]]) || (!sub && SUB[i[0]] && U.screen === i[0]) ? ' active' : '') + '" data-act="nav" data-s="' + i[0] + '" tabindex="0" role="link"><span class="nt-ic">' + U.lc(i[1], sub ? 16 : 19) + '</span><span class="nt-l">' + esc(i[2]) + '</span>' + (i[3] ? '<span class="badge">' + i[3] + '</span>' : '') + '</div>'; };
+    h += '<div class="nt-sub"><div class="nt-sub-h">' + U.lc(GI[openG.n] || openG.items[0][1], 13) + ' ' + esc(openG.n) + '</div><div class="nt-sub-grid">' + openG.items.map(function (i) { return it(i) + (SUB[i[0]] ? SUB[i[0]].map(function (s) { return it(s, true); }).join('') : ''); }).join('') + '</div></div>';
+    h += '<div class="nt-foot"><div class="nt-mini" data-act="saveQuick" tabindex="0" role="button" title="Speichern">' + U.lc('save', 16) + '<span>Speichern</span></div>' +
+      (R.webapp && R.webapp.dirty && R.webapp.dirty() ? '<div class="nt-mini nav-cloud" data-act="cloudSync" tabindex="0" role="button" title="Spielstand in iCloud sichern">☁︎<span>iCloud</span></div>' : '') +
+      '<div class="nt-mini" data-act="toTitle" tabindex="0" role="button" title="Hauptmenü">' + U.lc('log-out', 16) + '<span>Hauptmenü</span></div>' +
+      '<div class="nt-mini" data-act="navStyle" data-v="liste" tabindex="0" role="button" title="Menü als Liste anzeigen">' + U.lc('sliders-horizontal', 16) + '<span>Liste</span></div></div>';
+    nav.innerHTML = h;
+  };
+  U.acts.navGroup = function (d) { U.navGroup = d.g; U.renderNav(); };
+  U.acts.navStyle = function (d) { try { localStorage.setItem('rfmNavStyle', d.v); } catch (e) {} U.renderNav(); };
+  var css = '#nav.nav-tiles{padding:10px 8px}' +
+    '.nt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}' +
+    '.nt-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 4px;border-radius:12px;background:rgba(141,162,192,.08);border:1px solid rgba(141,162,192,.14);color:#c9d4ea;cursor:pointer;text-align:center;font-size:12px;font-weight:600;transition:background .15s,border-color .15s}' +
+    '.nt-tile:hover{background:rgba(60,149,229,.14)}.nt-tile .nt-ic{color:#8DA2C0;display:inline-flex}' +
+    '.nt-tile.cur{border-color:rgba(60,149,229,.5)}.nt-tile.open{background:linear-gradient(160deg,rgba(60,149,229,.35),rgba(60,149,229,.12));border-color:var(--act,#3c95e5);color:#fff}.nt-tile.open .nt-ic{color:#fff}' +
+    '.nt-tile .badge,.nt-item .badge{position:absolute;top:5px;right:6px;background:var(--bad,#e5484d);color:#fff;border-radius:9px;min-width:17px;height:17px;padding:0 5px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}' +
+    '.nt-sub{margin-top:10px;padding:8px 6px;border-radius:12px;background:rgba(0,0,0,.16);border:1px solid rgba(141,162,192,.12)}' +
+    '.nt-sub-h{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim,#7d8fab);padding:0 4px 6px;display:flex;align-items:center;gap:5px}' +
+    '.nt-sub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}' +
+    '.nt-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:7px 4px;border-radius:10px;background:rgba(141,162,192,.07);color:#b9c8dd;cursor:pointer;text-align:center;font-size:11.5px;line-height:1.2}' +
+    '.nt-item:hover{background:rgba(60,149,229,.14);color:#fff}.nt-item .nt-ic{color:#8DA2C0;display:inline-flex}' +
+    '.nt-item.active{background:rgba(60,149,229,.28);color:#fff;font-weight:650;box-shadow:inset 0 0 0 1px rgba(60,149,229,.6)}.nt-item.active .nt-ic{color:#8cc4f5}' +
+    '.nt-item.nt-subitem{min-height:44px;font-size:11px;background:rgba(141,162,192,.04);border:1px dashed rgba(141,162,192,.22)}' +
+    '.nt-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:10px}.nt-foot .nt-mini:nth-child(4){grid-column:span 3}' +
+    '.nt-mini{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:9px;color:#9fb0c9;cursor:pointer;font-size:10.5px;background:rgba(141,162,192,.05)}.nt-mini:hover{background:rgba(60,149,229,.12);color:#fff}' +
+    '.nt-mini.nav-cloud{color:#f2c464}' +
+    '@media (max-width:760px){#nav.nav-tiles{display:block;padding:6px;overflow:visible}.nt-grid{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.nt-tile{flex:0 0 76px;min-height:58px;font-size:11px}.nt-sub{margin-top:6px;padding:6px}.nt-sub-h{display:none}.nt-sub-grid{display:flex;overflow-x:auto;gap:5px;scrollbar-width:none}.nt-item{flex:0 0 84px;min-height:54px;font-size:10.5px}.nt-foot{display:flex;overflow-x:auto;margin-top:6px}.nt-foot .nt-mini{flex:0 0 72px}.nt-foot .nt-mini:nth-child(4){grid-column:auto}}';
+  if (typeof document !== 'undefined' && document.head && !document.getElementById('nt-css')) { var st = document.createElement('style'); st.id = 'nt-css'; st.textContent = css; document.head.appendChild(st); }
 })(RFM);

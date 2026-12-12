@@ -74,7 +74,6 @@
   SP.LOOKS = HB ? [
     { k: 'H01', n: 'Vereinshalle', d: 'Funktionaler Rechteckbau mit Flachdach, Oberlichtern und Metallfassade', big: 0, f: 0.5, form: 'eckig' },
     { k: 'H02', n: 'Sportzentrum', d: 'Moderne Box mit großer Glasfront und Lichtkuppeln', big: 0, f: 0.7, form: 'eckig' },
-    { k: 'H03', n: 'City Arena', d: 'Abgerundete Arena mit flachem Rippendach und Lichtbändern', big: 1, f: 1.1, form: 'rund' },
     { k: 'H04', n: 'Grand Arena', d: 'Mächtiger Stahlbogen spannt sich über das Hallendach', big: 2, f: 1.4, form: 'rund' },
     { k: 'H05', n: 'Future Court', d: 'Rautenfassade, nachts in Vereinsfarbe beleuchtet', big: 1, f: 1.2, form: 'rund' },
     { k: 'H06', n: 'Hexenkessel', d: 'Traditionelle Rundhalle mit Kuppel und Säulenkranz', big: 1, f: 1.0, form: 'rund' },
@@ -95,7 +94,7 @@
     { k: 'S10', n: 'Future Park', d: 'Futuristisch gewelltes Dach über einer Glashülle', big: 2, f: 1.5, form: 'rund' }
   ];
   // Alte Spielstände: frühere Optik-Schlüssel auf die neuen Designs abbilden
-  SP.LOOK_OLD = HB ? { standard: 'H01', kasten: 'H07', zelt: 'H05', tuerme: 'H02', medien: 'H05', pylonen: 'H02', speiche: 'H03', bogen: 'H04', welle: 'H10', sattel: 'H08', kuppel: 'H06', kissen: 'H09', klinker: 'H01' }
+  SP.LOOK_OLD = HB ? { standard: 'H01', kasten: 'H07', zelt: 'H05', tuerme: 'H02', medien: 'H05', pylonen: 'H02', speiche: 'H09', H03: 'H09', bogen: 'H04', welle: 'H10', sattel: 'H08', kuppel: 'H06', kissen: 'H09', klinker: 'H01' }
     : { standard: 'S01', kasten: 'S07', zelt: 'S04', tuerme: 'S05', medien: 'S08', pylonen: 'S03', speiche: 'S04', bogen: 'S10', welle: 'S10', sattel: 'S06', kuppel: 'S06', kissen: 'S02', klinker: 'S09' };
   SP.lookK = function (k) { return SP.LOOKS.filter(function (x) { return x.k === k; })[0] || null; };
   // Design einer Spielstätte: eigene Eigenschaft plan.look (unabhängig vom Ausbau), sonst vereinstypisch aus der ID

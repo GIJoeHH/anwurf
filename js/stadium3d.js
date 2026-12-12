@@ -642,12 +642,15 @@
       A.wall(P, 'curtain', A.H * 0.45); A.wall(P, 'darkglass', A.H, A.H * 0.45); A.band(P, A.H * 0.45, 1.2); A.band(P, A.H - 0.8, 0.5);
       var ey3 = function (i) { var t = (i + 0.5) / 48 * Math.PI * 2; return A.H + 2.5 * Math.abs(Math.sin(t)); }; A.cap(P, A.silver, A.H + 5, low, ey3); A.ribs(P, 20, A.H + 5, low); if (!A.o.noRoof) for (var i3 = 0; i3 < 48; i3++) { var j3 = (i3 + 1) % 48; post(A.B, A.glow, [P[i3][0] * 1.01, ey3(i3) - 0.6, P[i3][1] * 1.01], [P[j3][0] * 1.01, ey3(j3) - 0.6, P[j3][1] * 1.01], 0.45); }
       A.corners(a, b, 9, A.H + 1.5, 'concrete'); A.entrance(b, a * 0.7, 'curtain', 6); },
-    H04: function (A) { var a = A.X * 1.08, b = A.Y * 1.08, P = shapePts(3.2, a, b, 48);
-      A.wall(P, 'curtain', A.H); A.band(P, A.H * 0.3, 0.8); A.band(P, A.H - 1, 0.6);
-      A.cap(P, A.silver, A.H + 4, low); A.band(P, A.H * 0.55, 0.9);
-      var span = a + 10, peak = A.H + 26, f = A.arc(span, peak, 0, 'white', 1.4);
-      for (var x = -a * 0.8; x <= a * 0.8; x += a / 5) { [-1, 1].forEach(function (sz) { beam(A.B, 'steel', [x, f(x) - 1.4, 0], [x, A.H + 4, sz * b * 0.7], 0.2); }); }
-      [-1, 1].forEach(function (sx) { A.B.box('concreteDark', sx * span, 0, 6, 6, 0, 3, 0, {}); });
+    H04: function (A) { var N = 120, a = A.X * 1.08, b = A.Y * 1.08, H = A.H, P = sEll(a, b, 3.2, N), C = P.map(function () { return [0, 0]; }); // runde Glashalle, darüber ein mächtiger Fachwerkbogen
+      if (A.o.noRoof) { A.wall(shapePts(3.2, a, b, 64), 'curtain', H); return; }
+      var gl = A.shell(P, C, catm([[1, 0], [1.008, H * 0.5], [1, H]], 4), facMat(A.M, 'darkglass', A.cols), null, 10, H * 0.5);
+      A.loop(gl[0], A.glow, 0.5, 1.012); A.loop(gl[Math.round(0.35 * (gl.length - 1))], A.glow, 0.4, 1.012); A.loop(gl[gl.length - 1], A.glow, 0.35, 1.012);
+      var rim = A.shell(P, C, catm([[1, H], [1.025, H + 1.1], [0.95, H + 2.6]], 4), A.metal, null, 20, 20);
+      A.shell(P, C, catm([[0.95, H + 2.6], [0.6, H + 5.4], [0.25, H + 6.4], [0, H + 6.6]], 5), A.silver, null, 18, 18);
+      var span = a * 1.45, peak = H + 30, f = A.arc(span, peak, 0, 'white', 1.1), ry = function (x) { var q = Math.abs(x) / a; return H + 6.6 - 4 * q * q; };
+      for (var x = -a * 0.75; x <= a * 0.76; x += a / 6) { [-1, 1].forEach(function (sz) { post(A.B, 'steel', [x, f(x) - 2.6, sz * 2.4], [x * 0.95, ry(x) + 0.2, sz * b * 0.45], 0.14); }); }
+      [-1, 1].forEach(function (sx) { A.B.box('concreteDark', sx * span, 0, 8, 9, 0, 2.5, 0, {}); });
       A.entrance(b, a * 0.7, 'curtain', 6); },
     H05: function (A) { var N = 120, a = A.X * 1.08, b = A.Y * 1.08, H = A.H, P = sEll(a, b, 3.4, N), C = P.map(function () { return [0, 0]; }); // gewölbte Rautenhülle, Dach mit Glasfeld
       var fac = A.shell(P, C, catm([[0.975, 0], [0.995, H * 0.3], [1.02, H * 0.6], [1.0, H * 0.88], [0.975, H + 0.6]], 6), facMat(A.M, 'lattice', A.cols), null, 12, H * 0.55);
@@ -660,9 +663,9 @@
       A.cap(P, A.metal, top, dome); A.ribs(P, 24, top, dome, A.dark);
       if (!A.o.noRoof) { A.B.box('glassFacade', 0, 0, 6, 6, top - 0.2, 1.6, 0, {}); }
       A.entrance(b, a * 0.5, 'curtain', 5.5); },
-    H07: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
-      A.wall(P, 'darkglass', A.H); A.cap(P, A.silver, A.H + 1.2, lin); A.skylights([-0.3 * a, 0.3 * a], A.H + 1.3, 1.2 / a, a * 0.4, b * 0.12); A.band(P, A.H - 0.3, 0.6);
-      var gk = facMat(A.M, 'geo', A.cols, 1.1); A.B.quad(gk, [a * 0.05, 0.5, b + 0.3], [a * 0.95, 0.5, b + 0.3], [a * 0.95, A.H - 0.5, b + 0.3], [a * 0.05, A.H - 0.5, b + 0.3], [[0, 0], [a / 9, 0], [a / 9, A.H / 9], [0, A.H / 9]]); A.B.quad(gk, [-a - 0.3, 0.5, -b * 0.9], [-a - 0.3, 0.5, b * 0.1], [-a - 0.3, A.H - 0.5, b * 0.1], [-a - 0.3, A.H - 0.5, -b * 0.9], [[0, 0], [b / 9, 0], [b / 9, A.H / 9], [0, A.H / 9]]);
+    H07: function (A) { var a = A.X * 1.02, b = A.Y * 1.02, P = shapePts('rect', a, b, 64), H = A.H + 5, g0 = A.H * 0.32; // kubischer Bau: Glassockel, darüber große Dreiecksfelder in Vereinsfarbe
+      A.wall(P, 'darkglass', g0); if (A.o.noRoof) A.wall(P, 'geo', H, g0, 1.2); else ringWall(A.B, facMat(A.M, 'geo', A.cols, 1.2), P, g0, H, 1.004, 1.004, 34, H - g0); A.band(P, g0 - 0.2, 0.7); A.band(P, H - 0.6, 0.6, 'steelDark');
+      A.cap(P, A.silver, H + 1.4, lin, function () { return H - 0.4; }); if (!A.o.noRoof) { ringWall(A.B, 'steelDark', P.map(function (p) { return [p[0] * 1.012, p[1] * 1.012]; }), H - 0.2, H + 0.9, 1, 1, 20, 1); }
       A.entrance(b, a * 0.55, 'darkglass', 7); },
     H08: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
       A.wall(P, 'curtain', A.H); A.barrel(a, b, Math.min(12, b * 0.4), A.metal, facMat(A.M, 'curtain', A.cols)); A.entrance(b, a * 0.6, 'curtain', 6); },

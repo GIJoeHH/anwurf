@@ -14,6 +14,9 @@
 
   // ---------- Einstellungen ----------
   S3.quality = function () { try { return localStorage.getItem('anwurf.gfx') || 'hoch'; } catch (e) { return 'hoch'; } };
+  // Nachtansicht: dunkler Himmel, Flutlicht und Fassaden leuchten, Leuchteffekt (Bloom) bei WebGL2
+  S3.night = function () { try { return localStorage.getItem('anwurf.night') === '1'; } catch (e) { return false; } };
+  S3.setNight = function (v) { try { localStorage.setItem('anwurf.night', v ? '1' : '0'); } catch (e) {} S3.reset(); };
   S3.setQuality = function (q) { try { localStorage.setItem('anwurf.gfx', q); } catch (e) {} S3.reset(); };
   S3.supported = function () {
     if (!T || typeof document === 'undefined') return false;
@@ -211,6 +214,12 @@
   }
   function simpleTex(key, base, draw) { return tex(key, 256, 256, function (g, w, h) { g.fillStyle = base; g.fillRect(0, 0, w, h); draw(g, w, h, rng(hsh(key))); }); }
   function textTex(key, txt, bg, fg, w, h) { return tex(key, w || 512, h || 128, function (g, W, H) { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; var fs = Math.round(H * 0.56); g.font = '900 ' + fs + 'px -apple-system, Helvetica, Arial, sans-serif'; var tw = g.measureText(txt).width; if (tw > W * 0.92) { fs = Math.floor(fs * W * 0.92 / tw); g.font = '900 ' + fs + 'px -apple-system, Helvetica, Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, H / 2 + 2); }); }
+  function nightSky() {
+    return tex('skyN', 256, 512, function (g, w, h) {
+      var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02040c'); gr.addColorStop(0.42, '#0a1430'); gr.addColorStop(0.53, '#1d2a52'); gr.addColorStop(0.6, '#2a2d4a'); gr.addColorStop(1, '#0b0d16'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      var r = rng(99); for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + r() * 0.7) + ')'; g.fillRect(r() * w, r() * h * 0.48, r() < 0.1 ? 2 : 1, 1); }
+    });
+  }
   function skyTex() {
     return tex('sky', 64, 512, function (g, w, h) {
       var gr = g.createLinearGradient(0, 0, 0, h);
@@ -314,8 +323,21 @@
     this.quad(k, P(-hw, -hd, y0), P(hw, -hd, y0), P(hw, 0, y1), P(-hw, 0, y1)); this.quad(k, P(-hw, hd, y0), P(hw, hd, y0), P(hw, 0, y1), P(-hw, 0, y1));
     this.tri(k, P(-hw, -hd, y0), P(-hw, hd, y0), P(-hw, 0, y1), [0, 0], [1, 0], [0.5, 1]); this.tri(k, P(hw, -hd, y0), P(hw, hd, y0), P(hw, 0, y1), [0, 0], [1, 0], [0.5, 1]);
   };
+  // Glatte, gekrümmte Fläche: rows[i][j] = Punkt [x,y,z]; j läuft ringförmig (geschlossen), weiche Normalen
+  Builder.prototype.surf = function (k, rows, tu, tv) { (this.s || (this.s = [])).push({ k: k, rows: rows, tu: tu || 16, tv: tv || 12 }); };
   Builder.prototype.flush = function (group, M, shadows) {
     var self = this;
+    (this.s || []).forEach(function (S) {
+      var R = S.rows, nr = R.length, nc = R[0].length, pos = [], uv = [], idx = [], vacc = [], i, j;
+      for (j = 0; j <= nc; j++) vacc.push(0);
+      for (i = 0; i < nr; i++) { var uacc = 0; for (j = 0; j <= nc; j++) { var p = R[i][j % nc]; if (j > 0) { var q = R[i][j - 1]; uacc += Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); } if (i > 0) { var q2 = R[i - 1][j % nc]; vacc[j] += Math.hypot(p[0] - q2[0], p[1] - q2[1], p[2] - q2[2]); } pos.push(p[0], p[1], p[2]); uv.push(uacc / S.tu, vacc[j] / S.tv); } }
+      for (i = 0; i < nr - 1; i++) for (j = 0; j < nc; j++) { var a = i * (nc + 1) + j, b = a + 1, c = a + nc + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+      var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      var nrm = geo.attributes.normal; for (i = 0; i < nr; i++) { var r0 = i * (nc + 1), r1 = r0 + nc; for (var c3 = 0; c3 < 3; c3++) { var av = (nrm.array[r0 * 3 + c3] + nrm.array[r1 * 3 + c3]) / 2; nrm.array[r0 * 3 + c3] = av; nrm.array[r1 * 3 + c3] = av; } }
+      var mat = typeof S.k === 'string' && M[S.k] ? M[S.k] : M._dyn[S.k];
+      var mesh = new T.Mesh(geo, mat); mesh.castShadow = shadows; mesh.receiveShadow = shadows; group.add(mesh);
+    });
+    this.s = [];
     Object.keys(this.g).forEach(function (k) {
       var B = self.g[k]; if (!B.p.length) return;
       var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(B.p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(B.uv, 2)); geo.computeVertexNormals();
@@ -413,6 +435,16 @@
         } else if (k === 'wood') { // Holzlamellen mit hohen Fenstern (Vereinshalle)
           if (!em) { for (x = 0; x < w; x += 6) { g.fillStyle = shade('#8a5a32', 0.8 + r() * 0.4); g.fillRect(x, 0, 5, h); } }
           for (i = 0; i < 4; i++) { if (em) { g.fillStyle = 'rgba(255,210,150,.9)'; g.fillRect(i * 64 + 14, 20, 36, h - 40); } else { g.fillStyle = '#2d3b4c'; g.fillRect(i * 64 + 14, 20, 36, h - 40); g.fillStyle = '#c9d1da'; g.fillRect(i * 64 + 31, 20, 2, h - 40); g.fillRect(i * 64 + 14, h / 2, 36, 2); } }
+        } else if (k === 'cushion') { // große Luftkissen-Rauten: tagsüber weiß-silbern, nachts in Vereinsfarbe
+          var D = [[128, 0], [256, 128], [128, 256], [0, 128]];
+          [[0, 0], [-128, -128], [128, -128], [-128, 128], [128, 128]].forEach(function (o) {
+            g.save(); g.translate(o[0], o[1]); g.beginPath(); D.forEach(function (q, n) { if (n) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
+            gr = g.createRadialGradient(128, 118, 10, 128, 128, 120);
+            if (em) { gr.addColorStop(0, shade(c0, 1.45)); gr.addColorStop(0.4, c0); gr.addColorStop(1, shade(c0, 0.45)); } else { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#e6ecf3'); gr.addColorStop(1, '#a9b6c6'); }
+            g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.restore();
+          });
+          g.strokeStyle = em ? '#000' : '#f8fafc'; g.lineWidth = 7; g.beginPath(); g.moveTo(-128, 128); g.lineTo(128, -128); g.lineTo(384, 128); g.moveTo(-128, 128); g.lineTo(128, 384); g.lineTo(384, 128); g.moveTo(128, -128); g.lineTo(128, -128); g.stroke();
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 256); g.moveTo(256, 0); g.lineTo(0, 256); g.stroke();
         } else if (k === 'seam') {
           if (!em) { g.fillStyle = '#b3bcc7'; g.fillRect(0, 0, w, h); for (x = 0; x < w; x += 16) { g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 2, 0, 1, h); } }
         }
@@ -429,7 +461,7 @@
   // Baukasten: Wände, Lichtbänder, Ringdach (Stadion), geschlossene Dächer (Halle), Tonnendach, Pylone, Türme, Säulen, Fahnen, Eingang
   function Arch(B, M, m, o, F) {
     var A = this; A.B = B; A.M = M; A.m = m; A.o = o; A.X = F.x; A.Y = F.y; A.H = F.h; A.rx = F.rx; A.rz = F.rz; A.hall = !!F.hall; A.cols = m.colors; A.c0 = m.colors[0];
-    A.white = dMat(M, 'arWhite', function () { return new T.MeshStandardMaterial({ color: '#f2f5f8', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.05, side: T.DoubleSide }); });
+    A.white = dMat(M, 'arWhite', function () { return new T.MeshStandardMaterial({ color: S3.night() ? '#9aa3b2' : '#f2f5f8', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.05, side: T.DoubleSide }); });
     A.metal = dMat(M, 'arMetal', function () { var t = facTex('seam', '#000000', '#000000'); return new T.MeshStandardMaterial({ map: t.map, color: '#ffffff', roughness: 0.35, metalness: 0.55, side: T.DoubleSide }); });
     A.silver = dMat(M, 'arSilver', function () { var t = facTex('seam', '#000000', '#000000'); return new T.MeshStandardMaterial({ map: t.map, color: '#e9eef3', roughness: 0.35, metalness: 0.35, side: T.DoubleSide }); });
     A.dark = dMat(M, 'arDark', function () { return new T.MeshStandardMaterial({ color: '#3a414d', roughness: 0.6, metalness: 0.35, side: T.DoubleSide }); });
@@ -527,6 +559,11 @@
     post(B, mat, P(0, d), P(1, d), 0.45); post(B, mat, P(0, 0), P(1, 0), 0.45); for (var k = 0; k < n; k++) { post(B, mat, P(k / n, 0), P((k + 1) / n, d), 0.25); post(B, mat, P((k + 1) / n, 0), P((k + 1) / n, d), 0.22); } };
   Arch.prototype.skylights = function (xs, y0, slope, w, d) { if (this.o.noRoof) return; var B = this.B, k = dMat(this.M, 'arSky', function () { return new T.MeshStandardMaterial({ color: '#2f6fb0', emissive: '#6fb8ff', emissiveIntensity: 1.3, roughness: 0.15, metalness: 0.4, side: T.DoubleSide }); }); xs.forEach(function (x) { B.box(k, x, 0, w, d, y0 - slope * (Math.abs(x) + w / 2) - 0.2, 1.1, 0, {}); }); };
   Arch.prototype.corners = function (a, b, s, h, mat) { var B = this.B; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { B.box(mat, q[0] * a * 0.8, q[1] * b * 0.8, s, s, 0, h, 45, { tw: 8, th: 8, top: true }); }); };
+  // Profil glätten (Catmull-Rom), Punkte [s, y]: s = 0 innen … 1 Außenlinie
+  function catm(pts, sub) { var out = []; for (var i = 0; i < pts.length - 1; i++) { var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)]; for (var k = 0; k < sub; k++) { var t = k / sub, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(function (c) { return 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3); })); } } out.push(pts[pts.length - 1]); return out; }
+  // Glatte Schale zwischen Innen- (Pi) und Außenlinie (Po) entlang eines Profils; dy(i, q) hebt einzelne Punkte (Wellen)
+  Arch.prototype.shell = function (Po, Pi, prof, mat, dy, tu, tv) { var rows = prof.map(function (q) { return Po.map(function (p, i) { return [Pi[i][0] + (p[0] - Pi[i][0]) * q[0], q[1] + (dy ? dy(i, q) : 0), Pi[i][1] + (p[1] - Pi[i][1]) * q[0]]; }); }); this.B.surf(mat, rows, tu, tv); return rows; };
+  Arch.prototype.loop = function (ring, mat, r, off) { for (var i = 0; i < ring.length; i++) { var a = ring[i], b = ring[(i + 1) % ring.length]; post(this.B, mat, [a[0] * off, a[1], a[2] * off], [b[0] * off, b[1], b[2] * off], r); } };
   var dome = function (t) { return Math.sin(t * Math.PI / 2); }, low = function (t) { return 1 - (1 - t) * (1 - t); }, lin = function (t) { return t; };
   var ARCH = {
     // ---- ANPFIFF ----
@@ -540,11 +577,12 @@
         A.spire(x, z, h, 3, 1.1, 'steelDark');
         [[s[0] * a * 0.42, s[1] * ib], [s[0] * ia, s[1] * b * 0.38], [s[0] * a * 0.72, s[1] * ib], [s[0] * ia, s[1] * b * 0.7]].forEach(function (t) { beam(A.B, 'steel', [x, h - 2, z], [t[0], A.H + 4.8, t[1]], 0.22); }); });
       A.entrance(b, 34, 'curtain'); },
-    S02: function (A) { var P = sEll(A.X * 1.08, A.Y * 1.12, 3.4, 64), top = A.H + 3, mid = top * 0.55, I = sEll(A.rx + 2, A.rz + 2, 3.4, 64);
-      var k = dMat(A.M, 'arCushion|' + A.c0, function () { var t = lookTex('kissen', A.cols); return new T.MeshStandardMaterial({ map: t.map, emissiveMap: t.em, emissive: '#ffffff', emissiveIntensity: 1.15, roughness: 0.4, side: T.DoubleSide }); });
-      ringWall(A.B, k, P, 0, mid, 0.93, 1, 26, 22); ringWall(A.B, k, P, mid, top, 1, 0.92, 26, 22);
-      if (!A.o.noRoof) { ringFlat(A.B, k, P.map(function (p) { return [p[0] * 0.92, p[1] * 0.92]; }), I, top, top + 1.2); ringWall(A.B, A.glow, I, top + 0.6, top + 1.3, 1, 1, 20, 1); }
-      A.wall(sEll(A.X * 1.0, A.Y * 1.04, 3.4, 64), 'curtain', 3.2); },
+    S02: function (A) { var N = 120, P = sEll(A.X * 1.08, A.Y * 1.12, 3.4, N), I = sEll(A.rx + 2, A.rz + 2, 3.4, N), top = A.H + 3; // eine durchgehende, glatte Kissenhülle bis in den Dachrand
+      var k = dMat(A.M, 'arCushion2|' + A.c0, function () { var t = facTex('cushion', A.c0, A.cols[1]); return new T.MeshStandardMaterial({ map: t.map, emissiveMap: t.em, color: S3.night() ? '#6f7d96' : '#ffffff', emissive: '#ffffff', emissiveIntensity: S3.night() ? 0.9 : 0.12, roughness: 0.3, metalness: 0.15, side: T.DoubleSide }); });
+      var prof = [[0.965, 3.6], [0.995, top * 0.32], [1.01, top * 0.58], [0.99, top * 0.84], [0.93, top + 0.8]].concat(A.o.noRoof ? [] : [[0.72, top + 3], [0.42, top + 3.8], [0.14, top + 3.2], [0, top + 2.2]]);
+      var rows = A.shell(P, I, catm(prof, 6), k, null, 16, 16);
+      if (!A.o.noRoof) A.loop(rows[rows.length - 1], A.glow, 0.45, 1);
+      var base = P.map(function (p, i) { return [I[i][0] + (p[0] - I[i][0]) * 0.955, I[i][1] + (p[1] - I[i][1]) * 0.955]; }); A.wall(base, 'curtain', 4); A.loop(rows[0], 'steelDark', 0.5, 1); },
     S03: function (A) { var a = A.X + 2, b = A.Y + 2, P = shapePts('rect', a, b, 64), ia = A.rx + 2, ib = A.rz + 2;
       A.wall(P, 'industrial', A.H); A.columns(P, 10, A.H, A.club, 0.8, 1.012);
       A.segRoof(a * 1.02, b * 1.02, ia, ib, A.H + 0.6, A.H + 3.6, A.silver, 0, 0.6, 'steelDark');
@@ -622,12 +660,15 @@
     H09: function (A) { var a = A.X * 1.12, b = A.Y * 1.12, P = shapePts('oval', a, b, 56);
       A.wall(P, 'ledlines', A.H, 0, 1.1); var P2 = P.map(function (p) { return [p[0] * 1.04, p[1] * 1.04]; }); A.cap(P2, A.silver, A.H + 3.5, function (t) { return Math.min(1, t * 2.2); }); if (!A.o.noRoof) ringWall(A.B, 'steelDark', P2.map(function (p) { return [p[0] * 1.002, p[1] * 1.002]; }), A.H - 0.8, A.H + 0.2, 1, 1, 20, 1);
       A.entrance(b, a * 0.6, 'curtain', 6); },
-    H10: function (A) { var a = A.X * 1.12, b = A.Y * 1.12, P = shapePts(2.8, a, b, 64), H = A.H;
-      var ey = function (i) { var t = (i + 0.5) / 64 * Math.PI * 2; return H + 5 * Math.sin(2 * t + 0.7); };
-      var fk = facMat(A.M, 'curtain', A.cols);
-      for (var i = 0; i < 64; i++) { var j = (i + 1) % 64; if (A.cut((P[i][1] + P[j][1]) / 2)) { A.B.quad(fk, [P[i][0], 0, P[i][1]], [P[j][0], 0, P[j][1]], [P[j][0], 3.2, P[j][1]], [P[i][0], 3.2, P[i][1]]); continue; } A.B.quad(fk, [P[i][0], 0, P[i][1]], [P[j][0], 0, P[j][1]], [P[j][0], ey(j), P[j][1]], [P[i][0], ey(i), P[i][1]], [[0, 0], [1, 0], [1, ey(j) / 12], [0, ey(i) / 12]]);
-        [0.3, 0.55, 0.8, 0.97].forEach(function (f) { post(A.B, A.glow, [P[i][0] * 1.008, ey(i) * f, P[i][1] * 1.008], [P[j][0] * 1.008, ey(j) * f, P[j][1] * 1.008], 0.35); }); }
-      A.cap(P, A.white, H + 8, low, ey); A.entrance(b, a * 0.6, 'curtain', 6); }
+    H10: function (A) { var N = 120, a = A.X * 1.12, b = A.Y * 1.12, H = A.H;
+      if (A.o.noRoof) { var P0 = shapePts(2.8, a, b, 64), fk0 = facMat(A.M, 'curtain', A.cols); A.wall(P0, 'curtain', H); return; }
+      var P = sEll(a, b, 2.8, N), C = P.map(function () { return [0, 0]; }), wave = function (i) { var t = (i + 0.5) / N * Math.PI * 2; return 6 + 6 * Math.sin(2 * t + 0.7); };
+      var dy = function (i, q) { var y = q[1], w = y <= H ? Math.pow(Math.max(0, y / H), 2) : q[0] >= 0.6 ? 1 : 0.25 + 0.75 * q[0] / 0.6; return wave(i) * w; }; // Welle am stärksten an der Traufe
+      var glass = A.shell(P, C, catm([[1, 0], [1.012, H * 0.5], [1, H * 0.94]], 5), facMat(A.M, 'curtain', A.cols), dy, 16, 12);
+      var roof = A.shell(P, C, catm([[1, H * 0.94], [0.995, H + 1.4], [0.95, H + 3.8], [0.82, H + 6.2], [0.68, H + 7], [0.6, H + 6.6]], 5), A.white, dy, 24, 24); // weißer, geschwungener Dachring
+      A.shell(P, C, catm([[0.6, H + 6.6], [0.45, H + 7.4], [0.2, H + 8.2], [0, H + 8.4]], 4), A.metal, dy, 20, 20); A.loop(roof[roof.length - 1], A.glow, 0.35, 1);
+      [0.3, 0.55, 0.8].forEach(function (f) { A.loop(glass[Math.round(f * (glass.length - 1))], A.glow, 0.4, 1.012); }); A.loop(roof[2], A.glow, 0.55, 1.01);
+      A.entrance(b, a * 0.6, 'curtain', 6); }
   };
   function archOn(m) { return !!(m && ARCH[m.look]); }
   function buildArch(B, m, o, F, M) { var f = ARCH[m.look]; if (!f) return; f(new Arch(B, M, m, o, F)); }
@@ -1170,6 +1211,7 @@
     var hemi = new T.HemisphereLight('#8ea6d8', '#3a2c22', 0.42); scene.add(hemi);
     var sun = new T.DirectionalLight('#ffad70', 1.55); sun.position.set(-460, 150, 210); scene.add(sun); scene.add(sun.target);
     var fill = new T.DirectionalLight('#7f95d6', 0.22); fill.position.set(300, 200, -300); scene.add(fill);
+    if (S3.night()) { scene.background = nightSky(); scene.fog.color.set('#0b1022'); hemi.color.set('#5b6fb0'); hemi.groundColor.set('#141018'); hemi.intensity = 0.1; sun.color.set('#9fb4ff'); sun.intensity = 0.16; fill.intensity = 0.05; var nl = new T.DirectionalLight('#ffd9a8', 0.16); nl.position.set(0, 260, 120); scene.add(nl); }
     if (m.flood.level) { var fl = new T.DirectionalLight('#fff6e6', 0.18 + m.flood.level * 0.08); fl.position.set(0, 300, 40); scene.add(fl); }
     if (hq()) {
       sun.castShadow = true; var S = big ? 420 : 170; var touch = (navigator.maxTouchPoints || 0) > 1, ms = big && !touch ? 4096 : 2048; sun.shadow.mapSize.set(ms, ms); // iPad: kleinere Schattenkarte spart Grafikspeicher
@@ -1220,6 +1262,28 @@
     camera.updateProjectionMatrix();
   }
 
+  // ---------- Leuchteffekt (Bloom): Szene in HDR-Ziel, helle Anteile weichzeichnen, aufaddieren, dann Tonwert/Farbraum ----------
+  var PP = null;
+  S3._bloomInfo = function () { return PP ? { w: PP.a.width, h: PP.a.height, runs: PP.runs || 0 } : null; };
+  function bloom(rd, scene, cam, W, H) {
+    if (!PP) {
+      var o = { type: T.HalfFloatType }, vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+      PP = { a: new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: hq() ? 4 : 0 }), b: new T.WebGLRenderTarget(1, 1, o), c: new T.WebGLRenderTarget(1, 1, o), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc: new T.Scene() };
+      PP.q = new T.Mesh(new T.PlaneGeometry(2, 2)); PP.q.frustumCulled = false; PP.sc.add(PP.q);
+      PP.bright = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.7 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = dot(c, vec3(.2126,.7152,.0722)); gl_FragColor = vec4(c * smoothstep(th, th * 1.8, l), 1.); }', toneMapped: false, depthTest: false, depthWrite: false });
+      PP.blur = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 s = texture2D(t, vUv).rgb * .227; s += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; s += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * .070; gl_FragColor = vec4(s, 1.); }', toneMapped: false, depthTest: false, depthWrite: false });
+      PP.comp = new T.ShaderMaterial({ uniforms: { t: { value: null }, bl: { value: null }, k: { value: 3.2 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform sampler2D bl; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * k, 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}', depthTest: false, depthWrite: false });
+    }
+    var hw = Math.max(1, W >> 2), hh = Math.max(1, H >> 2);
+    if (PP.a.width !== W || PP.a.height !== H) PP.a.setSize(W, H);
+    if (PP.b.width !== hw || PP.b.height !== hh) { PP.b.setSize(hw, hh); PP.c.setSize(hw, hh); }
+    var pass = function (mat, target) { PP.q.material = mat; rd.setRenderTarget(target); rd.render(PP.sc, PP.cam); };
+    rd.setRenderTarget(PP.a); rd.render(scene, cam);
+    PP.bright.uniforms.t.value = PP.a.texture; pass(PP.bright, PP.b);
+    [1, 1.5, 2.5, 4].forEach(function (sp) { PP.blur.uniforms.t.value = PP.b.texture; PP.blur.uniforms.d.value.set(sp / hw, 0); pass(PP.blur, PP.c); PP.blur.uniforms.t.value = PP.c.texture; PP.blur.uniforms.d.value.set(0, sp / hh); pass(PP.blur, PP.b); });
+    PP.runs = (PP.runs || 0) + 1;
+    PP.comp.uniforms.t.value = PP.a.texture; PP.comp.uniforms.bl.value = PP.b.texture; pass(PP.comp, null);
+  }
   // ---------- Renderer (ein WebGL-Kontext für alle Ansichten) ----------
   var renderer = null, CACHE = {}, ORDER = [], pending = {}, live = {};
   function getRenderer() {
@@ -1234,6 +1298,7 @@
     Object.keys(CACHE).forEach(function (k) { disposeScene(CACHE[k].scene); }); CACHE = {}; ORDER = [];
     if (MATS) { Object.keys(MATS).forEach(function (k) { var x = MATS[k]; if (x && x.dispose) x.dispose(); }); MATS = null; }
     Object.keys(TEX).forEach(function (k) { TEX[k].dispose(); }); TEX = {}; S3._env = null; SNAPS = {};
+    if (PP) { PP.a.dispose(); PP.b.dispose(); PP.c.dispose(); PP = null; }
     if (renderer) { renderer.dispose(); if (renderer.forceContextLoss) renderer.forceContextLoss(); renderer = null; }
   };
   function hashOf(cfg) { var m = cfg.model; return cfg.kind + '|' + (cfg.noRoof ? 'nr|' : '') + (cfg.plaque || '') + '|' + (cfg.city || '') + '|' + hq() + '|' + JSON.stringify(m.parts) + '|' + JSON.stringify(m.levels) + '|' + m.colors + '|' + Math.round(m.attendance * 4) + '|' + JSON.stringify((cfg.buildings || []).map(function (b) { return b.level; })) + '|' + (cfg.highlight || []).join() + '|' + (cfg.kind === 'focus' && cfg.focus ? cfg.focus.key + cfg.focus.level : ''); }
@@ -1254,7 +1319,7 @@
     if (!S3.supported()) return cfg.fallback || '<div class="s3d-fallback muted">3D-Grafik ist auf diesem Gerät nicht verfügbar.</div>';
     pending[key] = cfg;
     return '<div class="s3d-wrap"><div class="s3d s3d-' + cfg.kind + '" data-s3d="' + key + '" style="aspect-ratio:' + (cfg.ratio || '16/9') + '">' +
-      '<canvas class="s3d-cv"></canvas><div class="s3d-labels"></div>' +
+      '<canvas class="s3d-cv"></canvas><div class="s3d-labels"></div>' + (cfg.interactive && cfg.kind !== 'world' ? '<button class="s3d-night" data-act="s3dNight" title="' + (S3.night() ? 'Tagansicht' : 'Nachtansicht mit Flutlicht') + '" style="position:absolute;top:8px;right:8px;z-index:3;padding:4px 9px;border-radius:8px;font-size:12px;background:rgba(11,20,36,.72);color:#f8fafc;border:1px solid rgba(255,255,255,.25)">' + (S3.night() ? '☀️ Tag' : '🌙 Nacht') + '</button>' : '') +
       (cfg.interactive ? '<div class="s3d-hint">' + (cfg.cam === 'innen' ? 'Ziehen zum Umsehen – Standpunkt Mittelkreis · Zoom mit Mausrad/zwei Fingern' : 'Ziehen zum Drehen · Zoom mit Mausrad/zwei Fingern') + '</div>' : '') + '</div>' + (cfg.overlay || '') + '</div>';
   };
   S3.mountAll = function (root) {
@@ -1339,7 +1404,9 @@
     camera = camera || new T.PerspectiveCamera(35, 1, 1, 4000);
     camera.aspect = w / h; placeCamera(camera, VIEWS[key + ':' + cfg.cam], cfg);
     rd.setPixelRatio(1); rd.setSize(Math.round(w * pr), Math.round(h * pr), false);
-    rd.render(entry.scene, camera);
+    if (S3.night() && !entry.nightDone) { entry.nightDone = true; entry.scene.traverse(function (o) { [].concat(o.material || []).forEach(function (mt) { if (mt.isMeshStandardMaterial) { mt.envMapIntensity = (mt.metalness > 0.3 ? 0.9 : 0.25) * 0.3; if (!mt.userData.nb && (mt.emissiveMap || (mt.emissive && mt.emissive.getHex()))) { mt.userData.nb = 1; mt.emissiveIntensity *= 2.2; } } }); }); }
+    rd.toneMappingExposure = S3.night() ? 0.8 : 0.92;
+    if (S3.night() && rd.capabilities.isWebGL2) bloom(rd, entry.scene, camera, Math.round(w * pr), Math.round(h * pr)); else rd.render(entry.scene, camera);
     var cv = el.querySelector('.s3d-cv'); if (cv.width !== Math.round(w * pr)) cv.width = Math.round(w * pr); if (cv.height !== Math.round(h * pr)) cv.height = Math.round(h * pr);
     cv.getContext('2d').drawImage(rd.domElement, 0, 0);
     labels(el, cfg, entry, w, h);

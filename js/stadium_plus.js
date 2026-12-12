@@ -65,7 +65,8 @@
   SP.NB_AREAS = [
     { k: 'rN', n: 'Haupttribüne', min: 1, ids: ['N1', 'N2', 'N3'], types: ['steh', 'sitz', 'business', 'loge'] },
     { k: 'rS', n: 'Gegengerade', min: 0, ids: ['S1', 'S2', 'S3'], types: ['steh', 'sitz', 'business', 'loge'] },
-    { k: 'rE', n: HB ? 'Hinter den Toren' : 'Hintertor-Tribünen', min: 0, ids: ['W1', 'W2', 'E1', 'E2'], types: ['steh', 'sitz'] },
+    { k: 'rW', n: HB ? 'Hinter dem Tor links' : 'Hintertor links (Westkurve)', min: 0, ids: ['W1', 'W2'], types: ['steh', 'sitz'] }, // beide Hintertor-Seiten getrennt planbar
+    { k: 'rE', n: HB ? 'Hinter dem Tor rechts' : 'Hintertor rechts (Ostkurve)', min: 0, ids: ['E1', 'E2'], types: ['steh', 'sitz'] },
     { k: 'rC', n: 'Ecken', min: 0, ids: ['NW', 'NE', 'SW', 'SE'], types: ['steh', 'sitz'] }
   ];
   // Bauformen (12.12.2026): 10 Designs mit eigener 3D-Geometrie (Pylone, Ecktürme, Zeltdach, Bogen, Kissenhülle …) – beim Neubau oder als Umbau. Ohne Wahl bekommt jeder Verein
@@ -119,9 +120,9 @@
   };
   SP.nbMaxRanks = function () { return Math.max.apply(null, SP.SECTORS.map(SP.maxTiers)); };
   SP.NB_PRESET = {
-    kompakt: { rN: ['sitz', 'sitz'], rS: ['steh', 'sitz'], rE: ['steh'], rC: ['steh'] },
-    modern: { rN: ['sitz', 'business', 'sitz'], rS: ['steh', 'sitz'], rE: ['steh', 'sitz'], rC: ['sitz'] },
-    arena: { rN: ['sitz', 'business', 'sitz', 'loge'], rS: ['sitz', 'business', 'sitz'], rE: ['steh', 'sitz', 'sitz'], rC: ['sitz', 'sitz'] }
+    kompakt: { rN: ['sitz', 'sitz'], rS: ['steh', 'sitz'], rW: ['steh'], rE: ['steh'], rC: ['steh'] },
+    modern: { rN: ['sitz', 'business', 'sitz'], rS: ['steh', 'sitz'], rW: ['steh', 'sitz'], rE: ['steh', 'sitz'], rC: ['sitz'] },
+    arena: { rN: ['sitz', 'business', 'sitz', 'loge'], rS: ['sitz', 'business', 'sitz'], rW: ['steh', 'sitz', 'sitz'], rE: ['steh', 'sitz', 'sitz'], rC: ['sitz', 'sitz'] }
   };
   function hexOk(v, d) { return /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : d; }
   SP.nbArea = function (s) { return SP.NB_AREAS.filter(function (a) { return a.ids.indexOf(s.id) >= 0; })[0]; };
@@ -133,6 +134,7 @@
   SP.nbDraft = function (club) {
     var c0 = hexOk(club.colors && club.colors[0], '#1d4ed8'), c1 = hexOk(club.colors && club.colors[1], '#ffffff');
     var d = club.nbDraft || {}, p = SP.NB_PRESET.modern, out = {};
+    if (Array.isArray(d.rE) && !Array.isArray(d.rW)) d.rW = d.rE.slice(); // ältere Entwürfe: eine gemeinsame Hintertor-Liste für beide Seiten
     SP.NB_AREAS.forEach(function (a) { out[a.k] = cleanRanks(a, Array.isArray(d[a.k]) ? d[a.k] : p[a.k]); }); // ältere Entwürfe (Zahlen statt Listen) starten mit der Vorlage
     out.preset = Array.isArray(d.rN) ? (d.preset || 'eigen') : 'modern';
     out.col = ['verein', 'tausch', 'frei'].indexOf(d.col) >= 0 ? d.col : 'verein'; out.c1 = hexOk(d.c1, c0); out.c2 = hexOk(d.c2, c1);

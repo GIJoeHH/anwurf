@@ -326,7 +326,7 @@
         '.nb-sec{padding:10px 0;border-top:1px solid var(--line)}.nb-sec:first-of-type{border-top:0;padding-top:2px}',
         '.nb-sec h3{margin:0 0 7px;font-size:13px;display:flex;align-items:center;gap:6px}.nb-sec h3 small{font-weight:500;color:var(--muted);margin-left:auto}',
         '.nb-row{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}.nb-row>label{min-width:120px;font-size:12.5px;color:var(--muted)}',
-        '.nb-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+        '.nb-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media (max-width:700px){.nb-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}',
         '.nb-preset{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;height:auto;white-space:normal;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;color:inherit}',
         '.nb-preset b{display:block;font-size:12.5px}.nb-preset span{font-size:11.5px;color:var(--muted)}.nb-preset.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}',
         '.nb-range{flex:1;min-width:160px;accent-color:var(--green)}',
@@ -351,15 +351,16 @@
       }
       var d = SPx.nbDraft(c), q = SPx.nbQuote(st, c, d), cap0 = E.capacity(c), afford = c.cash >= q.down, ar = HB ? 'Halle' : 'Stadion';
       var col = SPx.nbColors(c, d), clubC = [c.colors && c.colors[0] || '#1d4ed8', c.colors && c.colors[1] || '#ffffff'];
-      var PR = [['kompakt', HB ? 'Kompakthalle' : 'Kompaktstadion', 'günstig, 2 Ränge'], ['modern', 'Mit Business-Bereich', '3 Ränge, Business-Seats'], ['arena', 'Multifunktions-Arena', '4 Ränge, Logen, Prestige']];
-      var f = '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Vorlage <small>als Startpunkt, danach frei anpassen</small></h3><div class="nb-presets">' + PR.map(function (x) { return '<button class="nb-preset' + (d.preset === x[0] ? ' on' : '') + '" data-act="nbPreset" data-k="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div></div>';
-      f += '<div class="nb-sec"><h3>' + lc('stadium', 15) + ' Größe <small>heute ' + R.fmtNum(cap0) + ' Plätze</small></h3><div class="nb-row"><input class="nb-range" type="range" min="' + Math.round(SPx.NB_SIZE[0] * 100) + '" max="' + Math.round(SPx.NB_SIZE[1] * 100) + '" step="5" value="' + Math.round(d.size * 100) + '" data-chg="nbSet" data-k="size" aria-label="Zielgröße in Prozent der heutigen Kapazität"><b>' + Math.round(d.size * 100) + ' %</b><span class="muted small">≈ ' + R.fmtNum(q.target) + ' Plätze</span></div></div>';
-      f += '<div class="nb-sec"><h3>' + lc('chart-column', 15) + ' Ränge <small>höchstens so viele Ränge übereinander</small></h3>' + nbSeg('ranks', d.ranks, [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]) + (q.reached ? '' : '<p class="small warn" style="margin:6px 0 0">Mit ' + d.ranks + ' ' + (d.ranks === 1 ? 'Rang' : 'Rängen') + ' und dieser Aufteilung sind nur ' + R.fmtNum(q.cap) + ' Plätze möglich – mehr Ränge oder Plätze in den Ecken erlauben.</p>') + '</div>';
-      f += '<div class="nb-sec"><h3>' + lc('layout-dashboard', 15) + ' Aufteilung</h3>' +
-        '<div class="nb-row"><label>' + (HB ? 'Hinter den Toren' : 'Hintertor-Tribünen') + '</label>' + nbSeg('ends', d.ends, [['steh', 'Stehplätze', 'Viel Stimmung, günstig, mehr Plätze'], ['sitz', 'Sitzplätze', 'Mehr Komfort und Erlös pro Platz']]) + '</div>' +
-        '<div class="nb-row"><label>Ecken</label>' + nbSeg('corners', d.corners, [['steh', 'Stehplätze'], ['sitz', 'Sitzplätze'], ['offen', 'offen lassen', 'Keine Tribünen in den Ecken – günstiger, aber kleiner']]) + '</div>' +
-        '<div class="nb-row"><label>Business-Seats</label>' + nbSeg('biz', d.biz, [[0, 'keine'], [1, 'Haupttribüne'], [2, 'beide Längsseiten']]) + '</div>' +
-        '<div class="nb-row"><label>Logen</label>' + nbSeg('loge', d.loge, [[0, 'keine'], [1, 'Mitte Haupttribüne'], [2, 'ganze Haupttribüne']]) + (d.loge && d.ranks < 3 ? '<span class="small muted">ab 3 Rängen (oberster Rang)</span>' : '') + '</div></div>';
+      var PR = [['heute', 'Wie heute', 'Ränge und Platzarten des jetzigen ' + (HB ? 'Baus' : 'Stadions')], ['kompakt', HB ? 'Kompakthalle' : 'Kompaktstadion', 'günstig, 1–2 Ränge'], ['modern', 'Mit Business-Bereich', 'bis 3 Ränge, Business-Seats'], ['arena', 'Multifunktions-Arena', 'bis 4 Ränge, Logen, Prestige']];
+      var f = '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Vorlage <small>als Startpunkt, danach Rang für Rang anpassen</small></h3><div class="nb-presets">' + PR.map(function (x) { return '<button class="nb-preset' + (d.preset === x[0] ? ' on' : '') + '" data-act="nbPreset" data-k="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div></div>';
+      var TN = SPx.TIER_NAMES || [], mxR = SPx.nbMaxRanks(), TC0 = SM && SM.TYPE_COL ? SM.TYPE_COL : {};
+      f += '<div class="nb-sec"><h3>' + lc('chart-column', 15) + ' Tribünen & Ränge <small>Rang 1 = unten · bis zu ' + mxR + ' Ränge</small></h3>' + SPx.NB_AREAS.map(function (a) {
+        var list = d[a.k], sum = q.areas[a.k] || 0;
+        var head = '<div class="nb-row" style="justify-content:space-between;margin-top:10px"><b style="font-size:13px">' + esc(a.n) + ' <span class="muted small" style="font-weight:500">' + (list.length ? list.length + ' ' + (list.length === 1 ? 'Rang' : 'Ränge') + ' · ' + R.fmtNum(sum) + ' Plätze' : 'keine Tribüne') + '</span></b><span class="row" style="gap:6px">' +
+          '<button class="sm" data-act="nbRank" data-k="' + a.k + '" data-v="del"' + (list.length <= a.min ? ' disabled' : '') + '>− Rang</button><button class="sm" data-act="nbRank" data-k="' + a.k + '" data-v="add"' + (list.length >= mxR ? ' disabled' : '') + '>+ Rang</button></span></div>';
+        var rows = list.map(function (ty, ti) { return '<div class="nb-row" style="margin:4px 0 4px 8px"><label>' + esc(TN[ti] || (ti + 1) + '. Rang') + '</label><div class="seg">' + a.types.map(function (t) { return '<button class="sm' + (t === ty ? ' on' : '') + '" data-act="nbType" data-k="' + a.k + '" data-i="' + ti + '" data-v="' + t + '" title="' + R.fmtNum(SPx.nbRankCap(a.k, ti, t)) + ' Plätze"><span class="nb-sw" style="background:' + (TC0[t] || SPx.TYPES[t].col) + '"></span> ' + esc(SPx.TYPES[t].n) + '</button>'; }).join('') + '</div><span class="muted small">' + R.fmtNum(SPx.nbRankCap(a.k, ti, ty)) + ' Plätze</span></div>'; }).join('');
+        return head + rows;
+      }).join('') + '<p class="muted small" style="margin:8px 0 0">Jeder Rang gilt für alle Blöcke der Tribüne und wird voll ausgebaut. Stehplätze bringen die meisten Plätze und Stimmung, Sitzplätze mehr Erlös pro Platz, Business und Logen das meiste Geld – brauchen aber viel Raum.</p></div>';
       f += '<div class="nb-sec"><h3>' + lc('sparkles', 15) + ' Farben <small>Sitze, Fassade, Lichtband</small></h3><div class="nb-row">' + nbSeg('col', d.col, [['verein', '<span class="nb-sw" style="background:' + clubC[0] + '"></span> Vereinsfarben'], ['tausch', '<span class="nb-sw" style="background:' + clubC[1] + '"></span> Zweitfarbe zuerst'], ['frei', 'Eigene Farben']]) + '</div>' +
         (d.col === 'frei' ? '<div class="nb-row"><span class="nb-col">Hauptfarbe <input type="color" value="' + d.c1 + '" data-chg="nbSet" data-k="c1"></span><span class="nb-col">Akzent <input type="color" value="' + d.c2 + '" data-chg="nbSet" data-k="c2"></span></div>' : '') + '</div>';
       f += '<div class="nb-sec"><h3>' + lc('pencil', 15) + ' Name</h3><div class="nb-row"><input class="nb-name" type="text" maxlength="40" placeholder="' + esc(c.stadiumName) + ' (bisheriger Name)" value="' + esc(d.name) + '" data-chg="nbSet" data-k="name" aria-label="Name ' + (HB ? 'der neuen Halle' : 'des neuen Stadions') + '"></div>' + (c.namingUntil ? '<p class="muted small" style="margin:4px 0 0">Das Namensrecht läuft noch bis ' + c.namingUntil + ' – der eigene Name gilt danach.</p>' : '') + '</div>';
@@ -369,7 +370,7 @@
       var mix = '<div class="nb-mix">' + ['steh', 'sitz', 'business', 'loge'].map(function (k) { return P[k] ? '<i style="width:' + (P[k] / tot * 100).toFixed(1) + '%;background:' + (TC[k] || '#888') + '" title="' + SPx.TYPES[k].n + '"></i>' : ''; }).join('') + '</div><div class="splan-legend small">' + ['steh', 'sitz', 'business', 'loge'].filter(function (k) { return P[k]; }).map(function (k) { return '<span><i style="background:' + (TC[k] || '#888') + '"></i>' + SPx.TYPES[k].n + ' ' + R.fmtNum(P[k]) + '</span>'; }).join('') + '</div>';
       var pm = SM ? SM.build(c, { plan: q.plan }) : null;
       var right = '<div class="nb-prev">' + (pm && S3 && S3.host ? S3.host('nbprev', { kind: 'lite', model: pm, cam: 'aussen', interactive: true, ratio: '16/10', resetView: false, fallback: '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' }) : '') +
-        '<div class="nb-sum"><div><span>Kapazität</span><b>' + R.fmtNum(q.cap) + '</b> <small class="' + (q.cap >= cap0 ? 'pos' : 'neg') + '">' + (q.cap >= cap0 ? '+' : '') + R.fmtNum(q.cap - cap0) + '</small></div><div><span>Ränge</span><b>' + q.ranks + '</b></div><div><span>Gesamtkosten</span><b>' + money(q.cost) + '</b></div><div><span>Anzahlung jetzt</span><b class="' + (afford ? '' : 'neg') + '">' + money(q.down) + '</b></div><div><span>Bauzeit</span><b>' + q.weeks + ' Wochen</b></div><div><span>Rate pro Woche</span><b>' + money(Math.round((q.cost - q.down) / q.weeks)) + '</b></div></div>' + mix +
+        '<div class="nb-sum"><div><span>Kapazität</span><b>' + R.fmtNum(q.cap) + '</b> <small class="' + (q.cap >= cap0 ? 'pos' : 'neg') + '">' + (q.cap >= cap0 ? '+' : '') + R.fmtNum(q.cap - cap0) + '</small></div><div><span>Ränge (höchste Tribüne)</span><b>' + q.ranks + '</b></div><div><span>Gesamtkosten</span><b>' + money(q.cost) + '</b></div><div><span>Anzahlung jetzt</span><b class="' + (afford ? '' : 'neg') + '">' + money(q.down) + '</b></div><div><span>Bauzeit</span><b>' + q.weeks + ' Wochen</b></div><div><span>Rate pro Woche</span><b>' + money(Math.round((q.cost - q.down) / q.weeks)) + '</b></div></div>' + mix + (q.smaller ? '<p class="small warn" style="margin:6px 0 0">Kleiner als heute (' + R.fmtNum(cap0) + ' Plätze).</p>' : '') +
         (pm && SM.planSVG ? '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' : '') +
         '<button class="primary big-build" style="margin-top:10px;width:100%" data-act="nbStart" data-k="custom"' + (afford && can ? '' : ' disabled title="' + (can ? 'Nicht genug Geld für die Anzahlung' : 'Keine Befugnis') + '"') + '>🏗️ ' + esc(q.n) + ' beauftragen · ' + money(q.cost) + '</button>' + (afford ? '' : '<p class="small neg" style="margin:6px 0 0">Für die Anzahlung fehlen ' + money(q.down - c.cash) + '.</p>') + '</div>';
       return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau planen</h2>' + head + '<div class="nb-grid"><div>' + f + '</div>' + right + '</div></div>';
@@ -384,13 +385,12 @@
       return h;
     };
     U.acts.nbPreset = function (d) { R.stadium.nbApplyPreset(U.club(), d.k); U.render(); };
+    U.acts.nbRank = function (d) { var c = U.club(); if (d.v === 'add') R.stadium.nbRankAdd(c, d.k); else R.stadium.nbRankDel(c, d.k); U.render(); };
+    U.acts.nbType = function (d) { R.stadium.nbRankType(U.club(), d.k, +d.i, d.v); U.render(); };
     U.acts.nbSet = function (d, el) {
       var c = U.club(), dr = R.stadium.nbDraft(c), k = d.k, v = el && (el.tagName === 'INPUT' || el.tagName === 'SELECT') ? el.value : d.v;
-      if (k === 'size') dr.size = Math.max(R.stadium.NB_SIZE[0], Math.min(R.stadium.NB_SIZE[1], (+v || 100) / 100));
-      else if (k === 'ranks' || k === 'biz' || k === 'loge') dr[k] = +v;
-      else if (k === 'name') dr.name = String(v || '').trim().slice(0, 40);
-      else dr[k] = v;
-      if (k !== 'name' && k !== 'col' && k !== 'c1' && k !== 'c2' && k !== 'pace') dr.preset = 'eigen';
+      if (k === 'name') dr.name = String(v || '').trim().slice(0, 40);
+      else if (k === 'col' || k === 'c1' || k === 'c2' || k === 'pace') dr[k] = v;
       R.stadium.nbDraft(c); U.render();
     };
     U.acts.nbStart = function (d) {

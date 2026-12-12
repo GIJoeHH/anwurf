@@ -2,7 +2,7 @@
 // - Baupreisindex: Ausbau und Modernisierung werden jede Saison um 3 % teurer (ab dem ersten Spieljahr mit dieser Version).
 // - Neubau: drei Varianten werden geplant und nebenan gebaut. Anzahlung 20 %, der Rest wird wöchentlich während der
 //   Bauzeit abgebucht. Bei Fertigstellung ersetzt die neue Spielstätte den alten Tribünenplan (Abnutzung null, Ansehen +).
-// - Neubau-Planer (09.12.2026): eigene Planung mit Größe, Rängen, Aufteilung der Platzarten, Farben, Name und Bauweise
+// - Neubau-Planer: eigene Planung mit Rängen je Tribüne, Platzarten, Farben, Name und Bauweise
 //   (club.nbDraft → SP.nbQuote). Die drei Vorlagen bleiben als Startpunkte erhalten.
 (function (R) {
   'use strict';
@@ -58,65 +58,66 @@
   // ---------- Neubau-Planer (eigene Planung) ----------
   // Entwurf je Verein (club.nbDraft): Größe relativ zur heutigen Kapazität, Zahl der Ränge, Aufteilung der Platzarten,
   // Hallen-/Stadionfarben, Name und Bauweise. SP.nbQuote rechnet daraus Plan, Kapazität, Kosten und Bauzeit.
+  // Neubau-Planer (12.12.2026 überarbeitet): Blockweise Planung – je Tribüne (Haupttribüne, Gegengerade, Hintertor, Ecken)
+  // wird jeder Rang einzeln mit seiner Platzart festgelegt (z. B. Rang 1 Stehplätze, Rang 2 Sitzplätze, Rang 3 Logen).
+  // Jeder geplante Rang wird voll ausgebaut; die Kapazität ergibt sich daraus. So zeigen Zahlen, Grundriss und 3D-Bild
+  // immer dieselbe Spielstätte.
+  SP.NB_AREAS = [
+    { k: 'rN', n: 'Haupttribüne', min: 1, ids: ['N1', 'N2', 'N3'], types: ['steh', 'sitz', 'business', 'loge'] },
+    { k: 'rS', n: 'Gegengerade', min: 0, ids: ['S1', 'S2', 'S3'], types: ['steh', 'sitz', 'business', 'loge'] },
+    { k: 'rE', n: HB ? 'Hinter den Toren' : 'Hintertor-Tribünen', min: 0, ids: ['W1', 'W2', 'E1', 'E2'], types: ['steh', 'sitz'] },
+    { k: 'rC', n: 'Ecken', min: 0, ids: ['NW', 'NE', 'SW', 'SE'], types: ['steh', 'sitz'] }
+  ];
+  SP.nbMaxRanks = function () { return Math.max.apply(null, SP.SECTORS.map(SP.maxTiers)); };
   SP.NB_PRESET = {
-    kompakt: { size: 1.2, ranks: 2, ends: 'steh', corners: 'steh', biz: 0, loge: 0 },
-    modern: { size: 1.45, ranks: 3, ends: 'steh', corners: 'sitz', biz: 1, loge: 0 },
-    arena: { size: 1.8, ranks: 4, ends: 'steh', corners: 'sitz', biz: 2, loge: 1 }
+    kompakt: { rN: ['sitz', 'sitz'], rS: ['steh', 'sitz'], rE: ['steh'], rC: ['steh'] },
+    modern: { rN: ['sitz', 'business', 'sitz'], rS: ['steh', 'sitz'], rE: ['steh', 'sitz'], rC: ['sitz'] },
+    arena: { rN: ['sitz', 'business', 'sitz', 'loge'], rS: ['sitz', 'business', 'sitz'], rE: ['steh', 'sitz', 'sitz'], rC: ['sitz', 'sitz'] }
   };
-  SP.NB_SIZE = [1.1, 2.4];
   function hexOk(v, d) { return /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : d; }
+  SP.nbArea = function (s) { return SP.NB_AREAS.filter(function (a) { return a.ids.indexOf(s.id) >= 0; })[0]; };
+  SP.nbAreaK = function (k) { return SP.NB_AREAS.filter(function (a) { return a.k === k; })[0]; };
+  // Ränge einer Tribüne bereinigen: nur erlaubte Platzarten, höchstens so viele Ränge wie baubar, Mindestzahl einhalten
+  function cleanRanks(a, list) { var mx = SP.nbMaxRanks(), out = (Array.isArray(list) ? list : []).filter(function (t) { return a.types.indexOf(t) >= 0; }).slice(0, mx); while (out.length < a.min) out.push('sitz'); return out; }
+  // Heutige Ränge je Tribüne (Platzart des ersten Sektors mit den meisten Rängen)
+  SP.nbCurRanks = function (club) { var cur = SP.ensure(club), o = {}; SP.NB_AREAS.forEach(function (a) { var best = []; a.ids.forEach(function (id) { var t = (cur.sectors[id] && cur.sectors[id].tiers) || []; if (t.length > best.length) best = t; }); o[a.k] = cleanRanks(a, best.map(function (t) { return a.types.indexOf(t.type) >= 0 ? t.type : 'sitz'; })); }); return o; };
   SP.nbDraft = function (club) {
     var c0 = hexOk(club.colors && club.colors[0], '#1d4ed8'), c1 = hexOk(club.colors && club.colors[1], '#ffffff');
-    var d = club.nbDraft || {}, p = SP.NB_PRESET.modern;
-    club.nbDraft = {
-      preset: d.preset || 'modern', size: Math.max(SP.NB_SIZE[0], Math.min(SP.NB_SIZE[1], +d.size || p.size)), ranks: Math.max(1, Math.min(5, Math.round(+d.ranks || p.ranks))),
-      ends: d.ends === 'sitz' ? 'sitz' : 'steh', corners: ['steh', 'sitz', 'offen'].indexOf(d.corners) >= 0 ? d.corners : p.corners,
-      biz: [0, 1, 2].indexOf(+d.biz) >= 0 ? +d.biz : p.biz, loge: [0, 1, 2].indexOf(+d.loge) >= 0 ? +d.loge : p.loge,
-      col: ['verein', 'tausch', 'frei'].indexOf(d.col) >= 0 ? d.col : 'verein', c1: hexOk(d.c1, c0), c2: hexOk(d.c2, c1),
-      name: String(d.name || '').slice(0, 40), pace: d.pace === 'express' ? 'express' : 'normal'
-    };
-    return club.nbDraft;
+    var d = club.nbDraft || {}, p = SP.NB_PRESET.modern, out = {};
+    SP.NB_AREAS.forEach(function (a) { out[a.k] = cleanRanks(a, Array.isArray(d[a.k]) ? d[a.k] : p[a.k]); }); // ältere Entwürfe (Zahlen statt Listen) starten mit der Vorlage
+    out.preset = Array.isArray(d.rN) ? (d.preset || 'eigen') : 'modern';
+    out.col = ['verein', 'tausch', 'frei'].indexOf(d.col) >= 0 ? d.col : 'verein'; out.c1 = hexOk(d.c1, c0); out.c2 = hexOk(d.c2, c1);
+    out.name = String(d.name || '').slice(0, 40); out.pace = d.pace === 'express' ? 'express' : 'normal';
+    club.nbDraft = out; return out;
   };
-  SP.nbApplyPreset = function (club, k) { var d = SP.nbDraft(club), p = SP.NB_PRESET[k]; if (!p) return d; Object.keys(p).forEach(function (x) { d[x] = p[x]; }); d.preset = k; return d; };
+  SP.nbApplyPreset = function (club, k) { var d = SP.nbDraft(club), p = k === 'heute' ? SP.nbCurRanks(club) : SP.NB_PRESET[k]; if (!p) return d; SP.NB_AREAS.forEach(function (a) { d[a.k] = p[a.k].slice(); }); d.preset = k; return SP.nbDraft(club); };
+  // Einzelne Änderungen: Rang hinzufügen/entfernen, Platzart eines Rangs setzen
+  SP.nbRankAdd = function (club, k) { var d = SP.nbDraft(club), a = SP.nbAreaK(k); if (!a || d[k].length >= SP.nbMaxRanks()) return false; d[k].push(a.types.indexOf('sitz') >= 0 ? 'sitz' : a.types[0]); d.preset = 'eigen'; return true; };
+  SP.nbRankDel = function (club, k) { var d = SP.nbDraft(club), a = SP.nbAreaK(k); if (!a || d[k].length <= a.min) return false; d[k].pop(); d.preset = 'eigen'; return true; };
+  SP.nbRankType = function (club, k, i, ty) { var d = SP.nbDraft(club), a = SP.nbAreaK(k); if (!a || i < 0 || i >= d[k].length || a.types.indexOf(ty) < 0) return false; d[k][i] = ty; d.preset = 'eigen'; return true; };
   SP.nbColors = function (club, d) { var c0 = hexOk(club.colors && club.colors[0], '#1d4ed8'), c1 = hexOk(club.colors && club.colors[1], '#ffffff'); return d.col === 'tausch' ? [c1, c0] : d.col === 'frei' ? [d.c1, d.c2] : [c0, c1]; };
   SP.LONG_IDS = { N: ['N1', 'N2', 'N3'], S: ['S1', 'S2', 'S3'] };
-  // Platzart je Sektor und Rang nach dem Entwurf (null = dieser Rang wird nicht gebaut)
-  SP.nbType = function (d, s, ti) {
-    if (s.kind === 'goal') return d.ends;
-    if (s.kind === 'corner') return d.corners === 'offen' ? null : d.corners;
-    var main = s.side === 'N';
-    if (d.loge && ti >= 2 && ti === Math.min(d.ranks, SP.maxTiers(s)) - 1 && (d.loge === 2 ? main : s.id === 'N2')) return 'loge';
-    if (d.biz && ti === 1 && (main || d.biz === 2)) return 'business';
-    return 'sitz';
-  };
   SP.draftPlan = function (club, d) {
-    var cur = SP.ensure(club), target = Math.max(1, SP.planCap(cur)) * d.size;
+    var cur = SP.ensure(club);
     var plan = { v: SP.VERSION, sectors: {}, guest: cur.guest, guests: (cur.guests || [cur.guest]).slice(), jobs: [], wear: 0, colors: SP.nbColors(club, d) };
     if (d.name) plan.name = d.name;
-    SP.SECTORS.forEach(function (s) { plan.sectors[s.id] = { tiers: [] }; });
-    var order = SP.SECTORS.slice().sort(function (a, b) { var r = { long: 0, goal: 1, corner: 2 }; return r[a.kind] - r[b.kind]; }), done = false;
-    for (var t = 0; t < d.ranks && !done; t++) for (var i = 0; i < order.length; i++) {
-      var s = order[i], tr = plan.sectors[s.id].tiers; if (tr.length !== t || t >= SP.maxTiers(s)) continue;
-      var ty = SP.nbType(d, s, t); if (!ty) continue;
-      var have = SP.planCap(plan), full = SP.tierCap(s, t, ty, 1);
-      if (have >= target) { done = true; break; }
-      var size = have + full <= target ? 1 : Math.max(0.25, Math.ceil((target - have) / full * 4) / 4);
-      tr.push({ type: ty, size: size });
-    }
-    // Gästeblock muss Plätze haben (sonst wie bei alten Spielständen neu wählen)
+    SP.SECTORS.forEach(function (s) { var a = SP.nbArea(s), list = a ? d[a.k] : [], n = Math.min(SP.maxTiers(s), list.length), tr = []; for (var t = 0; t < n; t++) tr.push({ type: list[t], size: 1 }); plan.sectors[s.id] = { tiers: tr }; });
+    // Gästebereich: bisherige Sektoren, sofern dort weiter Plätze sind, sonst ein Hintertor-/Ecksektor
     plan.guests = plan.guests.filter(function (id) { return plan.sectors[id] && plan.sectors[id].tiers.length; });
-    if (!plan.guests.length) { var g = ['E2', 'E1', 'W2', 'W1', 'SE', 'S3', 'N3'].concat(SP.SECTORS.map(function (x) { return x.id; })).filter(function (id) { return plan.sectors[id].tiers.length; })[0]; plan.guests = [g || 'E2']; }
-    plan.guest = plan.guests[0];
+    if (!plan.guests.length) { var g = ['E2', 'E1', 'W2', 'W1', 'SE', 'S3', 'N3'].concat(SP.SECTORS.map(function (x) { return x.id; })).filter(function (id) { return plan.sectors[id].tiers.length; })[0]; plan.guests = [g || 'N3']; }
+    plan.guest = plan.guests[0]; if (SP.fillGuests) SP.fillGuests(plan, 0.9);
     return plan;
   };
+  // Plätze eines einzelnen Rangs einer Tribüne (alle Sektoren der Tribüne zusammen)
+  SP.nbRankCap = function (k, ti, ty) { var a = SP.nbAreaK(k), n = 0; if (!a) return 0; a.ids.forEach(function (id) { var s = SP.sec(id); if (ti < SP.maxTiers(s)) n += SP.tierCap(s, ti, ty, 1); }); return n; };
   SP.nbQuote = function (st, club, d) {
     d = d || SP.nbDraft(club); var plan = SP.draftPlan(club, d), cur = Math.max(1, SP.planCap(club.stadium)), k = SP.priceIdx(st), ex = d.pace === 'express';
     var real = SP.planCap(plan), cost = r5(SP.planCost(plan) * 1.35 * k * (ex ? 1.25 : 1) * (1 - E.subRate(club, { sub: 0.12 })));
     var weeks = Math.round(Math.max(30, Math.min(70, 26 + real / (HB ? 500 : 2500))) * (ex ? 0.75 : 1));
-    var parts = { steh: 0, sitz: 0, business: 0, loge: 0 }, ranks = 0;
-    SP.SECTORS.forEach(function (s) { var c = SP.secCap(plan, s.id); Object.keys(parts).forEach(function (x) { parts[x] += c[x]; }); ranks = Math.max(ranks, plan.sectors[s.id].tiers.length); });
+    var parts = { steh: 0, sitz: 0, business: 0, loge: 0 }, ranks = 0, areas = {};
+    SP.SECTORS.forEach(function (s) { var c = SP.secCap(plan, s.id), a = SP.nbArea(s); Object.keys(parts).forEach(function (x) { parts[x] += c[x]; }); ranks = Math.max(ranks, plan.sectors[s.id].tiers.length); if (a) areas[a.k] = (areas[a.k] || 0) + c.total; });
     var up = 0; SP.SECTORS.forEach(function (s) { plan.sectors[s.id].tiers.forEach(function (t, ti) { up += SP.tierCap(s, ti, t.type, t.size) * SP.TYPES[t.type].up; }); });
-    return { k: 'custom', n: d.name || (real >= cur * 1.7 ? 'Multifunktions-Arena' : (HB ? 'Neue Halle' : 'Neues Stadion')), cap: real, target: Math.round(cur * d.size), reached: real >= cur * d.size * 0.97, cost: cost, down: r5(cost * 0.2), weeks: weeks, plan: plan, parts: parts, ranks: ranks, upkeep: up, colors: plan.colors, express: ex };
+    return { k: 'custom', n: d.name || (real >= cur * 1.7 && ranks >= 3 ? 'Multifunktions-Arena' : (HB ? 'Neue Halle' : 'Neues Stadion')), cap: real, cur: cur, smaller: real < cur, cost: cost, down: r5(cost * 0.2), weeks: weeks, plan: plan, parts: parts, ranks: ranks, areas: areas, upkeep: up, colors: plan.colors, express: ex };
   };
   SP.startNewBuild = function (st, club, k) {
     if (club.newBuild) return { ok: false, why: 'Ein Neubau läuft bereits.' };

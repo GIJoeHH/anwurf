@@ -47,11 +47,13 @@
     }
     return plan;
   };
+  // Hülle, Dach, Fassade, Grundstück und Erschließung eines Neubaus (zusätzlich zu den Plätzen); aufwendige Designs kosten mehr
+  SP.nbShellCost = function (cap, look) { var lk = SP.lookK(look) || {}, lf = lk.f || 1; return cap * (HB ? 450 : 700) * (0.6 + 0.4 * lf) + (HB ? 1000000 : 12000000); };
   SP.newBuildOptions = function (st, club) {
     SP.ensure(club); var cur = Math.max(1, SP.planCap(club.stadium)), k = SP.priceIdx(st);
     return SP.NB.map(function (v) {
       var plan = SP.grownPlan(club.stadium, cur * v.f, v);
-      var real = SP.planCap(plan), cost = r5(SP.planCost(plan) * 1.35 * k * (1 - E.subRate(club, { sub: 0.12 }))), weeks = Math.round(Math.max(30, Math.min(70, 26 + real / (HB ? 500 : 2500))));
+      var real = SP.planCap(plan), cost = r5((SP.planCost(plan) * 1.35 + SP.nbShellCost(real, SP.lookOf(club))) * k * (1 - E.subRate(club, { sub: 0.12 }))), weeks = Math.round(Math.max(30, Math.min(70, 26 + real / (HB ? 500 : 2500))));
       return { k: v.k, n: v.n, d: v.d, cap: real, cost: cost, down: r5(cost * 0.2), weeks: weeks, plan: plan };
     });
   };
@@ -167,7 +169,7 @@
   SP.nbRankCap = function (k, ti, ty) { var a = SP.nbAreaK(k), n = 0; if (!a) return 0; a.ids.forEach(function (id) { var s = SP.sec(id); if (ti < SP.maxTiers(s)) n += SP.tierCap(s, ti, ty, 1); }); return n; };
   SP.nbQuote = function (st, club, d) {
     d = d || SP.nbDraft(club); var plan = SP.draftPlan(club, d), cur = Math.max(1, SP.planCap(club.stadium)), k = SP.priceIdx(st), ex = d.pace === 'express';
-    var real = SP.planCap(plan), cost = r5(SP.planCost(plan) * 1.35 * k * (ex ? 1.25 : 1) * (1 - E.subRate(club, { sub: 0.12 })));
+    var real = SP.planCap(plan), cost = r5((SP.planCost(plan) * 1.35 + SP.nbShellCost(real, d.look)) * k * (ex ? 1.25 : 1) * (1 - E.subRate(club, { sub: 0.12 })));
     var weeks = Math.round(Math.max(30, Math.min(70, 26 + real / (HB ? 500 : 2500))) * (ex ? 0.75 : 1));
     var parts = { steh: 0, sitz: 0, business: 0, loge: 0 }, ranks = 0, areas = {};
     SP.SECTORS.forEach(function (s) { var c = SP.secCap(plan, s.id), a = SP.nbArea(s); Object.keys(parts).forEach(function (x) { parts[x] += c[x]; }); ranks = Math.max(ranks, plan.sectors[s.id].tiers.length); if (a) areas[a.k] = (areas[a.k] || 0) + c.total; });

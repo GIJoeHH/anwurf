@@ -1316,8 +1316,10 @@
     var chance = 0.42 * dens * (lastAny <= 1 && !fired.length ? 0.45 : 1) * (fired.length ? 0.25 : 1);
     if (hr('dir' + tick(st) + (st.seed || 0), 1) < chance) {
       var cands = EV.filter(function (e) { return MX.cool(st, 'ev:' + e.id, e.cd) && MX.cool(st, 'cat:' + e.cat, 2); }).map(function (e) { var c = null; try { c = e.when(st); } catch (x) { c = null; } return c ? { e: e, c: c } : null; }).filter(Boolean);
-      var sum = cands.reduce(function (s, x) { return s + x.e.w; }, 0), r = hr('dirp' + tick(st) + (st.seed || 0), 2) * sum;
-      for (var i = 0; i < cands.length; i++) { r -= cands[i].e.w; if (r <= 0) { fire({ id: cands[i].e.dlg, ctx: cands[i].c, prio: 0 }) && MX.setCool(st, 'ev:' + cands[i].e.id); break; } }
+      // Vereinsprofil prägt die Geschichten: ein Ausbildungsverein erlebt deutlich mehr Nachwuchsthemen
+      var idn = MX.ident ? MX.ident(st, cl(st)) : null, yb = idn ? 1 + Math.max(0, (idn.youth || 50) - 50) / 20 : 1, wOf = function (x) { return x.e.w * (x.e.cat === 'nachwuchs' ? yb : 1); };
+      var sum = cands.reduce(function (s, x) { return s + wOf(x); }, 0), r = hr('dirp' + tick(st) + (st.seed || 0), 2) * sum;
+      for (var i = 0; i < cands.length; i++) { r -= wOf(cands[i]); if (r <= 0) { fire({ id: cands[i].e.dlg, ctx: cands[i].c, prio: 0 }) && MX.setCool(st, 'ev:' + cands[i].e.id); break; } }
     }
     mx.firedT = fired.length ? tick(st) : mx.firedT;
     return fired;

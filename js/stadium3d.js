@@ -366,16 +366,19 @@
       return function (g, w, h) {
         var r = rng(hsh(key)), i, j, x, y, gr;
         g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-        if (k === 'darkglass') {
-          if (!em) { gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a3a55'); gr.addColorStop(1, '#121b2c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-          for (i = 0; i < 8; i++) for (j = 0; j < 4; j++) { if (em) { if (r() < 0.45) { g.fillStyle = 'rgba(255,214,160,' + (0.5 + r() * 0.5) + ')'; g.fillRect(i * 32 + 3, j * 64 + 6, 26, 52); } } else { g.fillStyle = 'rgba(120,160,210,' + (0.08 + r() * 0.12) + ')'; g.fillRect(i * 32 + 3, j * 64 + 6, 26, 52); } }
-          if (!em) { g.fillStyle = '#5b6b80'; for (x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); for (y = 0; y < h; y += 64) g.fillRect(0, y, w, 4); }
-        } else if (k === 'curtain') {
-          if (!em) { gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9dbcd9'); gr.addColorStop(1, '#3d5f84'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-          for (j = 0; j < 4; j++) for (i = 0; i < 8; i++) { var lit = r() < (j >= 2 ? 0.85 : 0.55); if (em) { if (lit) { g.fillStyle = 'rgba(255,220,165,' + (0.55 + r() * 0.45) + ')'; g.fillRect(i * 32 + 2, j * 64 + 4, 28, 56); } } else { g.fillStyle = 'rgba(255,255,255,' + (0.06 + r() * 0.1) + ')'; g.fillRect(i * 32 + 2, j * 64 + 4, 28, 56); } }
-          if (!em) { g.fillStyle = '#dde4ec'; for (x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h); for (y = 0; y < h; y += 64) g.fillRect(0, y, w, 5); }
+        if (k === 'darkglass' || k === 'curtain') { // Geschossweise Verglasung: Deckenbänder, Pfosten alle 2 m, gleichmäßig beleuchtet
+          var dk = k === 'darkglass', fl = 85;
+          if (!em) { gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dk ? '#33496b' : '#8fb0cf'); gr.addColorStop(1, dk ? '#16233a' : '#45678c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+          for (j = 0; j < 3; j++) {
+            var y0 = j * fl + 14, gh = fl - 20, warm = dk ? (j === 2 ? 0.95 : 0.55) : 0.85;
+            if (em) { g.fillStyle = dk ? 'rgba(150,190,255,' + (warm * 0.55) + ')' : 'rgba(255,214,160,' + warm + ')'; g.fillRect(0, y0, w, gh); for (i = 0; i < 8; i++) if (r() < 0.25) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * 32 + 2, y0, 28, gh); } }
+            else { g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(0, y0, w, gh * 0.4); }
+            if (!em) { g.fillStyle = dk ? '#55657c' : '#e3e8ee'; g.fillRect(0, j * fl, w, 14); }
+          }
+          if (!em) { g.fillStyle = dk ? '#5b6b80' : '#d7dee6'; for (x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); }
+          else { g.fillStyle = '#000'; for (x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); for (j = 0; j < 3; j++) g.fillRect(0, j * fl, w, 14); }
         } else if (k === 'industrial') {
-          if (!em) { g.fillStyle = '#2b2f36'; g.fillRect(0, 0, w, h); noise(g, w, h, 800, 0.06, r); g.fillStyle = c0; for (x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); g.fillRect(0, 0, w, 6); g.fillRect(0, h / 2 - 3, w, 6); }
+          if (!em) { g.fillStyle = '#7b828c'; g.fillRect(0, 0, w, h); noise(g, w, h, 800, 0.06, r); g.fillStyle = c0; for (x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); g.fillRect(0, 0, w, 6); g.fillRect(0, h / 2 - 3, w, 6); }
           for (i = 0; i < 4; i++) for (j = 0; j < 2; j++) { if (em) { if (r() < 0.7) { g.fillStyle = 'rgba(255,214,150,.8)'; g.fillRect(i * 64 + 12, j * 128 + 30, 40, 60); } } else { g.fillStyle = '#3d4f63'; g.fillRect(i * 64 + 12, j * 128 + 30, 40, 60); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(i * 64 + 12, j * 128 + 30, 14, 60); } }
         } else if (k === 'redpanel') {
           if (!em) { g.fillStyle = '#e9ecef'; g.fillRect(0, 0, w, h); }
@@ -388,11 +391,11 @@
           for (i = 0; i < 2; i++) { var ax = i * 128 + 38, aw = 72, at = 50, ab = h - 24; g.beginPath(); g.moveTo(ax, ab); g.lineTo(ax, at + aw / 2); g.arc(ax + aw / 2, at + aw / 2, aw / 2, Math.PI, 0); g.lineTo(ax + aw, ab); g.closePath(); g.fillStyle = em ? 'rgba(255,205,140,.85)' : '#2c3440'; g.fill(); if (!em) { g.strokeStyle = '#ece6da'; g.lineWidth = 6; g.stroke(); } }
         } else if (k === 'lattice') {
           if (!em) { g.fillStyle = '#394150'; g.fillRect(0, 0, w, h); }
-          g.strokeStyle = em ? c0 : '#d3dae3'; g.lineWidth = em ? 3 : 6;
+          g.strokeStyle = em ? c0 : '#d3dae3'; g.lineWidth = em ? 7 : 6;
           for (i = -w; i < w * 2; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, 0); g.lineTo(i - h, h); g.stroke(); }
-          if (em) { g.globalAlpha = 0.55; g.fillStyle = c0; g.fillRect(0, h * 0.78, w, h * 0.22); g.globalAlpha = 1; }
+          if (em) { g.globalAlpha = 0.28; g.fillStyle = c0; g.fillRect(0, 0, w, h); g.globalAlpha = 0.6; g.fillRect(0, h * 0.78, w, h * 0.22); g.globalAlpha = 1; }
         } else if (k === 'metal') {
-          if (!em) { for (x = 0; x < w; x += 8) { g.fillStyle = x % 16 ? '#bcc4cd' : '#9ea7b1'; g.fillRect(x, 0, 8, h); } g.fillStyle = '#9a6b3d'; g.fillRect(0, h * 0.62, w, h * 0.22); for (x = 0; x < w; x += 6) { g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x, h * 0.62, 1, h * 0.22); } }
+          if (!em) { for (x = 0; x < w; x += 8) { g.fillStyle = x % 16 ? '#bcc4cd' : '#9ea7b1'; g.fillRect(x, 0, 8, h); } }
           for (i = 0; i < 4; i++) { if (em) { if (r() < 0.6) { g.fillStyle = 'rgba(255,214,150,.8)'; g.fillRect(i * 64 + 16, h * 0.18, 32, h * 0.26); } } else { g.fillStyle = '#3a4a5c'; g.fillRect(i * 64 + 16, h * 0.18, 32, h * 0.26); } }
         } else if (k === 'geo') {
           for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) {
@@ -405,8 +408,11 @@
           }
         } else if (k === 'ledlines') {
           if (!em) { gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5e7fa3'); gr.addColorStop(1, '#22344c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#cbd5e1'; for (x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h); }
-          for (y = 24; y < h; y += 40) { g.fillStyle = c0; g.fillRect(0, y, w, em ? 5 : 4); }
+          for (y = 24; y < h; y += 40) { g.fillStyle = c0; g.fillRect(0, y, w, em ? 9 : 5); }
           if (em) for (i = 0; i < 8; i++) if (r() < 0.5) { g.fillStyle = 'rgba(255,220,170,.5)'; g.fillRect(i * 32 + 3, h * 0.7, 26, h * 0.25); }
+        } else if (k === 'wood') { // Holzlamellen mit hohen Fenstern (Vereinshalle)
+          if (!em) { for (x = 0; x < w; x += 6) { g.fillStyle = shade('#8a5a32', 0.8 + r() * 0.4); g.fillRect(x, 0, 5, h); } }
+          for (i = 0; i < 4; i++) { if (em) { g.fillStyle = 'rgba(255,210,150,.9)'; g.fillRect(i * 64 + 14, 20, 36, h - 40); } else { g.fillStyle = '#2d3b4c'; g.fillRect(i * 64 + 14, 20, 36, h - 40); g.fillStyle = '#c9d1da'; g.fillRect(i * 64 + 31, 20, 2, h - 40); g.fillRect(i * 64 + 14, h / 2, 36, 2); } }
         } else if (k === 'seam') {
           if (!em) { g.fillStyle = '#b3bcc7'; g.fillRect(0, 0, w, h); for (x = 0; x < w; x += 16) { g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 2, 0, 1, h); } }
         }
@@ -425,6 +431,7 @@
     var A = this; A.B = B; A.M = M; A.m = m; A.o = o; A.X = F.x; A.Y = F.y; A.H = F.h; A.rx = F.rx; A.rz = F.rz; A.hall = !!F.hall; A.cols = m.colors; A.c0 = m.colors[0];
     A.white = dMat(M, 'arWhite', function () { return new T.MeshStandardMaterial({ color: '#f2f5f8', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.05, side: T.DoubleSide }); });
     A.metal = dMat(M, 'arMetal', function () { var t = facTex('seam', '#000000', '#000000'); return new T.MeshStandardMaterial({ map: t.map, color: '#ffffff', roughness: 0.35, metalness: 0.55, side: T.DoubleSide }); });
+    A.silver = dMat(M, 'arSilver', function () { var t = facTex('seam', '#000000', '#000000'); return new T.MeshStandardMaterial({ map: t.map, color: '#e9eef3', roughness: 0.35, metalness: 0.35, side: T.DoubleSide }); });
     A.dark = dMat(M, 'arDark', function () { return new T.MeshStandardMaterial({ color: '#3a414d', roughness: 0.6, metalness: 0.35, side: T.DoubleSide }); });
     A.club = dMat(M, 'arClub|' + A.c0, function () { return new T.MeshStandardMaterial({ color: A.c0, metalness: 0.4, roughness: 0.4, side: T.DoubleSide }); });
     A.glow = dMat(M, 'arGlow|' + A.c0, function () { return new T.MeshStandardMaterial({ color: A.c0, emissive: A.c0, emissiveIntensity: 1.5, side: T.DoubleSide }); });
@@ -442,7 +449,8 @@
     var B = this.B; for (var i = 0; i < I.length; i++) { var j = (i + 1) % I.length; beam(B, 'steel', [I[i][0], yI - 0.5, I[i][1]], [I[j][0], yI - 0.5, I[j][1]], 0.6); }
   };
   Arch.prototype.cap = function (P, mat, top, prof, edgeY) { // geschlossenes Dach (Halle) von der Traufe bis zur Mitte
-    if (this.o.noRoof) return; var B = this.B, K = 9, n = P.length, H = this.H;
+    if (this.o.noRoof) { var B0 = this.B, H0 = this.H, n0 = P.length; for (var i0 = 0; i0 < n0; i0++) { var j0 = (i0 + 1) % n0, ey0 = edgeY ? edgeY(i0) : H0, ey1 = edgeY ? edgeY(j0) : H0; if (this.cut((P[i0][1] + P[j0][1]) / 2)) continue; B0.quad(mat, [P[i0][0], ey0, P[i0][1]], [P[j0][0], ey1, P[j0][1]], [P[j0][0] * 0.88, ey1 + 0.6, P[j0][1] * 0.88], [P[i0][0] * 0.88, ey0 + 0.6, P[i0][1] * 0.88]); B0.quad('steelDark', [P[i0][0] * 0.88, ey0 - 1.2, P[i0][1] * 0.88], [P[j0][0] * 0.88, ey1 - 1.2, P[j0][1] * 0.88], [P[j0][0] * 0.88, ey1 + 0.6, P[j0][1] * 0.88], [P[i0][0] * 0.88, ey0 + 0.6, P[i0][1] * 0.88]); } return; } /* Innenansicht: nur Dachrand hinten als Schnittkante */
+    var B = this.B, K = 9, n = P.length, H = this.H;
     edgeY = edgeY || function () { return H; };
     var y = function (e, s) { return e + (top - e) * prof(1 - s); };
     for (var q = 0; q < K; q++) {
@@ -452,11 +460,20 @@
     return y;
   };
   Arch.prototype.ribs = function (P, n, top, prof, mat) { if (this.o.noRoof) return; var B = this.B, H = this.H; for (var r = 0; r < n; r++) { var p = P[Math.floor(r * P.length / n)], last = null; for (var q = 0; q <= 9; q++) { var s = 1 - q / 9, pt = [p[0] * s, H + (top - H) * prof(1 - s) + 0.3, p[1] * s]; if (last) beam(B, mat || 'steel', last, pt, 0.45); last = pt; } } };
-  Arch.prototype.barrel = function (a, b, rise, mat, gable) { // Tonnendach entlang der Längsachse, Giebel verglast
+  Arch.prototype.barrel = function (a, b, rise, mat, gable, hole) { // Tonnendach entlang der Längsachse; hole = Schiebeöffnung über dem Spielfeld {x, z}
     if (this.o.noRoof) return; var B = this.B, H = this.H, N = 14, fy = function (z) { return H + rise * Math.sqrt(Math.max(0, 1 - (z / b) * (z / b))); };
-    for (var i = 0; i < N; i++) { var z0 = -b + 2 * b * i / N, z1 = -b + 2 * b * (i + 1) / N; B.quad(mat, [-a, fy(z0), z0], [a, fy(z0), z0], [a, fy(z1), z1], [-a, fy(z1), z1], [[0, 0], [a / 8, 0], [a / 8, 1], [0, 1]]); if (gable) [-a, a].forEach(function (x) { B.quad(gable, [x, H, z0], [x, H, z1], [x, fy(z1), z1], [x, fy(z0), z0], [[z0 / 16, 0], [z1 / 16, 0], [z1 / 16, (fy(z1) - H) / 12], [z0 / 16, (fy(z0) - H) / 12]]); }); }
-    for (var x = -a; x <= a + 0.1; x += a / 5) { var last = null; for (var k = 0; k <= N; k++) { var z = -b + 2 * b * k / N, pt = [x, fy(z) + 0.3, z]; if (last) beam(B, 'steel', last, pt, 0.5); last = pt; } }
+    var xs = hole ? [-a, -hole.x, hole.x, a] : [-a, a];
+    var panel = function (x0, x1, z0, z1, lift) { B.quad(mat, [x0, fy(z0) + lift, z0], [x1, fy(z0) + lift, z0], [x1, fy(z1) + lift, z1], [x0, fy(z1) + lift, z1], [[x0 / 16, 0], [x1 / 16, 0], [x1 / 16, 1], [x0 / 16, 1]]); };
+    for (var i = 0; i < N; i++) {
+      var z0 = -b + 2 * b * i / N, z1 = -b + 2 * b * (i + 1) / N, zm = (z0 + z1) / 2;
+      for (var q = 0; q < xs.length - 1; q++) { var mid = hole && q === 1; if (mid && Math.abs(zm) < hole.z) continue; panel(xs[q], xs[q + 1], z0, z1, 0); }
+      if (hole && Math.abs(zm) < hole.z) [-1, 1].forEach(function (sx) { var w = Math.min(hole.x, a - hole.x * 0.35); panel(sx > 0 ? a - w : -a, sx > 0 ? a : -a + w, z0, z1, 1.4); }); // geparkte Schiebeelemente über den Stirnseiten
+      if (gable) [-a, a].forEach(function (x) { B.quad(gable, [x, H, z0], [x, H, z1], [x, fy(z1), z1], [x, fy(z0), z0], [[z0 / 16, 0], [z1 / 16, 0], [z1 / 16, (fy(z1) - H) / 12], [z0 / 16, (fy(z0) - H) / 12]]); });
+    }
+    for (var x = -a; x <= a + 0.1; x += a / 5) { if (hole && Math.abs(x) < hole.x - 0.1) continue; var last = null; for (var k = 0; k <= N; k++) { var z = -b + 2 * b * k / N, pt = [x, fy(z) + 0.3, z]; if (last) beam(B, 'steel', last, pt, 0.5); last = pt; } }
+    if (hole) [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sz) { beam(B, 'steelDark', [-a, fy(sz * hole.z) + 0.5, sz * hole.z], [a, fy(sz * hole.z) + 0.5, sz * hole.z], 0.6); }); beam(B, 'steelDark', [sx * hole.x, fy(-hole.z) + 0.4, -hole.z], [sx * hole.x, fy(hole.z) + 0.4, hole.z], 0.6); }); // Laufschienen
   };
+
   Arch.prototype.pylon = function (x, z, h, mat, targets, yT) {
     var B = this.B; B.box(mat, x, z, 2.4, 2.4, 0, h, 0, {}); B.box('lamp', x, z, 1.5, 1.5, h, 0.8, 0, {}); this.o.lamps.push([x, h + 1, z, 8]);
     (targets || []).forEach(function (t) { beam(B, 'steel', [x, h - 1.5, z], [t[0], yT, t[1]], 0.32); });
@@ -474,41 +491,90 @@
     B.box(fk, 0, zf + 2, w, 4, 0, hh, 0, { tw: 16, th: 12 }); B.box('steelDark', 0, zf + 5.2, w + 4, 3, hh * 0.72, 0.4, 0, {});
     var nm = String(this.m.name || '').toUpperCase(); if (nm && typeof sign === 'function') { var sw = Math.min(w + 6, Math.max(10, nm.length * 1.15)), sh = Math.min(2.6, sw / 5); sign(B, 'sgArch|' + nm + '|' + this.cols.join(), nm, '#0b1424', '#f8fafc', 0, zf + 4.05, hh + 0.4, sw, sh, 0); }
   };
-  Arch.prototype.arc = function (span, peak, z, mat, th) { var B = this.B, S = 30, prev = null; for (var i = 0; i <= S; i++) { var t = i / S, cur = [-span + 2 * span * t, peak * Math.sin(Math.PI * t)]; if (prev) { [-1, 1].forEach(function (sz) { beam(B, mat, [prev[0], prev[1], z + sz * 1.3], [cur[0], cur[1], z + sz * 1.3], th); beam(B, mat, [prev[0], prev[1] - 1.4, z + sz * 1.3], [cur[0], cur[1] - 1.4, z + sz * 1.3], th); }); if (i % 2) beam(B, 'steel', [prev[0], prev[1], z - 1.3], [cur[0], cur[1] - 1.4, z + 1.3], 0.25); } prev = cur; } return function (x) { var t = (x + span) / (2 * span); return peak * Math.sin(Math.PI * t); }; };
+  Arch.prototype.arc = function (span, peak, z, mat, th) { var B = this.B, S = 30, prev = null; for (var i = 0; i <= S; i++) { var t = i / S, cur = [-span + 2 * span * t, peak * Math.sin(Math.PI * t)]; if (prev) { [-1, 1].forEach(function (sz) { post(B, mat, [prev[0], prev[1], z + sz * 2.4], [cur[0], cur[1], z + sz * 2.4], th * 0.6); post(B, mat, [prev[0], prev[1] - 3, z + sz * 2.4], [cur[0], cur[1] - 3, z + sz * 2.4], th * 0.6); post(B, mat, [cur[0], cur[1], z + sz * 2.4], [cur[0], cur[1] - 3, z + sz * 2.4], 0.25); }); post(B, mat, [prev[0], prev[1], z - 2.4], [cur[0], cur[1] - 3, z + 2.4], 0.25); post(B, mat, [cur[0], cur[1], z - 2.4], [cur[0], cur[1], z + 2.4], 0.25); } prev = cur; } return function (x) { var t = (x + span) / (2 * span); return peak * Math.sin(Math.PI * t); }; };
+  // Vierkantstab zwischen zwei Raumpunkten (auch steil/schräg, anders als beam)
+  function post(B, k, a, b, r) {
+    var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1; d = d.map(function (x) { return x / L; });
+    var u = [d[2], 0, -d[0]], ul = Math.hypot(u[0], u[2]); if (ul < 1e-3) u = [1, 0, 0]; else u = [u[0] / ul, 0, u[2] / ul];
+    var v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    var c = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(function (q) { return [u[0] * q[0] * r + v[0] * q[1] * r, u[1] * q[0] * r + v[1] * q[1] * r, u[2] * q[0] * r + v[2] * q[1] * r]; });
+    for (var i = 0; i < 4; i++) { var e = c[i], f = c[(i + 1) % 4]; B.quad(k, [a[0] + e[0], a[1] + e[1], a[2] + e[2]], [a[0] + f[0], a[1] + f[1], a[2] + f[2]], [b[0] + f[0], b[1] + f[1], b[2] + f[2]], [b[0] + e[0], b[1] + e[1], b[2] + e[2]]); }
+  }
+  // Spitz zulaufende Stütze (Pylon, Turm) als Pyramidenstumpf
+  Arch.prototype.spire = function (x, z, h, r0, r1, mat, lampOn) {
+    var B = this.B, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (var i = 0; i < 4; i++) { var a = c[i], b = c[(i + 1) % 4]; B.quad(mat, [x + a[0] * r0, 0, z + a[1] * r0], [x + b[0] * r0, 0, z + b[1] * r0], [x + b[0] * r1, h, z + b[1] * r1], [x + a[0] * r1, h, z + a[1] * r1]); }
+    B.quad(mat, [x - r1, h, z - r1], [x + r1, h, z - r1], [x + r1, h, z + r1], [x - r1, h, z + r1]);
+    if (lampOn !== false) { B.box('lamp', x, z, r1 * 1.6, r1 * 1.6, h, 1, 0, {}); this.o.lamps.push([x, h + 1.2, z, 10]); }
+  };
+  // Vier getrennte Dachsegmente mit Faltgraten (offene Ecken für Pylone/Türme); outer/inner = halbe Breiten
+  Arch.prototype.segRoof = function (a, b, ia, ib, y0, y1, mat, gap, fold, edgeMat) {
+    if (this.o.noRoof) return; var B = this.B, g = gap || 0;
+    var side = function (O0, O1, I0, I1, n) {
+      var L = function (P, Q, t) { return [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]; };
+      for (var k = 0; k < n; k++) { var t0 = k / n, t1 = (k + 1) / n, tm = (t0 + t1) / 2, o0 = L(O0, O1, t0), o1 = L(O0, O1, t1), om = L(O0, O1, tm), i0 = L(I0, I1, t0), i1 = L(I0, I1, t1), im = L(I0, I1, tm), r = fold || 0;
+        B.quad(mat, [o0[0], y0, o0[1]], [om[0], y0 + r * 0.5, om[1]], [im[0], y1 + r, im[1]], [i0[0], y1, i0[1]]); B.quad(mat, [om[0], y0 + r * 0.5, om[1]], [o1[0], y0, o1[1]], [i1[0], y1, i1[1]], [im[0], y1 + r, im[1]]);
+        if (r) beam(B, 'steel', [om[0], y0 + r * 0.5 + 0.2, om[1]], [im[0], y1 + r + 0.2, im[1]], 0.25); }
+      B.quad(edgeMat || 'steelDark', [I0[0], y1 - 1.6, I0[1]], [I1[0], y1 - 1.6, I1[1]], [I1[0], y1, I1[1]], [I0[0], y1, I0[1]]);
+      B.quad(edgeMat || mat, [O0[0], y0 - 1.2, O0[1]], [O1[0], y0 - 1.2, O1[1]], [O1[0], y0, O1[1]], [O0[0], y0, O0[1]]);
+    };
+    var nL = Math.max(4, Math.round(a / 9)), nS = Math.max(3, Math.round(b / 9));
+    side([-a + g, b], [a - g, b], [-ia, ib], [ia, ib], nL); side([a - g, -b], [-a + g, -b], [ia, -ib], [-ia, -ib], nL);
+    side([a, b - g], [a, -b + g], [ia, ib], [ia, -ib], nS); side([-a, -b + g], [-a, b - g], [-ia, -ib], [-ia, ib], nS);
+  };
+  // Fachwerkträger (Dortmund-Stil) zwischen zwei Punkten in Höhe y
+  Arch.prototype.truss = function (p, q, y, d, mat) { var B = this.B, n = Math.max(4, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 5)); var P = function (t, dy) { return [p[0] + (q[0] - p[0]) * t, y + dy, p[1] + (q[1] - p[1]) * t]; };
+    post(B, mat, P(0, d), P(1, d), 0.45); post(B, mat, P(0, 0), P(1, 0), 0.45); for (var k = 0; k < n; k++) { post(B, mat, P(k / n, 0), P((k + 1) / n, d), 0.25); post(B, mat, P((k + 1) / n, 0), P((k + 1) / n, d), 0.22); } };
+  Arch.prototype.skylights = function (xs, y0, slope, w, d) { if (this.o.noRoof) return; var B = this.B, k = dMat(this.M, 'arSky', function () { return new T.MeshStandardMaterial({ color: '#2f6fb0', emissive: '#6fb8ff', emissiveIntensity: 1.3, roughness: 0.15, metalness: 0.4, side: T.DoubleSide }); }); xs.forEach(function (x) { B.box(k, x, 0, w, d, y0 - slope * (Math.abs(x) + w / 2) - 0.2, 1.1, 0, {}); }); };
+  Arch.prototype.corners = function (a, b, s, h, mat) { var B = this.B; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { B.box(mat, q[0] * a * 0.8, q[1] * b * 0.8, s, s, 0, h, 45, { tw: 8, th: 8, top: true }); }); };
   var dome = function (t) { return Math.sin(t * Math.PI / 2); }, low = function (t) { return 1 - (1 - t) * (1 - t); }, lin = function (t) { return t; };
   var ARCH = {
     // ---- ANPFIFF ----
-    S01: function (A) { var a = A.X + 3, b = A.Y + 3, P = shapePts('rect', a, b, 48), I = shapePts('rect', A.rx + 2, A.rz + 2, 48);
-      A.wall(P, 'darkglass', A.H); A.band(P, A.H * 0.42, 0.9); A.roofRing(P, I, A.H + 0.6, A.H + 2.6, A.white, 1.03);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) { A.pylon(s[0] * (a + 4), s[1] * (b + 4), A.H + 26, 'white', [[s[0] * a * 0.5, s[1] * (A.rz + 4)], [s[0] * (A.rx + 4), s[1] * b * 0.45], [s[0] * a * 0.8, s[1] * b * 0.8]], A.H + 2); });
-      A.entrance(b, 34, 'darkglass'); },
+    S01: function (A) { var a = A.X + 3, b = A.Y + 3, P = shapePts('rect', a, b, 64), ia = A.rx + 2, ib = A.rz + 2; // Vorlage: Eck-Treppentürme mit dunklen Pylonen, silberne Dachsegmente mit Fachwerk-Innenkante
+      A.wall(P, 'curtain', A.H); A.band(P, A.H * 0.42, 0.9); A.columns(P, 9, A.H + 0.3, 'concrete', 1.6, 1.012);
+      var roof = A.silver;
+      A.segRoof(a * 1.02, b * 1.02, ia, ib, A.H + 0.8, A.H + 4.5, roof, 12, 0.8, 'steelDark');
+      if (!A.o.noRoof) { var yT = A.H + 4.6; A.truss([-ia, ib], [ia, ib], yT - 3, 3, 'steelDark'); A.truss([-ia, -ib], [ia, -ib], yT - 3, 3, 'steelDark'); A.truss([ia, -ib], [ia, ib], yT - 3, 3, 'steelDark'); A.truss([-ia, -ib], [-ia, ib], yT - 3, 3, 'steelDark'); }
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) { var x = s[0] * (a - 4), z = s[1] * (b - 4), h = A.H + 30, tw = A.H + 3;
+        A.B.box('concrete', x, z, 12, 12, 0, tw, 0, { tw: 12, th: 12 }); A.B.box(facMat(A.M, 'curtain', A.cols), x + s[0] * 0.2, z + s[1] * 6.05, 5, 0.2, 2, tw - 4, 0, {});
+        A.spire(x, z, h, 3, 1.1, 'steelDark');
+        [[s[0] * a * 0.42, s[1] * ib], [s[0] * ia, s[1] * b * 0.38], [s[0] * a * 0.72, s[1] * ib], [s[0] * ia, s[1] * b * 0.7]].forEach(function (t) { beam(A.B, 'steel', [x, h - 2, z], [t[0], A.H + 4.8, t[1]], 0.22); }); });
+      A.entrance(b, 34, 'curtain'); },
     S02: function (A) { var P = sEll(A.X * 1.08, A.Y * 1.12, 3.4, 64), top = A.H + 3, mid = top * 0.55, I = sEll(A.rx + 2, A.rz + 2, 3.4, 64);
       var k = dMat(A.M, 'arCushion|' + A.c0, function () { var t = lookTex('kissen', A.cols); return new T.MeshStandardMaterial({ map: t.map, emissiveMap: t.em, emissive: '#ffffff', emissiveIntensity: 1.15, roughness: 0.4, side: T.DoubleSide }); });
-      ringWall(A.B, k, P, 0, mid, 0.93, 1, 14, 12); ringWall(A.B, k, P, mid, top, 1, 0.92, 14, 12);
+      ringWall(A.B, k, P, 0, mid, 0.93, 1, 26, 22); ringWall(A.B, k, P, mid, top, 1, 0.92, 26, 22);
       if (!A.o.noRoof) { ringFlat(A.B, k, P.map(function (p) { return [p[0] * 0.92, p[1] * 0.92]; }), I, top, top + 1.2); ringWall(A.B, A.glow, I, top + 0.6, top + 1.3, 1, 1, 20, 1); }
       A.wall(sEll(A.X * 1.0, A.Y * 1.04, 3.4, 64), 'curtain', 3.2); },
-    S03: function (A) { var a = A.X + 2, b = A.Y + 2, P = shapePts('rect', a, b, 48), I = shapePts('rect', A.rx + 2, A.rz + 2, 48);
-      A.wall(P, 'industrial', A.H); A.roofRing(P, I, A.H + 0.6, A.H + 2.2, A.dark, 1.03);
-      if (!A.o.noRoof) for (var i = 0; i < P.length; i++) { var p = P[i], q = P[(i + 1) % P.length]; beam(A.B, A.club, [p[0] * 1.03, A.H + 0.8 + (i % 2 ? 2.4 : 0), p[1] * 1.03], [q[0] * 1.03, A.H + 0.8 + (i % 2 ? 0 : 2.4), q[1] * 1.03], 0.4); }
-      [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].forEach(function (s) { var x = s[0] * (a + 4), z = s[1] * (b + 5); A.pylon(x, z, A.H + 24, A.club, [[x * 0.85, s[1] * (A.rz + 4)], [x * 0.6 + (s[0] ? 0 : 20), s[1] * (A.rz + 4)], [x * 0.6 - (s[0] ? 0 : 20), s[1] * (A.rz + 4)]], A.H + 2); });
+    S03: function (A) { var a = A.X + 2, b = A.Y + 2, P = shapePts('rect', a, b, 64), ia = A.rx + 2, ib = A.rz + 2;
+      A.wall(P, 'industrial', A.H); A.columns(P, 10, A.H, A.club, 0.8, 1.012);
+      A.segRoof(a * 1.02, b * 1.02, ia, ib, A.H + 0.6, A.H + 3.6, A.silver, 0, 0.6, 'steelDark');
+      if (!A.o.noRoof) { var yT = A.H + 4.2; [[-1, 1], [1, 1]].forEach(function () {}); var tx = ia + 3, tz = ib + 3; A.truss([-tx, tz], [tx, tz], yT, 4.5, 'white'); A.truss([-tx, -tz], [tx, -tz], yT, 4.5, 'white'); A.truss([tx, -tz], [tx, tz], yT, 4.5, 'white'); A.truss([-tx, -tz], [-tx, tz], yT, 4.5, 'white'); }
+      [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].forEach(function (s) { var x = s[0] * (a + 3), z = s[1] * (b + 3), h = A.H + 26, sp = s[0] ? [0, 1] : [1, 0];
+        [-1, 1].forEach(function (l) { post(A.B, A.club, [x + l * sp[0] * 9, 0, z + l * sp[1] * 9], [x, h, z], 1.1); }); post(A.B, A.club, [x - sp[0] * 6, h * 0.34, z - sp[1] * 6], [x + sp[0] * 6, h * 0.34, z + sp[1] * 6], 0.8); post(A.B, A.club, [x - sp[0] * 3, h * 0.67, z - sp[1] * 3], [x + sp[0] * 3, h * 0.67, z + sp[1] * 3], 0.7);
+        A.B.box('lamp', x, z, 1.6, 1.6, h, 1, 0, {}); A.o.lamps.push([x, h + 1, z, 8]);
+        [[x * 0.8 + (s[0] ? 0 : 18), s[1] * (ib + 4)], [x * 0.8 - (s[0] ? 0 : 18), s[1] * (ib + 4)], [s[0] ? s[0] * (ia + 4) : 0, s[1] * b * 0.6]].forEach(function (t) { beam(A.B, 'steel', [x, h - 1, z], [t[0], A.H + 8, t[1]], 0.3); }); });
       A.entrance(b, 28, 'industrial'); },
     S04: function (A) { var a = A.X * 1.08, b = A.Y * 1.1, P = shapePts('oval', a, b, 60), I = shapePts('oval', A.rx + 3, A.rz + 3, 60);
-      A.wall(P, 'curtain', A.H); A.roofRing(P, I, A.H + 0.8, A.H + 3.2, A.white, 1.04);
-      if (!A.o.noRoof) for (var i = 0; i < 12; i++) { var k = Math.floor(i * 60 / 12), p = P[k], mx = p[0] * 1.1, mz = p[1] * 1.1, mh = A.H + 20; beam(A.B, 'white', [mx, 0, mz], [p[0] * 1.02, mh, p[1] * 1.02], 0.9); beam(A.B, 'steel', [p[0] * 1.02, mh, p[1] * 1.02], [I[k][0], A.H + 3.2, I[k][1]], 0.28); beam(A.B, 'steel', [p[0] * 1.02, mh, p[1] * 1.02], [I[(k + 3) % 60][0], A.H + 3.2, I[(k + 3) % 60][1]], 0.22); A.o.lamps.push([p[0] * 1.02, mh + 0.6, p[1] * 1.02, 5]); }
+      A.wall(P, 'curtain', A.H); A.columns(P, 7, A.H, 'concrete', 1.1, 1.01); A.roofRing(P, I, A.H + 0.8, A.H + 3.2, A.white, 1.04);
+      if (!A.o.noRoof) for (var r9 = 0; r9 < 60; r9 += 2) beam(A.B, 'steel', [P[r9][0] * 1.04, A.H + 1, P[r9][1] * 1.04], [I[r9][0], A.H + 3.4, I[r9][1]], 0.22);
+      if (!A.o.noRoof) for (var i = 0; i < 14; i++) { var k = Math.floor(i * 60 / 14), p = P[k], mx = p[0] * 1.06, mz = p[1] * 1.06, mh = A.H + 22; A.spire(mx, mz, mh, 1.5, 0.8, 'white', false); [-3, 0, 3].forEach(function (dk) { var t = I[(k + dk + 60) % 60]; beam(A.B, 'steel', [mx, mh - 1, mz], [t[0], A.H + 3.2, t[1]], 0.22); }); }
       A.entrance(b, 30, 'curtain'); },
-    S05: function (A) { var a = A.X + 3, b = A.Y + 3, P = shapePts('rect', a, b, 48), I = shapePts('rect', A.rx + 2, A.rz + 2, 48);
-      A.wall(P, 'redpanel', A.H); A.roofRing(P, I, A.H + 0.6, A.H + 2.4, A.white, 1.03);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) { A.tower(s[0] * (a + 2), s[1] * (b + 2), A.H + 30, 'white', [[0, s[1] * (A.rz + 4)], [s[0] * (A.rx + 4), 0], [s[0] * a * 0.5, s[1] * (A.rz + 4)]], A.H + 2.4); });
-      if (!A.o.noRoof) [-0.6, -0.2, 0.2, 0.6].forEach(function (f) { [-1, 1].forEach(function (sz) { A.flag(f * a, sz * b * 1.02, A.H + 9, A.c0); }); });
+    S05: function (A) { var a = A.X + 3, b = A.Y + 3, P = shapePts('rect', a, b, 64), ia = A.rx + 2, ib = A.rz + 2;
+      A.wall(P, 'redpanel', A.H); A.columns(P, 8, A.H + 0.5, 'white', 1.3, 1.012);
+      A.segRoof(a * 1.02, b * 1.02, ia, ib, A.H + 0.8, A.H + 5, A.white, 10, 2.2);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) { var x = s[0] * (a - 3), z = s[1] * (b - 3), h = A.H + 34; A.spire(x, z, h * 0.8, 3.6, 2.2, 'white', false); A.spire(x, z, h, 2.2, 0.4, 'white');
+        for (var y = 8; y < h * 0.8; y += 8) A.B.box('steelDark', x, z, 7.4, 7.4, y, 0.5, 0, {});
+        [[0, s[1] * (ib + 5)], [s[0] * (ia + 5), 0], [s[0] * a * 0.5, s[1] * (ib + 5)], [s[0] * (ia + 5), s[1] * b * 0.5]].forEach(function (t) { beam(A.B, 'steel', [x, h - 6, z], [t[0], A.H + 5.4, t[1]], 0.28); }); });
+      if (!A.o.noRoof) [-0.7, -0.35, 0, 0.35, 0.7].forEach(function (f) { [-1, 1].forEach(function (sz) { A.flag(f * a, sz * ib * 1.02, A.H + 13, A.c0); }); });
       A.entrance(b, 30, 'redpanel'); },
     S06: function (A) { var a = A.X * 1.1, b = A.Y * 1.12, P = shapePts(2.4, a, b, 64), I = shapePts(2.4, A.rx + 3, A.rz + 3, 64);
-      A.wall(P, 'stone', A.H - 0.5); A.columns(P, 8.5, A.H + 0.4, 'concrete', 1.6, 1.055); A.roofRing(P, I, A.H + 0.8, A.H + 2.6, A.metal, 1.08); A.band(P.map(function (p) { return [p[0] * 1.08, p[1] * 1.08]; }), A.H + 0.2, 0.6, A.dark);
+      A.wall(P, 'curtain', A.H - 0.5); A.columns(P, 6.5, A.H + 0.6, 'concrete', 2, 1.05); A.roofRing(P, I, A.H + 0.9, A.H + 2.8, A.white, 1.08); A.band(P.map(function (p) { return [p[0] * 1.08, p[1] * 1.08]; }), A.H + 0.2, 0.6, A.dark);
       A.entrance(b * 1.05, 26, 'stone', 6); },
     S07: function (A) { var a = A.X + 3, b = A.Y + 3, P = shapePts('rect', a, b, 48);
-      A.wall(P, 'darkglass', A.H); A.band(P, A.H * 0.28, 1.2); A.band(P, A.H - 1.2, 0.6); A.barrel(a, b, 15, A.metal, A.metal);
+      A.wall(P, 'darkglass', A.H); A.band(P, A.H * 0.28, 1.2); A.band(P, A.H - 1.2, 0.6); A.barrel(a, b, 15, A.metal, A.metal, A.m.roofClosed ? null : { x: A.rx * 0.9, z: A.rz * 0.92 });
       A.entrance(b, 36, 'darkglass'); },
     S08: function (A) { var a = A.X * 1.1, b = A.Y * 1.12, P = shapePts(2.8, a, b, 64), I = shapePts(2.8, A.rx + 3, A.rz + 3, 64);
-      A.wall(P, 'lattice', A.H, 0, 1.1); A.band(P, A.H * 0.33, 1.6); A.wall(P.map(function (p) { return [p[0] * 0.985, p[1] * 0.985]; }), 'curtain', A.H * 0.32); A.roofRing(P, I, A.H + 0.6, A.H + 2.4, A.dark, 1.03);
+      A.wall(P, 'lattice', A.H, 0, 1.1); A.band(P, A.H * 0.33, 1.6); A.band(P, A.H - 0.4, 1.2); A.wall(P.map(function (p) { return [p[0] * 0.985, p[1] * 0.985]; }), 'curtain', A.H * 0.32); A.roofRing(P, I, A.H + 0.6, A.H + 2.4, A.metal, 1.03);
       A.entrance(b, 30, 'curtain'); },
     S09: function (A) { var a = A.X + 2, b = A.Y + 2, P = shapePts(3.6, a, b, 56), I = shapePts(3.6, A.rx + 2, A.rz + 2, 56), wh = Math.max(12, A.H - 2);
       A.wall(P, 'brickarch', wh); A.roofRing(P, I, wh + 0.6, A.H + 1.6, 'concrete', 1.02);
@@ -521,45 +587,46 @@
       A.entrance(b, 30, 'curtain'); },
     // ---- ANWURF (Außenansicht immer voll überdacht; Innenansicht blendet das Dach aus) ----
     H01: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
-      A.wall(P, 'metal', A.H); A.cap(P, A.dark, A.H + 0.8, lin);
-      if (!A.o.noRoof) [-0.5, -0.17, 0.17, 0.5].forEach(function (f) { A.B.box('glassFacade', f * a * 1.6, 0, a * 0.22, b * 0.5, A.H + 0.5, 0.9, 0, {}); });
+      A.wall(P, 'wood', A.H); A.cap(P, A.silver, A.H + 3, lin); A.skylights([-0.6 * a, -0.2 * a, 0.2 * a, 0.6 * a], A.H + 3.1, 3 / a, a * 0.16, b * 0.35);
+      A.B.box(facMat(A.M, 'metal', A.cols), -a + 6, b - 6, 12, 12.4, 0, A.H + 0.4, 0, { tw: 16, th: 12 });
       A.entrance(b, a * 0.9, 'curtain', A.H * 0.7); },
     H02: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
-      A.wall(P, 'metal', A.H); A.cap(P, A.metal, A.H + 1, lin);
-      var gf = facMat(A.M, 'curtain', A.cols); A.B.quad(gf, [-a * 0.98, 0, b + 0.25], [a * 0.98, 0, b + 0.25], [a * 0.98, A.H - 0.6, b + 0.25], [-a * 0.98, A.H - 0.6, b + 0.25], [[0, 0], [a / 8, 0], [a / 8, (A.H - 0.6) / 12], [0, (A.H - 0.6) / 12]]);
-      if (!A.o.noRoof) [-0.45, 0, 0.45].forEach(function (f) { A.B.box('glassFacade', f * a * 1.7, -b * 0.1, a * 0.3, b * 0.35, A.H + 0.8, 1.1, 0, {}); });
+      A.wall(P, 'metal', A.H); A.cap(P, A.silver, A.H + 3, lin); A.skylights([-0.45 * a, 0, 0.45 * a], A.H + 3.1, 3 / a, a * 0.22, b * 0.3);
+      var gf = facMat(A.M, 'curtain', A.cols); A.B.quad(gf, [-a * 0.7, 0, b + 0.25], [a * 0.7, 0, b + 0.25], [a * 0.7, A.H - 0.6, b + 0.25], [-a * 0.7, A.H - 0.6, b + 0.25], [[0, 0], [a / 11, 0], [a / 11, (A.H - 0.6) / 12], [0, (A.H - 0.6) / 12]]);
       A.entrance(b, a * 0.6, 'curtain', 5); },
     H03: function (A) { var a = A.X * 1.06, b = A.Y * 1.06, P = shapePts('round', a, b, 48);
       A.wall(P, 'curtain', A.H * 0.45); A.wall(P, 'darkglass', A.H, A.H * 0.45); A.band(P, A.H * 0.45, 1.2); A.band(P, A.H - 0.8, 0.5);
-      A.cap(P, A.metal, A.H + 7, low); A.ribs(P, 16, A.H + 7, low); A.entrance(b, a * 0.7, 'curtain', 6); },
+      var ey3 = function (i) { var t = (i + 0.5) / 48 * Math.PI * 2; return A.H + 2.5 * Math.abs(Math.sin(t)); }; A.cap(P, A.silver, A.H + 5, low, ey3); A.ribs(P, 20, A.H + 5, low); if (!A.o.noRoof) for (var i3 = 0; i3 < 48; i3++) { var j3 = (i3 + 1) % 48; post(A.B, A.glow, [P[i3][0] * 1.01, ey3(i3) - 0.6, P[i3][1] * 1.01], [P[j3][0] * 1.01, ey3(j3) - 0.6, P[j3][1] * 1.01], 0.45); }
+      A.corners(a, b, 9, A.H + 1.5, 'concrete'); A.entrance(b, a * 0.7, 'curtain', 6); },
     H04: function (A) { var a = A.X * 1.08, b = A.Y * 1.08, P = shapePts(3.2, a, b, 48);
       A.wall(P, 'curtain', A.H); A.band(P, A.H * 0.3, 0.8); A.band(P, A.H - 1, 0.6);
-      A.cap(P, A.white, A.H + 5, low);
-      var span = a + 12, peak = A.H + 30, f = A.arc(span, peak, 0, 'white', 1.1);
+      A.cap(P, A.silver, A.H + 4, low); A.band(P, A.H * 0.55, 0.9);
+      var span = a + 10, peak = A.H + 26, f = A.arc(span, peak, 0, 'white', 1.4);
       for (var x = -a * 0.8; x <= a * 0.8; x += a / 5) { [-1, 1].forEach(function (sz) { beam(A.B, 'steel', [x, f(x) - 1.4, 0], [x, A.H + 4, sz * b * 0.7], 0.2); }); }
       [-1, 1].forEach(function (sx) { A.B.box('concreteDark', sx * span, 0, 6, 6, 0, 3, 0, {}); });
       A.entrance(b, a * 0.7, 'curtain', 6); },
     H05: function (A) { var a = A.X * 1.08, b = A.Y * 1.08, P = shapePts(3.6, a, b, 56);
-      A.wall(P, 'lattice', A.H, 0, 1.25); A.wall(P.map(function (p) { return [p[0] * 0.985, p[1] * 0.985]; }), 'curtain', A.H * 0.3);
-      A.cap(P, A.white, A.H + 4, low); A.band(P, A.H + 0.1, 0.6); A.entrance(b, a * 0.6, 'curtain', 5); },
+      A.wall(P, 'lattice', A.H, 0, 1.8); A.wall(P.map(function (p) { return [p[0] * 0.985, p[1] * 0.985]; }), 'curtain', A.H * 0.3);
+      A.cap(P, A.silver, A.H + 4, low); A.ribs(P, 28, A.H + 4, low, 'white'); A.band(P, A.H + 0.1, 0.8); A.entrance(b, a * 0.6, 'curtain', 5); },
     H06: function (A) { var a = A.X * 1.28, b = A.Y * 1.28, P = shapePts(2, a, b, 64), top = A.H + Math.min(a, b) * 0.32;
       A.wall(P, 'curtain', A.H); A.columns(P, 7, A.H + 0.3, A.club, 1.2, 1.015); A.band(P, A.H - 0.2, 0.8, A.club);
       A.cap(P, A.metal, top, dome); A.ribs(P, 24, top, dome, A.dark);
       if (!A.o.noRoof) { A.B.box('glassFacade', 0, 0, 6, 6, top - 0.2, 1.6, 0, {}); }
       A.entrance(b, a * 0.5, 'curtain', 5.5); },
     H07: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
-      A.wall(P, 'geo', A.H, 0, 1); A.cap(P, A.dark, A.H + 0.6, lin); A.band(P, A.H - 0.3, 0.6);
+      A.wall(P, 'darkglass', A.H); A.cap(P, A.silver, A.H + 1.2, lin); A.skylights([-0.3 * a, 0.3 * a], A.H + 1.3, 1.2 / a, a * 0.4, b * 0.12); A.band(P, A.H - 0.3, 0.6);
+      var gk = facMat(A.M, 'geo', A.cols, 1.1); A.B.quad(gk, [a * 0.05, 0.5, b + 0.3], [a * 0.95, 0.5, b + 0.3], [a * 0.95, A.H - 0.5, b + 0.3], [a * 0.05, A.H - 0.5, b + 0.3], [[0, 0], [a / 9, 0], [a / 9, A.H / 9], [0, A.H / 9]]); A.B.quad(gk, [-a - 0.3, 0.5, -b * 0.9], [-a - 0.3, 0.5, b * 0.1], [-a - 0.3, A.H - 0.5, b * 0.1], [-a - 0.3, A.H - 0.5, -b * 0.9], [[0, 0], [b / 9, 0], [b / 9, A.H / 9], [0, A.H / 9]]);
       A.entrance(b, a * 0.55, 'darkglass', 7); },
     H08: function (A) { var a = A.X, b = A.Y, P = shapePts('rect', a, b, 64);
       A.wall(P, 'curtain', A.H); A.barrel(a, b, Math.min(12, b * 0.4), A.metal, facMat(A.M, 'curtain', A.cols)); A.entrance(b, a * 0.6, 'curtain', 6); },
     H09: function (A) { var a = A.X * 1.12, b = A.Y * 1.12, P = shapePts('oval', a, b, 56);
-      A.wall(P, 'ledlines', A.H, 0, 1.1); var P2 = P.map(function (p) { return [p[0] * 1.04, p[1] * 1.04]; }); A.cap(P2, A.metal, A.H + 6, low); A.ribs(P2, 20, A.H + 6, low, A.dark);
+      A.wall(P, 'ledlines', A.H, 0, 1.1); var P2 = P.map(function (p) { return [p[0] * 1.04, p[1] * 1.04]; }); A.cap(P2, A.silver, A.H + 3.5, function (t) { return Math.min(1, t * 2.2); }); if (!A.o.noRoof) ringWall(A.B, 'steelDark', P2.map(function (p) { return [p[0] * 1.002, p[1] * 1.002]; }), A.H - 0.8, A.H + 0.2, 1, 1, 20, 1);
       A.entrance(b, a * 0.6, 'curtain', 6); },
     H10: function (A) { var a = A.X * 1.12, b = A.Y * 1.12, P = shapePts(2.8, a, b, 64), H = A.H;
-      var ey = function (i) { var t = (i + 0.5) / 64 * Math.PI * 2; return H + 3.5 * Math.sin(2 * t + 0.7); };
+      var ey = function (i) { var t = (i + 0.5) / 64 * Math.PI * 2; return H + 5 * Math.sin(2 * t + 0.7); };
       var fk = facMat(A.M, 'curtain', A.cols);
       for (var i = 0; i < 64; i++) { var j = (i + 1) % 64; if (A.cut((P[i][1] + P[j][1]) / 2)) { A.B.quad(fk, [P[i][0], 0, P[i][1]], [P[j][0], 0, P[j][1]], [P[j][0], 3.2, P[j][1]], [P[i][0], 3.2, P[i][1]]); continue; } A.B.quad(fk, [P[i][0], 0, P[i][1]], [P[j][0], 0, P[j][1]], [P[j][0], ey(j), P[j][1]], [P[i][0], ey(i), P[i][1]], [[0, 0], [1, 0], [1, ey(j) / 12], [0, ey(i) / 12]]);
-        [0.35, 0.62, 0.9].forEach(function (f) { beam(A.B, A.glow, [P[i][0] * 1.006, ey(i) * f, P[i][1] * 1.006], [P[j][0] * 1.006, ey(j) * f, P[j][1] * 1.006], 0.25); }); }
+        [0.3, 0.55, 0.8, 0.97].forEach(function (f) { post(A.B, A.glow, [P[i][0] * 1.008, ey(i) * f, P[i][1] * 1.008], [P[j][0] * 1.008, ey(j) * f, P[j][1] * 1.008], 0.35); }); }
       A.cap(P, A.white, H + 8, low, ey); A.entrance(b, a * 0.6, 'curtain', 6); }
   };
   function archOn(m) { return !!(m && ARCH[m.look]); }

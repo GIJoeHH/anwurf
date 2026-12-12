@@ -1,5 +1,5 @@
 /* ANWURF! – Service Worker für den Offline-Betrieb (automatisch erzeugt von web/deploy.sh, nicht von Hand ändern) */
-const VERSION = '135d5579f4';
+const VERSION = 'ed00a0caf2';
 const CACHE = 'anwurf-' + VERSION;
 const CORE = [
   './',
@@ -14,6 +14,16 @@ const CORE = [
   './img/cel/hb_meister2.jpg',
   './img/cel/hb_pokal1.jpg',
   './img/cel/meister1.jpg',
+  './img/designs/H01.jpg',
+  './img/designs/H02.jpg',
+  './img/designs/H03.jpg',
+  './img/designs/H04.jpg',
+  './img/designs/H05.jpg',
+  './img/designs/H06.jpg',
+  './img/designs/H07.jpg',
+  './img/designs/H08.jpg',
+  './img/designs/H09.jpg',
+  './img/designs/H10.jpg',
   './img/events/ev_contract_signing_01.avif',
   './img/events/ev_contract_signing_01.jpg',
   './img/events/ev_fanclub_meeting_01.jpg',

@@ -26,7 +26,7 @@
   for (var i = 1; i < G.TD.length; i++) G.HIN[i] = G.HIN[i - 1] + G.TD[i - 1] * G.rake + G.band;
   SM.AREAS = ['N', 'S', 'W', 'E', 'NW', 'NE', 'SW', 'SE'];
   SM.CORNERS = ['NW', 'NE', 'SW', 'SE'];
-  SM.AREA_NAMES = { N: 'Nordtribüne', S: 'Südtribüne', W: 'Westtribüne', E: 'Osttribüne', NW: 'Ecke Nordwest', NE: 'Ecke Nordost', SW: 'Ecke Südwest', SE: 'Ecke Südost' };
+  SM.AREA_NAMES = { N: 'Nordtribüne', S: 'Südtribüne', W: 'Westtribüne', E: 'Osttribüne', NW: 'Ecke 1 (Nordwest)', NE: 'Ecke 2 (Nordost)', SW: 'Ecke 4 (Südwest)', SE: 'Ecke 3 (Südost)' };
   SM.AREA_SUB = { N: 'Haupttribüne', S: 'Gegengerade', W: 'Fanblock West', E: 'Fanblock Ost' };
   SM.CORNER_SIGN = { NW: [-1, -1], NE: [1, -1], SW: [-1, 1], SE: [1, 1] };
   SM.CORNER_SIDES = { NW: ['N', 'W'], NE: ['N', 'E'], SW: ['S', 'W'], SE: ['S', 'E'] };
@@ -329,7 +329,7 @@
       if (on || hl) g += '<polygon points="' + pts(fp) + '" fill="' + (hl ? 'rgba(56,189,248,.18)' : 'rgba(251,191,36,.12)') + '" stroke="' + (hl ? '#38bdf8' : '#fbbf24') + '" stroke-width=".55" filter="url(#spGlow)" pointer-events="none"/>';
       if (x.guest) g += '<polygon class="guest" points="' + pts(fp) + '" fill="none" stroke="#ef4444" stroke-width=".45" data-gx="' + m.guest.center[0] + '" data-gy="' + m.guest.center[1] + '"/>';
       // Beschriftung
-      var c = x.center, lab = x.id + (x.guest ? ' · GÄSTE' : x.cap ? ' · ' + fmtN(x.cap) : '') + (x.job ? ' 🚧' : '');
+      var c = x.center, lab = ({ NW: 'Ecke 1', NE: 'Ecke 2', SE: 'Ecke 3', SW: 'Ecke 4' }[x.id] || x.id) + (x.guest ? ' · GÄSTE' : x.cap ? ' · ' + fmtN(x.cap) : '') + (x.job ? ' 🚧' : '');
       var fs = x.side === 'C' ? 1.5 : 1.9, wpx = lab.length * fs * 0.56 + 1.6;
       g += '<g class="lbl" pointer-events="none"><rect x="' + r1(c[0] - wpx / 2) + '" y="' + r1(c[1] - fs * 0.85) + '" width="' + r1(wpx) + '" height="' + r1(fs * 1.55) + '" rx="' + r1(fs * 0.5) + '" fill="' + (x.guest ? 'rgba(127,29,29,.88)' : 'rgba(11,20,36,.78)') + '"/>' +
         '<text x="' + c[0] + '" y="' + r1(c[1] + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (x.guest ? '#fecaca' : '#fff') + '">' + lab + '</text></g>';

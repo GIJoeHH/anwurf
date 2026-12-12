@@ -204,7 +204,7 @@
     var fanCare = [0.97, 1, 1.04][home.budgets.fans];
     var mkt = [0.98, 1, 1.03][home.budgets.marketing];
     var trustF = 0.9 + (home.fanTrust != null ? home.fanTrust : 60) / 500; // Fanvertrauen
-    var promoF = home.ticketPromo > 0 ? 1.05 : 1;
+    var promoF = (home.ticketPromo > 0 ? 1.05 : 1) * (home.nbHype > 0 ? 1.08 : 1); // Neubau-Effekt: eine Saison lang mehr Zuschauer
     var demand = home.fans * 1.05 * leagueF * sport * oppF * derby * friendF * compF * attrF * fanCare * mkt * trustF * promoF;
     var parts = E.capacityParts(home), ref = E.refPrices[home.league], prices = home.tickets;
     if (home.blockedArea && comp !== 'final') { parts = { steh: Math.round(parts.steh * 0.8), sitz: Math.round(parts.sitz * 0.8), vip: parts.vip, biz: parts.biz }; }

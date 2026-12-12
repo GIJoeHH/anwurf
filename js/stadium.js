@@ -14,8 +14,8 @@
     { id: 'S1', side: 'S', kind: 'long', n: 'Gegengerade A' }, { id: 'S2', side: 'S', kind: 'long', n: 'Gegengerade B' }, { id: 'S3', side: 'S', kind: 'long', n: 'Gegengerade C' },
     { id: 'W1', side: 'W', kind: 'goal', n: 'Fanblock West 1' }, { id: 'W2', side: 'W', kind: 'goal', n: 'Fanblock West 2' },
     { id: 'E1', side: 'E', kind: 'goal', n: 'Fanblock Ost 1' }, { id: 'E2', side: 'E', kind: 'goal', n: 'Fanblock Ost 2' },
-    { id: 'NW', side: 'C', kind: 'corner', n: 'Ecke Nordwest' }, { id: 'NE', side: 'C', kind: 'corner', n: 'Ecke Nordost' },
-    { id: 'SW', side: 'C', kind: 'corner', n: 'Ecke Südwest' }, { id: 'SE', side: 'C', kind: 'corner', n: 'Ecke Südost' }
+    { id: 'NW', side: 'C', kind: 'corner', n: 'Ecke 1 (Nordwest)' }, { id: 'NE', side: 'C', kind: 'corner', n: 'Ecke 2 (Nordost)' },
+    { id: 'SW', side: 'C', kind: 'corner', n: 'Ecke 4 (Südwest)' }, { id: 'SE', side: 'C', kind: 'corner', n: 'Ecke 3 (Südost)' }
   ];
   SP.BASE = { long: [400, 520, 600, 720, 820], goal: [480, 600, 680, 780, 860], corner: [180, 260, 360, 440, 520] }; // Stehplatz-Äquivalent je Rang (Halle)
   SP.TYPES = {

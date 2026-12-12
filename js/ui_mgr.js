@@ -341,6 +341,7 @@
         '.nb-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}.nb-step{display:flex;align-items:center;gap:7px;justify-content:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:12.5px;color:var(--muted);height:auto;white-space:normal;text-align:left}',
         '.nb-step i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--fg,#fff);font-size:12px;flex:none}.nb-step.on{border-color:var(--green);color:inherit;box-shadow:0 0 0 1px var(--green) inset}.nb-step.on i,.nb-step.done i{background:var(--green);color:#fff}',
         '.nb-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center;margin:0 0 12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px}.nb-hero img{width:100%;border-radius:9px;display:block;aspect-ratio:268/163;object-fit:cover}.nb-hero small{display:block;font-size:11px;color:var(--muted)}.nb-hero b{display:block;font-size:17px;margin:2px 0 4px}.nb-hero span{font-size:12.5px;color:var(--muted)}',
+        '.nb-prep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media (max-width:640px){.nb-prep{grid-template-columns:1fr}}',
         '.nb-nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}.nb-over{width:100%;border-collapse:collapse;font-size:12.5px}.nb-over th{text-align:left;font-weight:600;padding:5px 8px 5px 0;white-space:nowrap;vertical-align:top}.nb-over td{padding:5px 6px;border-top:1px solid var(--line)}.nb-over th{border-top:1px solid var(--line)}',
         '@media (max-width:640px){.nb-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.nb-hero{grid-template-columns:1fr}}'
       ].join('');
@@ -352,7 +353,7 @@
       var head = '<p class="muted small" style="margin-top:0">Baupreise steigen jedes Jahr (aktuell ' + (idx > 1.0005 ? '+' + Math.round((idx - 1) * 100) + ' % seit Saison ' + st.priceBase : 'Basisjahr ' + st.priceBase) + '). Ein Neubau entsteht nebenan – gespielt wird bis zur Eröffnung ' + (HB ? 'in der alten Halle' : 'im alten Stadion') + '. Anzahlung 20 %, der Rest wird wöchentlich während der Bauzeit abgebucht.</p>';
       if (b) {
         var pm = SM ? SM.build(c, { plan: b.plan }) : null;
-        return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau im Bau</h2>' + head + '<div class="nb-grid"><div><div class="mx-it"><b>' + esc(b.n) + '</b> · ' + R.fmtNum(b.cap) + ' Plätze<div class="small" style="margin:6px 0">' + U.bar(b.total - b.weeks, b.total) + '</div><div class="small">Noch ' + b.weeks + ' von ' + b.total + ' Wochen · bezahlt ' + money(b.paid) + ' von ' + money(b.cost) + ' · ' + money(b.per) + ' pro Woche</div></div></div>' +
+        return '<div class="panel"><h2>' + lc('hammer', 17) + ' Neubau im Bau</h2>' + head + '<div class="nb-grid"><div><div class="mx-it"><b>' + esc(b.n) + '</b> · ' + R.fmtNum(b.cap) + ' Plätze<div class="small" style="margin:6px 0">' + U.bar(b.total - b.weeks, b.total) + '</div><div class="small">Noch ' + b.weeks + ' von ' + b.total + ' Wochen · bezahlt ' + money(b.paid) + ' von ' + money(b.cost) + ' · ' + money(b.per) + ' pro Woche</div>' + (b.protest ? '<div class="small" style="margin-top:4px">🪧 Anwohnerprotest: ' + (!b.protest.done ? 'offen' : b.protest.done === 'karten' ? 'mit Freikarten beigelegt' : b.protest.done === 'geld' ? 'mit Entschädigung beigelegt' : b.protest.res && b.protest.res.win ? 'vor Gericht gewonnen' : 'vor Gericht verloren (Baustopp)') + '</div>' : '') + (b.prep && (b.prep.study || b.prep.fans) ? '<div class="small muted">' + [b.prep.study ? 'Machbarkeitsstudie' : '', b.prep.fans ? 'Fans beteiligt (' + b.prep.support + ' % Zustimmung)' : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</div></div>' +
           (pm && S3 && S3.host ? '<div class="nb-prev">' + S3.host('nbprev', { kind: 'lite', model: pm, cam: 'aussen', interactive: true, ratio: '16/10', resetView: false, fallback: '<div class="splan-wrap">' + SM.planSVG(pm) + '</div>' }) + '</div>' : '') + '</div></div>';
       }
       var d = SPx.nbDraft(c), q = SPx.nbQuote(st, c, d), cap0 = E.capacity(c), afford = c.cash >= q.down, ar = HB ? 'Halle' : 'Stadion';
@@ -381,7 +382,14 @@
       var over = '<div class="nb-sec"><h3>' + lc('circle-check', 15) + ' Übersicht</h3>' + hero + '<table class="nb-over"><tbody>' +
         SPx.NB_AREAS.map(function (a) { var l = d[a.k] || []; return '<tr><th>' + esc(a.n) + '</th><td>' + (l.length ? l.map(TNn).join(' · ') : '<span class="muted">keine Tribüne</span>') + '</td><td>' + R.fmtNum(q.areas[a.k] || 0) + '</td></tr>'; }).join('') +
         '<tr><th>Farben</th><td colspan="2"><span class="nb-sw" style="background:' + col[0] + '"></span> <span class="nb-sw" style="background:' + col[1] + '"></span></td></tr><tr><th>Name</th><td colspan="2">' + esc(q.n) + '</td></tr><tr><th>Bauweise</th><td colspan="2">' + (d.pace === 'express' ? 'Express' : 'Normal') + ' · ' + q.weeks + ' Wochen</td></tr></tbody></table></div>';
-      f = step === 1 ? hero + secDesign : step === 2 ? secPreset + secRanks : step === 3 ? secColors + secName + secPace : over;
+      // Vorbereitung vor dem Spatenstich: Machbarkeitsstudie und Fanforum (freiwillig)
+      var pr = c.nbPrep || {}, sc = SPx.nbStudyCost(st, c), fcst = SPx.nbFansCost(st, c);
+      var prep = '<div class="nb-sec"><h3>' + lc('circle-check', 15) + ' Vorbereitung <small>freiwillig, vor dem Spatenstich</small></h3><div class="nb-prep">' +
+        '<div class="mx-it"><b>📐 Machbarkeitsstudie</b><div class="small muted">Gutachter prüfen Kosten, Verkehr und Lärm. Senkt das Risiko von Anwohnerprotesten und stärkt die Position vor Gericht.</div>' +
+        (pr.study ? '<div class="small" style="margin-top:6px">Protestrisiko: <b class="' + (pr.study.risk >= 35 ? 'neg' : 'pos') + '">' + pr.study.risk + ' %</b> · ' + esc(pr.study.tip) + '</div>' : '<button class="sm" style="margin-top:6px" data-act="nbStudy"' + (c.cash < sc || !can ? ' disabled' : '') + '>Studie beauftragen · ' + money(sc) + '</button>') + '</div>' +
+        '<div class="mx-it"><b>📣 Fans einbeziehen</b><div class="small muted">Fanforum mit Fanclubs und Kurve: Wünsche sammeln, Pläne vorstellen. Stärkt Fanvertrauen und Vorfreude.</div>' +
+        (pr.fans ? '<div class="small" style="margin-top:6px">Zustimmung der Fans: <b class="' + (pr.fans.support >= 60 ? 'pos' : 'neg') + '">' + pr.fans.support + ' %</b>' + (pr.fans.support < 60 ? ' · Mehr Stehplätze hinter den Toren würden die Kurve überzeugen.' : '') + '</div>' : '<button class="sm" style="margin-top:6px" data-act="nbFans"' + (c.cash < fcst || !can ? ' disabled' : '') + '>Fanforum veranstalten · ' + money(fcst) + '</button>') + '</div></div></div>';
+      f = step === 1 ? hero + secDesign : step === 2 ? secPreset + secRanks : step === 3 ? secColors + secName + secPace : over + prep;
       var nav = '<div class="nb-nav">' + (step > 1 ? '<button data-act="nbStep" data-k="' + (step - 1) + '">← Zurück</button>' : '<span></span>') + (step < 4 ? '<button class="primary" data-act="nbStep" data-k="' + (step + 1) + '">Weiter: ' + ST[step][1] + ' →</button>' : '') + '</div>';
       f = bar + f + nav;
       // Zusammenfassung und Vorschau
@@ -447,6 +455,8 @@
     s = D[k] || rect(16, 22, 88, 18, G);
     return W + s + rect(0, 40, 120, 6, '#2f5d3a') + '</svg>';
   };
+    U.acts.nbStudy = function () { var r = R.stadium.nbStudy(U.st, U.club()); if (!r.ok) U.toast(r.why); else U.toast('Studie liegt vor: Protestrisiko ' + r.study.risk + ' %'); U.render(); };
+    U.acts.nbFans = function () { var r = R.stadium.nbFans(U.st, U.club()); if (!r.ok) U.toast(r.why); else U.toast('Fanforum: ' + r.fans.support + ' % Zustimmung'); U.render(); };
     U.acts.nbStep = function (d) { U.nbStep = Math.max(1, Math.min(4, +d.k || 1)); U.render(); };
     U.acts.s3dNight = function () { if (R.s3d && R.s3d.setNight) { R.s3d.setNight(!R.s3d.night()); U.render(); } };
     U.acts.nbPreset = function (d) { R.stadium.nbApplyPreset(U.club(), d.k); U.render(); };

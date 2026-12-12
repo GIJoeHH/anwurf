@@ -677,6 +677,26 @@
         O('Ablehnen', function () { return end('Die Stadt ist enttäuscht.', fx(st, { media: -1 })); })
       ] } } };
   });
+  // Neubau: Pressetermin zum Spatenstich und Anwohnerprotest während der Bauzeit
+  add('nb_press', function (st, c) {
+    var club = cl(st), party = cash(st, 80000);
+    return { title: 'Spatenstich: ' + c.n, cat: 'infrastruktur', imp: 'wichtig', img: 'presse', max: 1, ic: '🗞️', who: { n: 'Lokalzeitung', role: 'Sportredaktion', ic: '🗞️' },
+      nodes: { start: { say: 'Die Zeitung titelt: „' + club.name + ' baut die Zukunft – ' + R.fmtNum(c.cap) + ' Plätze!“' + (c.fans ? ' Die Fanclubs loben, dass sie früh mitreden durften.' : ' Einige Fans fragen, warum sie nicht gefragt wurden.') + ' Wie feiert der Verein den Spatenstich?', opts: [
+        O('Großes Baustellenfest mit Fans (' + money(party) + ')', function () { return end('Tausende kommen, die Bilder gehen durch die Stadt.', fx(st, { fans: { family: 4, casual: 4, clubs: 3 }, media: 3, cash: [-party, 'Bauprojekte'] })); }, { def: true }),
+        O('Kleiner Pressetermin', function () { return end('Ein solider Bericht im Lokalteil.', fx(st, { media: 1 })); }),
+        O('Interview: „Ein Zuhause für alle Fans“', function () { return end('Die Kurve hängt am Wochenende ein Dankesbanner auf.', fx(st, { fans: { active: 3, ultras: 2, long: 2 }, media: 1 })); })
+      ] } } };
+  });
+  add('nb_protest', function (st, c) {
+    var club = cl(st), SP = R.stadium, b = club.newBuild, cK = SP.nbProtestCost(club, 'karten'), cG = SP.nbProtestCost(club, 'geld'), cA = SP.nbProtestCost(club, 'anwalt'), st0 = b && b.prep && b.prep.study;
+    function res(how) { var r = SP.nbProtestResolve(st, club, how); return r || { ok: false }; }
+    return { title: 'Anwohner protestieren gegen ' + c.n, cat: 'infrastruktur', imp: 'krise', img: 'stadionbau', max: 1, ic: '🪧', who: { n: 'Bürgerinitiative', role: 'Anwohner der Baustelle', ic: '🏘️' },
+      nodes: { start: { img: 'd', say: '„Lärm ab sechs Uhr, Staub, Lastwagen vor unseren Türen – und später jedes Wochenende Tausende Fans im Viertel. Wir ziehen vor Gericht, wenn der Verein uns nicht entgegenkommt.“' + (st0 ? ' (Die Machbarkeitsstudie hat das Risiko vorhergesagt – die Rechtslage ist gut vorbereitet.)' : ''), opts: [
+        O('Freikarten und Nachbarschaftsfest anbieten (' + money(cK) + ')', function () { res('karten'); return end('Viele Anwohner nehmen an – einige werden sogar Fans.', fx(st, { media: 2, fans: { family: 2 } })); }, { def: true }),
+        O('Entschädigung zahlen (' + money(cG) + ')', function () { res('geld'); return end('Die Initiative zieht ihre Klage zurück. Der Bau läuft ungestört weiter.', fx(st, { media: 1, ceo: -1 })); }),
+        O('Durch Anwälte durchklagen (' + money(cA) + ' Honorar)', function () { var r = res('anwalt'); return r.win ? end('Das Gericht weist die Klage ab. Der Bau geht weiter – das Verhältnis zur Nachbarschaft bleibt kühl.', fx(st, { media: -1, ceo: 2 })) : end('Niederlage vor Gericht: ' + (r.delay || 6) + ' Wochen Baustopp und ' + money(r.pen || 0) + ' Entschädigung.', fx(st, { media: -3, pres: -2 }), { img: 'd' }); })
+      ] } } };
+  });
   add('build_done', function (st, c) {
     return { title: 'Einweihung: ' + c.n, cat: 'infrastruktur', imp: 'highlight', img: 'stadionbau', max: 1, ic: '🎉', who: person(st, 'pres'),
       nodes: { start: { img: 'e', say: 'Das Projekt „' + c.n + '“ ist fertig. Der Präsident lädt zur feierlichen Eröffnung.', opts: [

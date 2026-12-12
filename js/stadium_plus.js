@@ -70,37 +70,52 @@
   ];
   // Bauformen (12.12.2026): 10 Designs mit eigener 3D-Geometrie (Pylone, Ecktürme, Zeltdach, Bogen, Kissenhülle …) – beim Neubau oder als Umbau. Ohne Wahl bekommt jeder Verein
   // eine eigene Optik (aus der Vereins-ID), damit nicht alle Spielstätten gleich aussehen.
-  SP.LOOKS = [
-    { k: 'standard', n: 'Klassisch', d: 'Bewährte Bauweise, Verkleidung je nach Ausbaustufe', big: 0, f: 0.5 },
-    { k: 'kasten', n: HB ? 'Dunkler Glaskubus' : 'Glaskasten mit Schiebedach', d: HB ? 'Kantige Box aus Glas und Stahl, Lichtbänder in Vereinsfarbe' : 'Geschlossene Glasbox, Dach lässt sich öffnen', big: 1, f: 1 },
-    { k: 'zelt', n: 'Zeltdach', d: 'Weiße Membranzelte auf schrägen Masten', big: 1, f: 1.1 },
-    { k: 'tuerme', n: 'Ecktürme', d: 'Vier leuchtende Stahltürme halten das Dach an Seilen', big: 1, f: 1.15 },
-    { k: 'medien', n: 'Medienfassade', d: 'Glas mit riesiger LED-Wand in Vereinsfarben', big: 1, f: 1.25 },
-    { k: 'pylonen', n: 'Pylonen-Arena', d: 'Acht hohe Pylone in Vereinsfarbe, Dach an Seilen', big: 2, f: 1.2 },
-    { k: 'speiche', n: 'Speichenrad-Dach', d: 'Seilnetz-Ring mit Membran' + (HB ? ' über dem Hallendach' : ', Videowürfel in der Mitte'), big: 2, f: 1.3 },
-    { k: 'bogen', n: 'Henkelbogen', d: 'Riesiger Stahlbogen, an dem das Dach hängt', big: 2, f: 1.35 },
-    { k: 'welle', n: 'Wellendach', d: 'Geschwungenes Dach in Wellenform auf schlanken Stützen', big: 1, f: 1.1 },
-    { k: 'sattel', n: 'Satteldach', d: 'Hyperbolisch geschwungenes Dach, hoch an den Stirnseiten', big: 1, f: 1.2 },
-    { k: 'kuppel', n: 'Kuppeldach', d: 'Mächtige Kuppel mit Rippen und Glasring, oben offen', big: 2, f: 1.45 },
-    { k: 'kissen', n: 'Leuchtkissen-Rund', d: 'Runde Hülle aus Luftkissen, nachts in Vereinsfarbe', big: 2, f: 1.5 }
+  SP.LOOKS = HB ? [
+    { k: 'H01', n: 'Vereinshalle', d: 'Funktionaler Rechteckbau mit Flachdach, Oberlichtern und Metallfassade', big: 0, f: 0.5, form: 'eckig' },
+    { k: 'H02', n: 'Sportzentrum', d: 'Moderne Box mit großer Glasfront und Lichtkuppeln', big: 0, f: 0.7, form: 'eckig' },
+    { k: 'H03', n: 'City Arena', d: 'Abgerundete Arena mit flachem Rippendach und Lichtbändern', big: 1, f: 1.1, form: 'rund' },
+    { k: 'H04', n: 'Grand Arena', d: 'Mächtiger Stahlbogen spannt sich über das Hallendach', big: 2, f: 1.4, form: 'rund' },
+    { k: 'H05', n: 'Future Court', d: 'Rautenfassade, nachts in Vereinsfarbe beleuchtet', big: 1, f: 1.2, form: 'rund' },
+    { k: 'H06', n: 'Hexenkessel', d: 'Traditionelle Rundhalle mit Kuppel und Säulenkranz', big: 1, f: 1.0, form: 'rund' },
+    { k: 'H07', n: 'Urban Arena', d: 'Kubischer Bau mit geometrischer Dreiecksfassade', big: 1, f: 1.0, form: 'eckig' },
+    { k: 'H08', n: 'Business Arena', d: 'Elegante Glasfassade unter gewölbtem Tonnendach', big: 1, f: 1.25, form: 'eckig' },
+    { k: 'H09', n: 'Nationalarena', d: 'Repräsentative ovale Hülle mit umlaufenden Lichtlinien', big: 2, f: 1.4, form: 'rund' },
+    { k: 'H10', n: 'Vision Arena', d: 'Futuristisch geschwungene Hülle mit LED-Bändern', big: 2, f: 1.5, form: 'rund' }
+  ] : [
+    { k: 'S01', n: 'Volkspark', d: 'Rechteckiges Stadion mit markanten Eckpylonen und Seilen', big: 0, f: 0.8, form: 'eckig' },
+    { k: 'S02', n: 'Illuminated Arena', d: 'Geschwungene Membranfassade aus Luftkissen, nachts in Vereinsfarbe', big: 2, f: 1.5, form: 'rund' },
+    { k: 'S03', n: 'Fan Fortress', d: 'Industrieller Stahlbau mit Pylonen in Vereinsfarbe', big: 1, f: 1.0, form: 'eckig' },
+    { k: 'S04', n: 'Waldstadion', d: 'Ovales Ringdach an schrägen Masten und Seilen', big: 1, f: 1.2, form: 'rund' },
+    { k: 'S05', n: 'Domstadion', d: 'Vier Dachsegmente an hohen Ecktürmen, Fahnen am Dachrand', big: 1, f: 1.25, form: 'eckig' },
+    { k: 'S06', n: 'Hauptstadtstadion', d: 'Monumentaler Bau mit umlaufendem Säulenkranz', big: 2, f: 1.35, form: 'rund' },
+    { k: 'S07', n: 'MultiDome', d: 'Geschlossene Fassade, gewölbtes Dach mit Schiebeelementen', big: 2, f: 1.45, form: 'eckig' },
+    { k: 'S08', n: 'Rhein-Arena', d: 'Metall- und Glasfassade mit Rautengitter und Lichtband', big: 1, f: 1.15, form: 'rund' },
+    { k: 'S09', n: 'Tradition', d: 'Beton und Klinker mit Rundbögen, Fahnen an den Ecken', big: 0, f: 0.7, form: 'eckig' },
+    { k: 'S10', n: 'Future Park', d: 'Futuristisch gewelltes Dach über einer Glashülle', big: 2, f: 1.5, form: 'rund' }
   ];
+  // Alte Spielstände: frühere Optik-Schlüssel auf die neuen Designs abbilden
+  SP.LOOK_OLD = HB ? { standard: 'H01', kasten: 'H07', zelt: 'H05', tuerme: 'H02', medien: 'H05', pylonen: 'H02', speiche: 'H03', bogen: 'H04', welle: 'H10', sattel: 'H08', kuppel: 'H06', kissen: 'H09', klinker: 'H01' }
+    : { standard: 'S01', kasten: 'S07', zelt: 'S04', tuerme: 'S05', medien: 'S08', pylonen: 'S03', speiche: 'S04', bogen: 'S10', welle: 'S10', sattel: 'S06', kuppel: 'S06', kissen: 'S02', klinker: 'S09' };
   SP.lookK = function (k) { return SP.LOOKS.filter(function (x) { return x.k === k; })[0] || null; };
-  // Optik einer Spielstätte: gewählt (plan.look) oder vereinstypisch aus der ID (kleine Bauten nur bodenständige Optiken)
+  // Design einer Spielstätte: eigene Eigenschaft plan.look (unabhängig vom Ausbau), sonst vereinstypisch aus der ID
   SP.lookOf = function (club, plan) {
     plan = plan || (club && club.stadium) || {};
+    if (plan.look && !SP.lookK(plan.look) && SP.LOOK_OLD[plan.look]) plan.look = SP.LOOK_OLD[plan.look];
     if (plan.look && SP.lookK(plan.look)) return plan.look;
     var cap = SP.planCap ? SP.planCap(plan) : 0, big = cap >= (HB ? 4000 : 30000) ? 2 : cap >= (HB ? 1800 : 12000) ? 1 : 0;
     var pool = SP.LOOKS.filter(function (x) { return x.big <= big; }), id = String((club && club.id) || 'x'), h = 0;
     for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
     return pool[h % pool.length].k;
   };
-  // Umbau der Bauform an der bestehenden Spielstätte: Kosten nach Größe und Aufwand der Bauform, sofort sichtbar
-  SP.facadeCost = function (st, club, k) { var cap = Math.max(200, SP.planCap(SP.ensure(club))), L = SP.lookK(k) || { f: 1 }; return r5(cap * (HB ? 300 : 60) * L.f * (SP.priceIdx ? SP.priceIdx(st) : 1)); };
+  // Designwechsel an der bestehenden Spielstätte: gleiche Grundform = Fassadenmodernisierung (günstiger),
+  // andere Grundform = Komplettumbau der Hülle. Ränge, Plätze und Ausbau bleiben unverändert.
+  SP.facadeKind = function (club, k) { var a = SP.lookK(SP.lookOf(club)), b = SP.lookK(k); return a && b && a.form === b.form ? 'fassade' : 'komplett'; };
+  SP.facadeCost = function (st, club, k) { var cap = Math.max(200, SP.planCap(SP.ensure(club))), L = SP.lookK(k) || { f: 1 }; return r5(cap * (HB ? 300 : 60) * L.f * (SP.facadeKind(club, k) === 'fassade' ? 0.45 : 1) * (SP.priceIdx ? SP.priceIdx(st) : 1)); };
   SP.setFacade = function (st, club, k) {
     var plan = SP.ensure(club); if (!SP.lookK(k)) return { ok: false, why: 'Bauform unbekannt.' }; if (club.newBuild) return { ok: false, why: 'Während des Neubaus nicht möglich.' };
     if (SP.lookOf(club, plan) === k) return { ok: false, why: 'Diese Optik hat ' + (HB ? 'die Halle' : 'das Stadion') + ' bereits.' };
     var c = SP.facadeCost(st, club, k); if (club.cash < c) return { ok: false, why: 'Es fehlen ' + R.fmtMoney(c - club.cash) + '.' };
-    club.cash -= c; plan.look = k; E.book(club, 'Bauprojekte', -c); return { ok: true, cost: c };
+    var kind = SP.facadeKind(club, k); club.cash -= c; plan.look = k; E.book(club, 'Bauprojekte', -c); return { ok: true, cost: c, kind: kind };
   };
   SP.nbMaxRanks = function () { return Math.max.apply(null, SP.SECTORS.map(SP.maxTiers)); };
   SP.NB_PRESET = {

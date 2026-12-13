@@ -205,6 +205,10 @@
         ['Dass du mitkommen kannst.', '„Dann frag auch nach meinen Möglichkeiten dort.“', { partner: 3 }, null, function (st) { P.mem(st, 'move_together', 'Wechsel nur gemeinsam', 'dein Versprechen, Wechsel gemeinsam zu entscheiden'); }],
         ['Sportliche Perspektive zuerst.', { ehrgeiz: '„Verstehe ich. Ich hätte es genauso gemacht.“', def: '„Und ich?“' }, {}],
         ['Das Geld.', '„Ehrlich. Aber Geld ist nicht alles.“', { partner: -1 }]] } } },
+    { id: 't_renew', cat: 'transfer', trig: 'renewed', len: 'kurz', cd: 0, nodes: { start: { img: 'success', s: { def: '{n} fällt dir um den Hals: „Du hast verlängert? Wir bleiben bei {club}!“', c_direkt: '{n}: „Ich habe es in der Zeitung gelesen – du bleibst bei {club}? Endlich Klarheit!“' }, o: [
+      ['Ja. Hier sind wir zu Hause.', '„Dann suche ich mir jetzt auch beruflich etwas Langfristiges. Und die Wohnung streichen wir neu.“', { partner: 3, well: 2 }, null, function (st) { P.close(st, 'renewed'); }],
+      ['Ich wollte dich überraschen.', '„Ist dir gelungen. Ich bin so erleichtert.“', { partner: 2, family: 1 }, null, function (st) { P.close(st, 'renewed'); }],
+      ['Es gab auch andere Angebote – aber ich habe an uns gedacht.', '„Danke. Das bedeutet mir viel.“', { partner: 3 }, null, function (st) { P.close(st, 'renewed'); P.mem(st, 'stay_for_us', 'Geblieben für uns', 'deine Entscheidung, für uns zu bleiben', 'success'); }]] } } },
     { id: 't03', cat: 'transfer', trig: 'offer2', cd: 30, onStart: function (st) { P.close(st, 'offer', 'besprochen'); P.mem(st, 'offer_s' + st.season, 'Wechselgespräch', 'unser Gespräch über den möglichen Wechsel'); }, nodes: { start: { img: 'thought', s: '{n}: „Gibt es Neuigkeiten wegen {to}? Ich denke ständig daran.“', o: [
       ['Noch nichts Neues. Ich halte dich auf dem Laufenden.', '„Danke.“', { partner: 1 }],
       ['Ich glaube, ich bleibe.', function (c, p) { return p.move >= 55 ? '„Schade irgendwie – aber auch schön.“' : '„Ehrlich gesagt bin ich erleichtert.“'; }, { partner: 2 }],

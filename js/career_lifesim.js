@@ -407,6 +407,7 @@
       return { ok: true, msg: 'Unterschrieben bei ' + c.short + ' – ab sofort dabei.' };
     }
     var r = baseAccept2(st, id);
+    if (r && r.ok && o && o.renew) L.life(st).renewed = { s: st.season, w: st.week, club: o.clubId, years: o.years }; // für die Partnerin: Verlängerung statt Wechselgespräch
     if (r && r.ok && o) { var cs2 = L.cstat(st); cs2.ownGone = true; if (!o.renew) cs2.own = null; } // nach einem Wechsel ist das alte Verlängerungsangebot vom Tisch
     return r;
   };

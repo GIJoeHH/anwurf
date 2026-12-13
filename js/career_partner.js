@@ -294,6 +294,8 @@
     // Sport-Anlässe vormerken (Verletzung, Transfer, Vertragsende, Rückkehr)
     if (pl && pl.inj && !P.isOpen(p, 'inj')) { P.open(st, 'inj', { w0: pl.inj.weeks, type: pl.inj.type, stage: 0 }); }
     if (pl && P.isOpen(p, 'inj') && !pl.inj) { p.th.inj.d.back = t; P.close(st, 'inj', 'zurück'); P.open(st, 'injback'); }
+    var rnw = L.life(st).renewed; if (rnw && rnw.s === st.season && !P.has(p, 'renew_' + st.season) && !c.moving) { // Vertrag verlängert: kein Wechselgespräch mehr, stattdessen Gespräch über das Bleiben
+      if (P.isOpen(p, 'offer')) P.close(st, 'offer', 'verlängert'); P.mem(st, 'renew_' + st.season, 'Vertragsverlängerung', 'deine Vertragsverlängerung', 'success'); P.mem(st, 'offer_s' + st.season, 'Vertrag verlängert', 'deine Entscheidung zu bleiben'); P.open(st, 'renewed', { years: rnw.years }); }
     if (c.offers.length && !c.moving && !P.has(p, 'offer_s' + st.season) && !P.isOpen(p, 'offer')) P.open(st, 'offer', { told: false }); // nach der Unterschrift übernimmt das Gespräch „signed“ (bzw. keins, wenn vorher besprochen)
     if (c.moving && !P.isOpen(p, 'move') && !P.closed(p, 'move_' + st.season) && !p.moveTo) { var lfM = L.life(st), toM = pc.moving.to; P.open(st, 'move', { to: toM, asked: !!((lfM.offerTalk && lfM.offerTalk[toM] != null) || P.has(p, 'offer_s' + st.season) || P.has(p, 'move_together') || (p.th.offer && p.th.offer.d && p.th.offer.d.told)) }); }
     if (p.moveTo && pl && pl.clubId === p.moveTo.club) { // Wechsel vollzogen: jetzt erst Umzug bzw. Fernbeziehung
@@ -330,6 +332,7 @@
     if (P.isOpen(p, 'neg_hard') && c.t - p.th.neg_hard.t > 10) P.close(st, 'neg_hard', 'verlaufen');
     if (P.isOpen(p, 'injback', 3, c.t)) return { k: 'injback', prio: true };
     if (P.isOpen(p, 'move')) return { k: 'move', prio: true };
+    if (P.isOpen(p, 'renewed', 6, c.t)) return { k: 'renewed', prio: true };
     if (P.isOpen(p, 'norenew', 6, c.t)) return { k: 'norenew', prio: true };
     if (P.isOpen(p, 'joboffer', 8, c.t)) return { k: 'joboffer', prio: true };
     if (((p.neg >= 10 && P.closed(p, 'neg_soft')) || (p.v < 36 && p.neg >= 4)) && !P.isOpen(p, 'neg_hard') && !(p.th.neg_hard && c.t - (p.th.neg_hard.tc || 0) < 8)) { P.open(st, 'neg_hard'); return { k: 'neg_hard', prio: true }; }

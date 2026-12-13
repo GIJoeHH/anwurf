@@ -196,12 +196,13 @@
     return { ok: true, cost: c, fans: p.fans };
   };
   // Anwohnerprotest während der Bauzeit lösen: Freikarten, Entschädigung oder Klage
-  SP.nbProtestCost = function (club, how) { var b = club.newBuild, base = b ? b.cost : 1e6; return how === 'karten' ? r5(base * 0.006) : how === 'geld' ? r5(base * 0.02) : r5(base * 0.008); };
+  SP.nbProtestCost = function (club, how) { var b = club.newBuild, base = b ? b.cost : 1e6; return how === 'ultras' ? 0 : how === 'karten' ? r5(base * 0.006) : how === 'geld' ? r5(base * 0.02) : r5(base * 0.008); };
   SP.nbProtestResolve = function (st, club, how) {
     var b = club.newBuild; if (!b || !b.protest || b.protest.done) return { ok: false };
     var c = SP.nbProtestCost(club, how), out = { ok: true, how: how, cost: c };
     club.cash -= c; E.book(club, how === 'anwalt' ? 'Rechtskosten' : 'Bauprojekte', -c);
     if (how === 'anwalt') { var win = R.chance(b.prep && b.prep.study ? 0.75 : 0.55); out.win = win; if (!win) { var pen = r5(b.cost * 0.025); club.cash -= pen; E.book(club, 'Rechtskosten', -pen); b.weeks += 6; b.total += 6; out.pen = pen; out.delay = 6; } }
+    if (how === 'ultras') { var sk = R.chance(0.4); out.scandal = sk; if (sk) { var fine = r5(b.cost * 0.01); club.cash -= fine; E.book(club, 'Strafen', -fine); out.pen = fine; } club.publicImage = Math.max(0, (club.publicImage != null ? club.publicImage : 50) - (sk ? 7 : 2)); } // „freundlicher Besuch“ der Kurve: kostenlos, aber riskant
     if (how === 'karten') club.publicImage = Math.min(100, (club.publicImage != null ? club.publicImage : 50) + 2);
     if (how === 'anwalt') club.publicImage = Math.max(0, (club.publicImage != null ? club.publicImage : 50) - (out.win ? 1 : 4));
     b.protest.done = how; b.protest.res = out; return out;

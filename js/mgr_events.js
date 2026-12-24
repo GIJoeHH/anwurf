@@ -861,6 +861,10 @@
   MEET_TXT.bar = 'An der Bar bestellt {n} denselben Drink wie du – und muss lachen.'; MEET_TXT.wein = 'In der Weinbar teilt ihr euch notgedrungen den letzten freien Tisch.'; MEET_TXT.club = 'Auf der Tanzfläche wirst du angerempelt – {n} entschuldigt sich mit einem Lächeln.';
   MX.outFree = function (st) { var lf = st.mx.life; return lf.outT == null || tick(st) - lf.outT >= 1; };
   MX.appFree = function (st) { var lf = st.mx.life; return lf.appT == null || tick(st) - lf.appT >= 1; };
+  // Chance auf eine Bekanntschaft: Singles lernen meist jemanden kennen, jeder erfolglose Abend erhöht die Chance (spätestens der dritte Abend klappt)
+  MX.OUT_P = { bar: 0.65, wein: 0.6, club: 0.75 };
+  MX.outFull = function (st) { var cs = st.mx.life.cands || []; return cs.length >= 4 && !cs.some(function (y) { return !y.aff && !(y.stage || 0); }); }; // voll nur bei vier echten Dates; lose Nummern werden ersetzt
+  MX.outChance = function (st, kind) { var lf = st.mx.life, b = MX.OUT_P[kind]; if (!b || MX.outFull(st)) return 0; if (lf.partner) return b - 0.3; return (lf.outMiss || 0) >= 2 ? 1 : b + 0.15 * (lf.outMiss || 0); };
   add('life_out', function (st, c) {
     var lf = st.mx.life, pt = lf.partner, l = st.mx.last || {}, bad = (l.streak || 0) <= -2;
     function out(kind, label) {
@@ -868,16 +872,17 @@
       if (pt && kind !== 'team' && kind !== 'home') spec.partner = -1;
       if (kind === 'home') return end('Sofa, Tee, eine alte Doku. Auch mal schön.', fx(st, spec));
       if (kind === 'team') { spec.kab = 1; return end('Ein lockerer Abend mit dem Trainerteam. Gut fürs Klima – geflirtet wird heute nicht.', fx(st, spec)); }
-      if ((bad && fan < 0.4) || (kind === 'club' && fan < 0.15)) { spec.fans = -3; spec.media = -2; return end(bad ? 'Ein Handyvideo macht die Runde: Der Trainer feiert – nach ' + Math.abs(l.streak) + ' Niederlagen in Folge. Die Fans sind nicht amüsiert.' : 'Fotos von dir auf der Tanzfläche landen im Netz. „Hat der Trainer nichts Besseres zu tun?“', fx(st, spec)); }
-      if ((lf.cands || []).length < 4 && k < { bar: 0.5, wein: 0.4, club: 0.6 }[kind] - (pt ? 0.15 : 0)) { var cd = MX.newCand(st, kind); cd.src = 'out'; MX.start(st, 'life_meet', { cand: cd }, { prio: 6 }); return end(label + ' – und dann kommst du mit jemandem ins Gespräch …', fx(st, spec)); }
-      return end(label + '. Heute ohne neue Bekanntschaft, aber der Kopf ist frei.', fx(st, spec));
+      var full = MX.outFull(st), meet = k < MX.outChance(st, kind); if (!full && !meet) lf.outMiss = (lf.outMiss || 0) + 1;
+      if (!meet && ((bad && fan < 0.4) || (kind === 'club' && fan < 0.15))) { spec.fans = -3; spec.media = -2; return end(bad ? 'Ein Handyvideo macht die Runde: Der Trainer feiert – nach ' + Math.abs(l.streak) + ' Niederlagen in Folge. Die Fans sind nicht amüsiert.' : 'Fotos von dir auf der Tanzfläche landen im Netz. „Hat der Trainer nichts Besseres zu tun?“', fx(st, spec)); }
+      if (meet) { lf.outMiss = 0; var cd = MX.newCand(st, kind); cd.src = 'out'; MX.start(st, 'life_meet', { cand: cd }, { prio: 6 }); return end(label + ' – und dann kommst du mit jemandem ins Gespräch …', fx(st, spec)); }
+      return end(label + (full ? '. Neue Leute lernst du heute nicht kennen: Du datest schon vier Personen. Beende unter „Kontakte“ einen Kontakt, wenn du Platz für jemand Neues willst.' : '. Heute ohne neue Bekanntschaft, aber der Kopf ist frei.'), fx(st, spec));
     }
     return { title: 'Ausgehen', cat: 'privat', imp: 'normal', img: 'date', max: 1, ic: '🍸', who: { n: 'Freier Abend', role: pt ? 'ohne ' + fnm(pt) : 'Single', ic: '🍸' },
       nodes: { start: { say: 'Ein freier Abend. Wohin geht es?' + (pt ? ' ' + fnm(pt) + ' hat heute eigene Pläne.' : '') + (bad ? ' Nach der Niederlagenserie schauen allerdings viele genau hin.' : ''), opts: [
         O('Mit Freunden in eine Bar', function () { return out('bar', 'Ein langer Abend mit alten Freunden'); }),
         O('Weinbar in der Altstadt', function () { return out('wein', 'Ruhige Musik, guter Wein'); }),
         O('In einen Club – mal richtig feiern', function () { return out('club', 'Bis spät in die Nacht auf der Tanzfläche'); }, { hint: 'Fotos und Handyvideos – Fans und Medien könnten es mitbekommen' }),
-        O('Afterwork mit dem Trainerteam', function () { return out('team', ''); }),
+        O('Afterwork mit dem Trainerteam', function () { return out('team', ''); }, { hint: 'Gut fürs Klima – hier lernst du niemanden kennen' }),
         O('Doch lieber zu Hause bleiben', function () { return out('home', ''); }, { def: true })
       ] } } };
   });
@@ -906,7 +911,8 @@
   // Eskalation: Partnerin/Partner entdeckt das Dating-Profil (Benachrichtigung, Freundin, Fangruppe, Handy, Boulevard)
   MX.appOn = function (st) { var lf = st.mx.life; return lf.app && lf.app.on ? lf.app : null; };
   MX.appRisk = function (st) {
-    var lf = st.mx.life, a = MX.appOn(st), pt = lf.partner; if (!a || !pt || lf.open) return 0; // offene Beziehung: Dating-App ist abgesprochen var t = tick(st), fresh = t - (a.t || 0);
+    var lf = st.mx.life, a = MX.appOn(st), pt = lf.partner; if (!a || !pt || lf.open) return 0; // offene Beziehung: Dating-App ist abgesprochen
+    var t = tick(st), fresh = t - (a.t || 0);
     var r = (a.single && !a.pt ? 0.025 : 0.05) + Math.min(5, a.n || 1) * 0.01 + Math.min(3, a.m || 0) * 0.015 + (st.manager.reputation || 40) / 2500 + (pt.stage >= 3 && !pt.ld ? 0.03 : 0) + (lf.suspect > t ? 0.05 : 0) + (lf.phoneOpen > t ? 0.15 : 0) + (fresh <= 2 ? 0.02 : 0);
     return clamp(fresh > 12 ? r * 0.5 : r, 0, 0.4);
   };

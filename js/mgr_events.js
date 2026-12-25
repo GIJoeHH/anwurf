@@ -1133,12 +1133,12 @@
     var opts = c.list.map(function (x) { return O(x, function () { MX.setKidName(st, null, x); return end('Abgemacht: ' + x + '!' + (n ? ' ' + n + ' lächelt.' : ''), fx(st, { partner: 2 })); }); });
     opts.push(O('Andere Vorschläge', function () { c.r = (c.r || 0) + 1; c.list = MX.kidNames(st, g, 'n' + tick(st) + c.r, 4); return { r: 'Ihr blättert weiter im Namensbuch.', e: [], next: 'start' }; }));
     opts.push(O('Erst nach der Geburt entscheiden', function () { return end('„Wir sehen ' + (g === 'a' ? 'sie' : 'ihn') + ' an – dann wissen wir es.“', []); }));
-    return { title: 'Den Namen aussuchen', cat: 'privat', imp: 'normal', img: 'familie', max: 4, ic: '📝', who: { pt: 1, n: pt ? pt.name : 'Namensbuch', role: 'Es wird ' + (g === 'a' ? 'ein Mädchen' : 'ein Junge'), ic: '📝' },
+    return { title: 'Den Namen aussuchen', cat: 'privat', imp: 'normal', img: 'familie', max: 4, ic: '📝', who: { pt: pt ? 1 : 0, n: pt ? pt.name : 'Namensbuch', role: 'Es wird ' + (g === 'a' ? 'ein Mädchen' : 'ein Junge'), ic: '📝' },
       nodes: { start: { say: 'Es wird ' + (g === 'a' ? 'ein Mädchen' : 'ein Junge') + '! ' + (n ? n + ' hat im Namensbuch schon ein paar Seiten markiert.' : '') + ' Welcher Name soll es werden?', opts: opts } } };
   });
   add('life_birth', function (st, c) {
     var lf = st.mx.life, k = (lf.kids || []).filter(function (y) { return y.id === c.kid; })[0]; if (!k) return null; var pt = lf.partner, n = pt ? fnm(pt) : '', kn = k.name.split(' ')[0];
-    return { title: 'Willkommen, ' + kn + '!', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '👶', who: { pt: 1, n: k.name, role: 'Neugeboren', ic: '👶' },
+    return { title: 'Willkommen, ' + kn + '!', cat: 'privat', imp: 'highlight', img: 'familie', max: 1, ic: '👶', who: { n: k.name, role: 'Neugeboren', ic: '👶' },
       nodes: { start: { say: kn + ' ist da – gesund und laut.' + (n ? ' ' + n + ' ist erschöpft und überglücklich.' : '') + ' Am Wochenende ist das nächste Spiel. Wie viel Zeit nimmst du dir?', opts: [
         O('Zwei Wochen Elternzeit – der Co-Trainer übernimmt', function () { return end('Zwei Wochen Windeln, Nächte auf dem Sofa und ganz viel Nähe. Der Vorstand murrt kurz, die Fans finden es sympathisch.', fx(st, { partner: 10, stress: -4, board: -2, fans: 1 })); }, { def: true }),
         O('Ein paar Tage frei, dann zurück', function () { return end('Drei Tage nur für euch, dann wieder auf den Platz. Ein guter Kompromiss.', fx(st, { partner: 4, stress: -1 })); }),
@@ -1185,7 +1185,7 @@
   function kidOf(st, c) { return (st.mx.life.kids || []).filter(function (y) { return y.id === c.kid; })[0] || null; }
   add('life_kid_school', function (st, c) {
     var k = kidOf(st, c); if (!k) return null; var pt = st.mx.life.partner, f = MX.kidFirst(k), n = pt ? fnm(pt) : '';
-    return { title: 'Einschulung', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '🎒', who: { pt: 1, n: k.name, role: '6 Jahre', ic: '🎒' },
+    return { title: 'Einschulung', cat: 'privat', imp: 'normal', img: 'familie', max: 1, ic: '🎒', who: { n: k.name, role: '6 Jahre', ic: '🎒' },
       nodes: { start: { say: f + ' wird eingeschult – ausgerechnet am Samstagvormittag, wenn das Abschlusstraining ansteht. Die Schultüte ist größer als ' + f + '.', opts: [
         O('Zur Einschulung gehen – der Co-Trainer leitet das Training', function () { return end('Du sitzt in der dritten Reihe der Turnhalle und filmst alles. ' + f + ' winkt dir von der Bühne zu.', fx(st, { partner: 5, stress: -2, board: -1 })); }, { def: true }),
         O('Nach dem Training hinhetzen', function () { return end('Du kommst zur Hälfte, verschwitzt, aber rechtzeitig für das Foto mit der Schultüte.', fx(st, { partner: 2 })); }),

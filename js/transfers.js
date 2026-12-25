@@ -91,15 +91,28 @@
     // Ligaobergrenze: kein Zweitligist zahlt Bundesliga-Spitzengehälter
     return R.round(Math.min(W.wageCap(club) * 1.05, Math.max(base * leagueF * repF, cur * 1.08) * W.diffSettings[st.settings.difficulty].nego), 500);
   };
+  // Ansehen bei Spielern: Der Vereinsruf wächst nur langsam. Beim eigenen Verein zählen deshalb auch die Platzierungen der
+  // letzten beiden Saisons – sonst bliebe ein gegründeter Verein trotz Platz 4 in der Bundesliga für gute Spieler uninteressant.
+  T.STAND = { 1: [92, 56], 2: [56, 40], 3: [40, 26], 4: [24, 10] }; // Ansehen für den ersten und letzten Platz je Spielklasse
+  T.standing = function (st, club) {
+    var rep = club.reputation; if (!club.userControlled) return rep;
+    var v = (club.history || []).filter(function (h) { return h.type === 'saison' && h.season >= st.season - 2 && (D.leagueTier[h.league] || h.league) >= club.league; }).slice(-2).map(function (h) {
+      var s = T.STAND[D.leagueTier[h.league] || h.league] || T.STAND[3]; return s[0] - (s[0] - s[1]) * R.clamp((h.pos - 1) / 17, 0, 1); });
+    if (!v.length) return rep;
+    return Math.max(rep, Math.round(rep + (v.length > 1 ? 0.7 : 0.35) * (R.avg(v, function (x) { return x; }) - rep)));
+  };
+  // Möchte der Spieler überhaupt wechseln? '' = ja, sonst der Grund
+  T.whyNot = function (st, p, club) {
+    if (!p.clubId) return '';
+    var from = st.clubs[p.clubId], my;
+    if (club.league > from.league + 1 && p.ovr > 62) return 'Er möchte nicht mehr als eine Spielklasse tiefer spielen.';
+    if (p.wage > W.wageCap(club) * 1.1) return 'Er verdient mehr, als in deiner Liga gezahlt wird.';
+    if (p.ovr > 70 && (my = T.standing(st, club)) + T.STEP_DOWN < from.reputation) return 'Dein Verein ist ihm noch nicht groß genug: Ansehen bei Spielern ' + Math.round(my) + ', nötig sind etwa ' + Math.ceil(from.reputation - T.STEP_DOWN) + '. Gute Platzierungen in den letzten beiden Saisons und ein besserer Vereinsruf helfen.';
+    return '';
+  };
   T.willingness = function (st, p, club) {
     if (p.foreignClub) return 0; // Spieler der Europapokalgegner stehen nicht auf dem Transfermarkt
-    // Möchte der Spieler überhaupt wechseln? (Ligaunterschied, Reputation)
-    if (!p.clubId) return true;
-    var from = st.clubs[p.clubId];
-    if (club.league > from.league + 1 && p.ovr > 62) return false;
-    if (p.wage > W.wageCap(club) * 1.1) return false; // verdient mehr, als in dieser Liga gezahlt wird
-    if (club.reputation + T.STEP_DOWN < from.reputation && p.ovr > 70) return false;
-    return true;
+    return !T.whyNot(st, p, club);
   };
   // Für den Nutzer erreichbar? (Wechselwille + Ablöse im Rahmen von Kontostand bzw. Transferbudget)
   T.reachable = function (st, p, club) {

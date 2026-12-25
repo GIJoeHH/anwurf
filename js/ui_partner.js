@@ -108,10 +108,13 @@
   // Journalistinnen und Journalisten (Spieler- und Managermodus) haben eigene Reporterfotos – auch wenn aus ihnen eine Bekanntschaft wird
   function jrnList(st) { var a = []; try { if (st.mx && st.mx.people && st.mx.people.jrn) a = a.concat(st.mx.people.jrn); } catch (e) {} try { var lf = st.pc && L.life(st); if (lf && lf.jrn) a = a.concat(lf.jrn); } catch (e) {} return a; }
   function isFem(n) { n = String(n || '').replace(/^(Prof\.\s*)?(Dr\.\s*)?/, ''); try { if (L.fem && L.fem(n)) return true; } catch (e) {} try { if (R.mx && R.mx.fem && R.mx.fem(n)) return true; } catch (e) {} return typeof MX !== 'undefined' && MX.fem ? !!MX.fem(n) : false; }
-  U.repKey = function (name) { var st = U.st; if (!name || !st) return null; var js = jrnList(st), seen = {}, list = [];
+  // Private Bekanntschaft oder Partnerin mit diesem Namen: merkt sich ihr Reporterfoto, damit sie nach einem Vereinswechsel (neue Presserunde) nicht plötzlich anders aussieht
+  function holder(st, name) { var ls = [st.mx && st.mx.life, st.pc && st.pc.cx && st.pc.cx.life]; for (var i = 0; i < ls.length; i++) { var l = ls[i]; if (!l) continue; var x = [l.partner].concat(l.cands || []).filter(function (y) { return y && y.name === name; })[0]; if (x) return x; } return null; }
+  U.repKey = function (name) { var st = U.st; if (!name || !st) return null; var h = holder(st, name); if (h && h.repFace) return h.repFace; var k = repCalc(st, name); if (h && k) h.repFace = k; return k; };
+  function repCalc(st, name) { var js = jrnList(st), seen = {}, list = [];
     js.forEach(function (j) { if (j && j.name && !seen[j.name]) { seen[j.name] = 1; list.push(j.name); } });
     if (!seen[name]) return null; var f = isFem(name), same = list.filter(function (n) { return isFem(n) === f; }), i = same.indexOf(name);
-    return (f ? 'f' : 'm') + '0' + (1 + (i >= 0 ? i : hsh(name)) % 4); };
+    return (f ? 'f' : 'm') + '0' + (1 + (i >= 0 ? i : hsh(name)) % 4); }
   U.ptPortrait = function (look, size, name) {
     var rk = PHOTO.rep && U.repKey(name), key = U.ptFace(name), z = size || 56, l = (key && FACES[key]) || look || { s: '#e8b996', h: '#5a3a22', st: 1, g: false, e: 0 };
     var svg = svgPortrait(l, z);
@@ -162,9 +165,12 @@
   U.whoPair = function (w, cap, salt) { var n = U.whoName(w), key = n && U.ptFace(n); if (!w || !w.date || !PHOTO.pairs || !key || !/^[fg]/.test(key) || U.repKey(n)) return null;
     return '<div class="lf-pair"><img src="img/partner/pair_' + key + '_' + (1 + hsh(n + (salt || '')) % 2) + '.jpg" alt="' + esc('Date mit ' + n) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };
   // Das allgemeine Date-Foto (ev_first_date) wird nicht mehr gezeigt: stattdessen ein Paarfoto – mit der Gesprächsperson, sonst mit der Partnerin, sonst ein festes aus dem Vorrat
+  // Hat die Person kein eigenes Paarfoto (Reporterin, Mann), kommt null zurück: dann Szenenbild mit ihrem Porträt statt eines Fotos mit einer Fremden
   U.datePair = function (name, salt) { if (!PHOTO.pairs) return null; var key = name && U.ptFace(name), st, lf, p, pk, k;
-    if (!key || !/^[fg]/.test(key) || U.repKey(name)) { st = U.st; lf = st && L.life && L.life(st); p = lf && lf.partner; pk = p && p.name && U.ptFace(p.name);
-      if (pk && /^[fg]/.test(pk)) { key = pk; name = p.name; } else { k = hsh(salt || '') % 36; key = (k < 18 ? 'f' : 'g') + ('0' + (1 + k % 18)).slice(-2); name = ''; } }
+    if (name && (!/^[fg]/.test(key) || U.repKey(name))) return null;
+    if (!key) { st = U.st; lf = st && (st.pc && !st.pc.retired ? L.life && L.life(st) : st.mx && st.mx.life); p = lf && lf.partner; pk = p && p.name && U.ptFace(p.name); // Managerkarriere: Partnerin aus st.mx.life
+      if (p && (!/^[fg]/.test(pk) || U.repKey(p.name))) return null;
+      if (pk) { key = pk; name = p.name; } else { k = hsh(salt || '') % 36; key = (k < 18 ? 'f' : 'g') + ('0' + (1 + k % 18)).slice(-2); name = ''; } }
     return { src: 'img/partner/pair_' + key + '_' + (1 + hsh((name || '') + (salt || '')) % 2), alt: name ? 'Du und ' + String(name).split(' ')[0] : 'Paarfoto' }; };
   U.datePairHtml = function (name, cap, salt) { var d = U.datePair(name, salt); if (!d) return null;
     return '<div class="lf-pair"><img src="' + esc(d.src + '.jpg') + '" alt="' + esc(d.alt) + '" decoding="async" onerror="this.parentNode.style.display=\'none\'"></div>' + (cap ? '<div class="lf-pair-cap">' + cap + '</div>' : ''); };

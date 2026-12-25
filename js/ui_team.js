@@ -338,7 +338,7 @@
   U.acts.buyStart = function (d) {
     var st = U.st, p = st.players[d.id], c = U.club();
     if (T.isPending(st, p)) { U.toast('Mit diesem Spieler ist bereits ein Wechsel vereinbart.'); return; }
-    if (!T.willingness(st, p, c)) { U.modal('Kein Interesse', '<p>' + esc(W.playerName(p)) + ' möchte nicht zu ' + esc(c.short) + ' wechseln – die Liga oder der Ruf des Vereins passen nicht.</p>'); return; }
+    if (!T.willingness(st, p, c)) { U.modal('Kein Interesse', '<p>' + esc(W.playerName(p)) + ' möchte nicht zu ' + esc(c.short) + ' wechseln.</p><p>' + esc((!p.foreignClub && T.whyNot(st, p, c)) || 'Er steht nicht auf dem Transfermarkt.') + '</p>'); return; }
     U.nego = { future: !!p.clubId && !T.windowOpen(st), pid: p.id, stage: p.clubId ? 'fee' : 'contract', fee: p.clubId ? R.round(p.value, 50000) : 0, wage: T.wageDemand(st, p, c), years: 3, signOn: 0, bonus: 0, msg: '', rounds: 0 };
     if (p.clubId && T.canPreContract(st, p)) U.nego.stage = 'mode'; // auslaufender Vertrag: ablösefreien Wechsel anbieten
     U.showNego();
